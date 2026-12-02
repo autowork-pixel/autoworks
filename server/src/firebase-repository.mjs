@@ -37,6 +37,25 @@ function usagePeriod(now = new Date()) {
 export const verifyIdToken = token => tokenIssuer.verifyIdToken(token);
 
 export const repository = {
+  async loadDetailedReportSources({ workspaceId, uid, projectId, reportIds }) {
+    const workspace = database.doc(`workspaces/${workspaceId}`);
+    const [owner, project] = await Promise.all([workspace.get(), workspace.collection("projects").doc(projectId).get()]);
+    if (!owner.exists || owner.data().ownerUid !== uid) throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);
+    if (!project.exists) throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);
+    const documents = await Promise.all(reportIds.map(id=>workspace.collection("reports").doc(id).get()));
+    if (documents.some(doc=>!doc.exists || doc.data().projectId!==projectId || doc.data().status!=="ready")) throw new ApiError("INVALID_INPUT","선택한 프로젝트의 완료 결과만 사용할 수 있습니다.",403);
+    const reports=[];
+    for (const document of documents) {
+      const report=document.data();
+      if (report.analysis?.rawChunkCount) {
+        const chunks=await document.ref.collection("rawRows").orderBy("index").get();
+        if (chunks.size!==report.analysis.rawChunkCount) throw new ApiError("INVALID_INPUT","상세 원본 일부가 누락됐습니다.",409);
+        report.analysis.rawRows=chunks.docs.flatMap(chunk=>chunk.data().rows);
+      }
+      reports.push(report);
+    }
+    return {project:project.data(),reports};
+  },
   listBrandSearchRuns: input => runLifecycleRepository.listBrandSearchRuns(input),
   cancelBrandSearchRun: input => runLifecycleRepository.cancelBrandSearchRun(input),
   getBrandSearchRun: input => runLifecycleRepository.getBrandSearchRun(input),
@@ -102,11 +121,18 @@ export const repository = {
         inputSummary: `${input.sourceName} · ${input.analysis.rowCount}행`, reportId: report.id,
         usagePeriod: usage.id, createdAt: timestamp, completedAt: timestamp
       });
+      const { rawRows, ...storedAnalysis } = input.analysis;
+      if (rawRows?.length) {
+        storedAnalysis.rawChunkCount = Math.ceil(rawRows.length / 100);
+        for (let index = 0; index < storedAnalysis.rawChunkCount; index++) {
+          transaction.set(report.collection("rawRows").doc(String(index).padStart(3,"0")), { index, rows: rawRows.slice(index*100,(index+1)*100) });
+        }
+      }
       transaction.set(report, {
         projectId: input.projectId, runId: run.id, tool: "weekly-ad", status: "ready", title: "주간 광고 분석",
         summary: `광고비 ${Math.round(input.analysis.total.cost).toLocaleString("ko-KR")}원 · ROAS ${input.analysis.total.roas.toFixed(1)}%`,
         sourceName: input.sourceName, sheet: input.sheet, analysisMode: "브라우저 계산·고객 제출",
-        analysis: input.analysis, createdAt: timestamp
+        analysis: storedAnalysis, createdAt: timestamp
       });
       transaction.set(usage, {
         runs: capacity.runs + 1, succeeded: capacity.succeeded + 1,
@@ -173,7 +199,7 @@ export const repository = {
       if (succeeded) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,
-        since: result.since, until: result.until, adPerformance: { rows: result.rows, summary: result.summary }, createdAt: timestamp
+        since: result.since, until: result.until, adPerformance: { rows: result.rows, summary: result.summary, detailSchemaVersion: 1 }, createdAt: timestamp
       });
       transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1,
         succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded),

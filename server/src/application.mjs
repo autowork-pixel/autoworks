@@ -17,6 +17,7 @@ import { createAccountAuthenticityService } from "./account-authenticity-service
 import { createAiBlogService } from "./ai-blog-service.mjs";
 import { createNaverVisibilityService } from "./naver-search-visibility-service.mjs";
 import { createContentPackService } from "./content-pack-service.mjs";
+import { createDetailedReportService } from "./detailed-report-service.mjs";
 import { createAdReportService } from "./ad-report-service.mjs";
 import { createHandler } from "./handler.mjs";
 import { createKmsKeyManager } from "./kms-key-manager.mjs";
@@ -55,6 +56,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   const aiBlogService = createAiBlogService({ repository, keyManager, model: config.openAiModel });
   const naverVisibilityService = createNaverVisibilityService({ repository, keyManager });
   const contentPackService = createContentPackService({ repository, keyManager, model: config.openAiModel });
+  const detailedReportService = createDetailedReportService({ repository });
   const adReportService = createAdReportService({ repository, keyManager });
   const taskDispatcher = createTaskDispatcher({
     client: tasksClient, projectId: config.projectId, location: config.location, queue: config.queue,
@@ -65,7 +67,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   });
   const publicHandler = createCorsHandler({
     allowedOrigins: config.allowedOrigins,
-    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, taskDispatcher, logger })
+    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, detailedReportService, taskDispatcher, logger })
   });
   const contextLoader = createWorkerContextLoader({
     repository: createWorkerContextRepository({ database }), keyManager

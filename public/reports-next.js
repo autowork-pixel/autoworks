@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const state = { user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null };
+const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
 let auth, db, storage, sdk;
 const message = text => { $("notice").textContent = text; };
@@ -106,6 +106,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? "날짜 미확인" : date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 }
 function renderReports() {
+  renderComposition();
   for (const id of ["recentReports", "archiveReports"]) {
     $(id).replaceChildren();
     if (!state.reports.length) $(id).append(textNode("p", "저장된 분석 결과가 아직 없어요.", "hint"));
@@ -217,6 +218,7 @@ async function renderAccount(user) {
   state.user = user;
   state.workspaceId = null;
   state.reports = [];
+  state.projects = [];
   state.profilePayload = null;
   populate(null);
   renderReports();
@@ -241,7 +243,8 @@ async function renderAccount(user) {
     const captured = context();
     const results = await Promise.allSettled([
       sdk.getDoc(sdk.doc(db, "workspaces", state.workspaceId, "reportProfiles", "current")),
-      sdk.getDocs(sdk.query(sdk.collection(db, "workspaces", state.workspaceId, "reports"), sdk.orderBy("createdAt", "desc"), sdk.limit(50)))
+      sdk.getDocs(sdk.query(sdk.collection(db, "workspaces", state.workspaceId, "reports"), sdk.orderBy("createdAt", "desc"), sdk.limit(50))),
+      sdk.getDocs(sdk.collection(db, "workspaces", state.workspaceId, "projects"))
     ]);
     if (!current(captured)) return;
     if (results[0].status === "fulfilled") {
@@ -252,6 +255,7 @@ async function renderAccount(user) {
       $("uploadAsset").disabled = false;
     }
     if (results[1].status === "fulfilled") state.reports = results[1].value.docs.map(item => ({ id: item.id, ...item.data() }));
+    if (results[2].status === "fulfilled") state.projects = results[2].value.docs.map(item=>({id:item.id,...item.data()}));
     renderReports();
     message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : "비즈니스 정보를 확인했어요. 정기 보고서·메일 발송은 준비 중입니다.");
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
@@ -287,3 +291,45 @@ if (allowedHosts.has(location.hostname)) {
   message("샘플 화면입니다. 실제 로그인과 저장은 오토웍스 도메인에서 사용할 수 있어요.");
   $("login").textContent = "오토웍스 도메인에서 로그인";
 }
+
+function renderComposition() {
+  const project=$("composeProject");
+  if(!project)return;
+  const selected=project.value;
+  project.replaceChildren(new Option("프로젝트 선택",""));
+  for(const item of state.projects)project.add(new Option(item.name||item.brandName||item.id,item.id));
+  project.value=selected;
+  renderCompositionSources();
+}
+function renderCompositionSources() {
+  $("composeSources").replaceChildren();
+  const items=state.reports.filter(report=>report.projectId===$("composeProject").value && report.status==="ready");
+  for(const report of items) {
+    const label=textNode("label","");
+    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.name="composeSource";checkbox.value=report.id;
+    label.append(checkbox,textNode("span",(report.title||"분석 결과")+" · "+formatDate(report.createdAt)));
+    $("composeSources").append(label);
+  }
+  $("composeSubmit").disabled=!items.length||!state.user||!window.AUTOWORKS_API_BASE;
+}
+$("composeProject").addEventListener("change",renderCompositionSources);
+$("composeReport").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const captured=context(),projectId=$("composeProject").value;
+  const reportIds=[...document.querySelectorAll('[name="composeSource"]:checked')].map(input=>input.value);
+  const sections=[...document.querySelectorAll('[name="reportSection"]:checked')].map(input=>input.value);
+  if(!reportIds.length||reportIds.length>12||!sections.length)return $("composeStatus").textContent="분석 결과 1~12개와 표시할 탭을 선택해주세요.";
+  $("composeSubmit").disabled=true;
+  try {
+    const token=await captured.user.getIdToken();
+    const base=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
+    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,sections})});
+    if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
+    const html=await response.text();
+    if(!current(captured)||projectId!==$("composeProject").value)return;
+    const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
+    const link=document.createElement("a");link.href=url;link.download="autoworks-detailed-report.html";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    $("composeStatus").textContent="상세 HTML 보고서를 저장했어요.";
+  }catch(error){if(current(captured))$("composeStatus").textContent=error.message;}
+  finally{if(current(captured))renderCompositionSources();}
+});

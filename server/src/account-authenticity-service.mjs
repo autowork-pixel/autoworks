@@ -1,3 +1,4 @@
+import { estimateCollaboration } from "./collaboration-economics.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { analyzeAccount } from "./account-authenticity-client.mjs";
@@ -10,7 +11,7 @@ export function createAccountAuthenticityService({repository,keyManager,analyze=
       const requiredProvider=input.platform==="instagram"?"apify":"youtube";
       const credentials={};credentials[requiredProvider]=await credential(requiredProvider,reserved.envelopes.required);
       credentials.naver=await credential("naver-search",reserved.envelopes.naver);credentials.openai=await credential("openai",reserved.envelopes.openai);
-      providerCalled=true;const result=await analyze({account:input,credentials});const finished=await repository.finish({workspaceId,runId:reserved.runId,result,providerCalled});return{runId:reserved.runId,status:finished.status,reused:false,...result};
+      providerCalled=true;const result=await analyze({account:input,credentials});if(result.economics&&repository.loadCollaborationReferences){const references=await repository.loadCollaborationReferences({workspaceId,uid});result.economics=estimateCollaboration({platform:result.platform,followers:result.assessment.followers,medianViews:result.economics.medianViews,verdict:result.assessment.verdict,fandom:result.assessment.fandom,references,audienceClassification:result.economics.audience?.classification});}const finished=await repository.finish({workspaceId,runId:reserved.runId,result,providerCalled});return{runId:reserved.runId,status:finished.status,reused:false,...result};
     }catch(error){const code=error instanceof ApiError?error.code:"PROVIDER_UNAVAILABLE";await repository.finish({workspaceId,runId:reserved.runId,errorCode:code,providerCalled});throw error}
   }};
 }

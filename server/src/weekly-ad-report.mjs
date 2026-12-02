@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
-const metrics = ["impr", "click", "cost", "conv", "revenue", "ctr", "cpc", "cvr", "roas"];
+const metrics = ["impr", "click", "cost", "conv", "revenue"];
 
 function label(value, name, maximum) {
   if (typeof value !== "string" || !value.trim() || value.length > maximum || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -18,7 +18,12 @@ function metric(value, name) {
 }
 function summary(value, name) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApiError("INVALID_INPUT", `${name}이 올바르지 않습니다.`);
-  return Object.fromEntries(metrics.map(key => [key, metric(value[key], `${name}.${key}`)]));
+  const result = Object.fromEntries(metrics.map(key => [key, metric(value[key], `${name}.${key}`)]));
+  result.ctr = result.impr > 0 ? result.click / result.impr * 100 : 0;
+  result.cpc = result.click > 0 ? result.cost / result.click : 0;
+  result.cvr = result.click > 0 ? result.conv / result.click * 100 : 0;
+  result.roas = result.cost > 0 ? result.revenue / result.cost * 100 : 0;
+  return result;
 }
 function entries(value, name, maximum) {
   if (!Array.isArray(value) || value.length > maximum) throw new ApiError("INVALID_INPUT", `${name} 개수가 올바르지 않습니다.`);
@@ -46,12 +51,21 @@ export function normalizeWeeklyAdReport(body) {
   if (!analysis || !Number.isInteger(analysis.rowCount) || analysis.rowCount < 1 || analysis.rowCount > 10000) {
     throw new ApiError("INVALID_INPUT", "분석 행 수가 올바르지 않습니다.");
   }
+  const rawRows = analysis.rawRows ? entries(analysis.rawRows, "rawRows", 10000) : null;
+  if (rawRows && rawRows.length !== analysis.rowCount) throw new ApiError("INVALID_INPUT","원본 행 수와 분석 행 수가 다릅니다.");
+  const recompute = rows => summary(Object.fromEntries(metrics.map(key=>[key,rows.reduce((sum,row)=>sum+row[key],0)])), "rawTotal");
+  const groups = new Map();
+  for (const row of rawRows || []) {
+    const campaign=row.campaign || "미분류";
+    if (!groups.has(campaign)) groups.set(campaign, []);
+    groups.get(campaign).push(row);
+  }
   return {
     projectId, idempotencyKey, sourceName, sheet,
-    analysis: { rowCount: analysis.rowCount, total: summary(analysis.total, "total"),
-      campaigns: entries(analysis.campaigns, "campaigns", 20),
+    analysis: { rowCount: analysis.rowCount, total: rawRows ? recompute(rawRows) : summary(analysis.total, "total"),
+      campaigns: rawRows ? [...groups].map(([name,rows])=>({name,campaign:name,...recompute(rows)})).sort((a,b)=>b.cost-a.cost).slice(0,20) : entries(analysis.campaigns, "campaigns", 20),
       waste: entries(analysis.waste, "waste", 30),
-      winners: entries(analysis.winners, "winners", 20) }
+      winners: entries(analysis.winners, "winners", 20), ...(rawRows ? { rawRows } : {}) }
   };
 }
 

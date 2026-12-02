@@ -1,3 +1,4 @@
+import { rankCandidates } from "./report-intelligence.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { searchInfluencerCandidates } from "./influencer-candidate.mjs";
@@ -14,6 +15,7 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
       finally { plaintextDataKey.fill(0); }
       providerCalled = true;
       const result = await search({ input, apiKey: credentials.apiKey });
+      result.rows = rankCandidates(result.rows, input);
       const finished = await repository.finishInfluencerCandidateRun({ workspaceId, runId: reserved.runId, result, providerCalled });
       return { runId: reserved.runId, status: finished.status, reused: false, ...result };
     } catch (error) {

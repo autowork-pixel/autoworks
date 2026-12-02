@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { aggregateMetrics, analyzeDisplay, analyzeSearch, analyzeVisibility, rankCandidates, weeklySearchSeries } from "../src/report-intelligence.mjs";
+import { estimateCollaboration, median, audienceFit } from "../src/collaboration-economics.mjs";
+import { normalizeWeeklyAdReport } from "../src/weekly-ad-report.mjs";
+import { createDetailedReportService, normalizeDetailedReportRequest } from "../src/detailed-report-service.mjs";
+import { renderDetailedReport } from "../src/report-html.mjs";
+import { createSampleModel } from "../fixtures/report-sample.mjs";
+
+test("합계 비율을 원수치로 재계산하고 미측정을 0으로 바꾸지 않는다",()=>{
+  const rows=[{impressions:100,clicks:10,cost:100,conversions:1,revenue:300},{impressions:900,clicks:10,cost:900,conversions:1,revenue:700}];
+  assert.equal(aggregateMetrics(rows).roas,100);
+  assert.equal(aggregateMetrics(rows).ctr,2);
+  rows[1].revenue=null;
+  assert.equal(aggregateMetrics(rows).roas,null);
+  assert.equal(aggregateMetrics(rows).unmeasuredCost,900);
+});
+test("광고 계층은 통화와 기여기간을 분리하고 미분류 비용을 보존한다",()=>{
+  const rows=[{platform:"meta-ads",currency:"KRW",attributionWindow:"7d",cost:100},{platform:"meta-ads",currency:"USD",attributionWindow:"7d",cost:20}];
+  const result=analyzeDisplay(rows);
+  assert.equal(result.partitions.length,2);
+  assert.equal(result.partitions[0].hierarchy[0].id,"미분류");
+  assert.equal(result.partitions[0].hierarchy[0].metrics.cost,100);
+});
+test("검색어 0원과 소표본은 확대 대상으로 보내지 않는다",()=>{
+  const result=analyzeSearch([{campaign:"A",keyword:"zero",impr:100,click:30,cost:0,conv:5,revenue:10000},{campaign:"A",keyword:"small",impr:100,click:1,cost:100,conv:1,revenue:5000},{campaign:"A",keyword:"check",impr:1000,click:30,cost:30000,conv:0,revenue:0}],{targetCpa:10000,targetRoas:300});
+  assert.equal(result.expansion.length,0);
+  assert.equal(result.priorities[0].keyword,"check");
+});
+test("노출 분모는 중복 슬롯을 제거하며 광고를 구분한다",()=>{
+  const result=analyzeVisibility([{keyword:"가글",slots:[{id:"1",surface:"blog",owned:true,ad:false},{id:"1",surface:"blog",owned:true,ad:false},{id:"2",surface:"ad",owned:true,ad:true},{id:"3",surface:"blog",owned:false,ad:false}]}]);
+  assert.equal(result.totalSlots,3);
+  assert.equal(result.share,2/3*100);
+  assert.equal(result.organicShare,1/3*100);
+  assert.equal(result.rows[0].organicOnlyShare,50);
+  assert.equal(result.rows[0].recommendation,"근거 보완");
+});
+test("불완전한 주와 서로 다른 추정 기준은 합치지 않는다",()=>{
+  const rows=Array.from({length:6},(_,i)=>({brand:"A",date:"2026-11-"+(23+i),value:10,basis:"estimate",unit:"count",source:"A"}));
+  assert.equal(weeklySearchSeries(rows)[0].weeks[0].value,null);
+  assert.throws(()=>weeklySearchSeries([...rows,rows[0]]));
+});
+test("후보는 실제 플랫폼 도메인만 허용하고 동일 계정을 중복 제거한다",()=>{
+  const rows=[{platform:"X",url:"https://x.com/example",description:"가글"},{platform:"X",url:"https://x.com/example?x=1",description:"가글"},{platform:"X",url:"https://evil.example/x"}];
+  const result=rankCandidates(rows,{brand:"A",keywords:["가글"]});
+  assert.equal(result.length,1);
+  assert.equal(result[0].relevance,1);
+});
+test("중앙값·공구 기준 부재·시청자 분류는 전달된 기준을 적용한다",()=>{
+  assert.equal(median([10,20]),15);
+  const input={platform:"youtube",followers:100,medianViews:100,verdict:"진성 소통",fandom:{ownerReplyRatio:.05,lowRatio:0}};
+  assert.equal(estimateCollaboration(input).groupBuy.base,null);
+  const result=estimateCollaboration({...input,references:{updatedAt:"2026-12-01",cases:[{platform:"youtube",sales:1000,median:100},{platform:"youtube",sales:2000,median:100},{platform:"youtube",sales:3000,median:100}]}});
+  assert.equal(result.groupBuy.base,2500);
+  assert.equal(result.ppl.referenceCost,1000);
+  assert.equal(audienceFit({format:"스토리",relation:"가족",persona:true}).level,"상");
+  assert.equal(audienceFit(null).level,"확인 불가");
+});
+test("Excel 원본으로 서버 합계를 다시 계산하고 누락된 행을 거부한다",()=>{
+  const m={impr:100,click:10,cost:1000,conv:2,revenue:5000,ctr:999,cpc:999,cvr:999,roas:999};
+  const request={projectId:"project-a",idempotencyKey:"request-key-0000001",sourceName:"ads.xlsx",sheet:"광고",analysis:{rowCount:1,total:m,campaigns:[],waste:[],winners:[],rawRows:[{name:"검색어",campaign:"A",...m}]}};
+  const result=normalizeWeeklyAdReport(request);
+  assert.equal(result.analysis.total.roas,500);
+  assert.equal(result.analysis.total.ctr,10);
+  assert.throws(()=>normalizeWeeklyAdReport({...request,analysis:{...request.analysis,rowCount:2}}));
+});
+test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성하고 HTML을 이스케이프한다",async()=>{
+  const input=normalizeDetailedReportRequest({projectId:"project-a",reportIds:["report-a"],sections:["display"]});
+  const service=createDetailedReportService({repository:{loadDetailedReportSources:async args=>{assert.equal(args.uid,"user-a");return {project:{brandName:"<script>bad</script>",keywords:[]},reports:[]};}}});
+  const html=await service.render({workspaceId:"workspace-a",uid:"user-a",input});
+  assert.match(html,/&lt;script&gt;/);
+  assert.equal(html.includes("<script>bad</script>"),false);
+  assert.match(html,/상세 원본이 없습니다/);
+  assert.throws(()=>normalizeDetailedReportRequest({...input,reportIds:["../other"]}));
+});
+test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생성한다",()=>{
+  const html=renderDetailedReport(createSampleModel());
+  assert.equal((html.match(/role="tabpanel"/g)||[]).length,9);
+  assert.match(html,/검색어별 상세/);
+  assert.match(html,/광고세트/);
+  assert.match(html,/검색량 × 브랜드 적합성/);
+});

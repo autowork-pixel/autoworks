@@ -27,14 +27,14 @@ export function normalizeAuthenticityInput(body){
 export function authenticityDigest(input){const{ idempotencyKey,...stable}=input;return createHash("sha256").update(JSON.stringify(stable)).digest("hex")}
 
 const mean=values=>values.reduce((sum,value)=>sum+value,0)/values.length;
-const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted.length?sorted[Math.floor(sorted.length/2)]:0};
+const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted.length?(sorted.length%2?sorted[Math.floor(sorted.length/2)]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2):0};
 const engagement=post=>post.views>0&&post.likes!==null?(post.likes+post.comments)/post.views:null;
 const percent=value=>`${(value*100).toFixed(2)}%`;
 function commentQuality(comments){
-  const texts=comments.map(c=>String(c.text||"").trim()).filter(Boolean).slice(0,250);const counts=new Map();let low=0,foreign=0,letters=0;
-  for(const text of texts){const core=text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");if(!core||/^[a-z]{1,3}$/.test(core)||genericComments.has(core))low++;const body=text.replace(/@[\w.]+/g,"");if(/\p{L}/u.test(body)){letters++;if(!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(body))foreign++}if(core.length>=4)counts.set(core,(counts.get(core)||0)+1)}
+  const texts=comments.map(c=>String(c.text||"").trim()).filter(Boolean).slice(0,250);const counts=new Map();let low=0,foreign=0,letters=0,intent=0;
+  for(const text of texts){const core=text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");if((!core&&!/@/.test(text))||/^[a-z]{1,3}$/.test(core)||genericComments.has(core))low++;if(/구매|구입|링크|어디서|제품명|제품이름|사고싶|공구|가격|얼마|할인|쿠폰|where.{0,10}(buy|get)|link/i.test(text))intent++;const body=text.replace(/@[\w.]+/g,"");if(/\p{L}/u.test(body)){letters++;if(!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(body))foreign++}if(core.length>=4)counts.set(core,(counts.get(core)||0)+1)}
   const duplicates=[...counts.values()].reduce((sum,count)=>sum+Math.max(0,count-1),0);
-  return{total:texts.length,lowRatio:texts.length?low/texts.length:0,duplicateRatio:texts.length?duplicates/texts.length:0,foreignRatio:letters?foreign/letters:0};
+  return{intentRatio:texts.length?intent/texts.length:null,total:texts.length,lowRatio:texts.length?low/texts.length:0,duplicateRatio:texts.length?duplicates/texts.length:0,foreignRatio:letters?foreign/letters:0};
 }
 
 export function evaluateAuthenticity({platform,followers,posts,comments=[],ownerReplies=0}){
@@ -51,7 +51,7 @@ export function evaluateAuthenticity({platform,followers,posts,comments=[],owner
   if(quality.total>=10){if(quality.lowRatio>=.6)signals.push({score:2,text:"댓글 60% 이상이 이모지·단순 칭찬"});else if(quality.lowRatio>=.4)signals.push({score:1,text:"댓글 40% 이상이 이모지·단순 칭찬"});else if(quality.lowRatio<.25)signals.push({score:-1,text:"내용 있는 댓글이 충분함"});if(quality.duplicateRatio>=.15)signals.push({score:1,text:"같은 문구 반복 댓글 15% 이상"});const korean=valid.filter(p=>/[가-힣]/.test(p.caption||"")).length>=valid.length*.3;if(korean&&quality.foreignRatio>=.5)signals.push({score:1,text:"한국어 계정의 외국어 댓글 50% 이상"});if(ownerReplies/quality.total>=.1)signals.push({score:-1,text:"작성자가 댓글 10% 이상에 답글"})}else signals.push({score:0,text:`댓글 표본 ${quality.total}개로 품질 판단 제외`});
   const score=signals.reduce((n,s)=>n+s.score,0),noEvidence=enough.every(g=>g.avgEngagement===null)&&quality.total<10;
   const verdict=noEvidence?"판단 보류":score>=4?"조회수 작업 의심":score>=2?"판단 보류":"진성 소통";
-  return{verdict,fit:verdict==="조회수 작업 의심"?"부적합":verdict==="판단 보류"||needsCheck?"검토 필요":"적합",score,avgViews:Math.round(main.avgViews),avgEngagement:main.avgEngagement,followers,signals:signals.sort((a,b)=>b.score-a.score),sample:{posts:valid.length,comments:quality.total,format:main.label},needsCheck};
+  return{verdict,fit:verdict==="조회수 작업 의심"?"부적합":verdict==="판단 보류"||needsCheck?"검토 필요":"적합",score,avgViews:Math.round(main.avgViews),avgEngagement:main.avgEngagement,followers,commentQuality:quality,formats:enough.map(g=>({format:g.label,sample:g.posts.length,topCount:g.top.length,avgViews:g.avgViews,avgEngagement:g.avgEngagement})),fandom:{er:main.avgEngagement,lowRatio:quality.total?quality.lowRatio:null,intentRatio:quality.intentRatio,ownerReplyRatio:quality.total?ownerReplies/quality.total:null,commentSample:quality.total},signals:signals.sort((a,b)=>b.score-a.score),sample:{posts:valid.length,comments:quality.total,format:main.label},needsCheck};
 }
 
 export function isAdPost(post){if(post.sponsored)return true;const cleaned=String(post.caption||"").split(/\n/).filter(line=>!/(?:문의|contact|business|e-?mail|메일)/i.test(line)).join("\n").replace(negative,"");return positive.test(cleaned)}

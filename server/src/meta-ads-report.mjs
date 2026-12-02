@@ -33,11 +33,12 @@ export function mapMetaAdsInsights(response, { accountId = null, currency = null
   })));
 }
 
-export function buildMetaAdsInsightsUrl({ graphVersion = "v24.0", adAccountId, since, until }) {
+export function buildMetaAdsInsightsUrl({ graphVersion = "v24.0", adAccountId, since, until, detail = false }) {
   const account = String(adAccountId || "").replace(/^act_/, "");
   const url = new URL(`https://graph.facebook.com/${graphVersion}/act_${account}/insights`);
-  url.searchParams.set("level", "campaign");
-  url.searchParams.set("fields", "account_id,account_currency,campaign_id,campaign_name,date_start,impressions,clicks,spend,actions,action_values,attribution_setting");
+  url.searchParams.set("level", detail ? "ad" : "campaign");
+  if (detail) url.searchParams.set("time_increment", "1");
+  url.searchParams.set("fields", "account_id,account_currency,campaign_id,campaign_name,date_start,impressions,clicks,spend,actions,action_values,attribution_setting" + (detail ? ",adset_id,adset_name,ad_id,ad_name" : ""));
   url.searchParams.set("time_range", JSON.stringify({ since, until }));
   url.searchParams.set("limit", "500");
   return url;
