@@ -19,32 +19,8 @@ function openTab(name) {
 }
 document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.tab)));
 document.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.open)));
-function sample() {
-  const node = document.createElement("article");
-  node.className = "card";
-  node.innerHTML = '<p class="sample-period">리스테린 · 2026.11.23 – 11.29 · 가상 데이터</p><h2>관심과 구매는 늘었어요.<br>이제 비용이 높은 검색어를 살펴보세요.</h2><div class="sample-metrics"><div><span>브랜드 월간 검색량</span><b>128,400회</b></div><div><span>검색 노출 점검</span><b>6 / 10개</b></div><div><span>광고비 대비 매출</span><b>4.2배</b></div></div><p>광고비 1만 원당 광고에 연결된 매출이 4만 2천 원 발생한 예시예요. 원가와 수수료를 빼기 전 금액이에요.</p><div class="sample-detail"></div>';
-  const entries = [
-    ["브랜드 검색량 추이", "브랜드와 경쟁사에 대한 관심을 월간 검색량과 조회 시점별 기록으로 살펴봐요. 월간 수치를 주간 검색 건수와 구분해 읽어요."],
-    ["SEO 점유 현황", "검색어 10개 중 6개에서 대상 콘텐츠가 상위 10위에 보이는 예시예요. 나머지 검색어에서는 고객이 우리를 찾기 어려울 수 있어요."],
-    ["주간 광고 분석", "일반 검색어 광고는 구매 한 건에 12,500원이 들었어요. 상품 한 건을 팔아 남는 금액과 비교하고, 지출이 큰 검색어부터 확인해보세요."],
-    ["협업 게시물 성과", "대상 영상의 누적 조회수 합계는 84,200회인 예시예요. 누적 조회수와 이번 주 증가량을 구분하고 구매 추적 여부도 확인해요."],
-    ["계정 진정도 분석", "공개 활동과 반응 패턴에서 추가 확인이 필요한 신호를 정리해요. 관찰 신호만으로 실제 고객 여부를 단정할 수는 없어요."],
-    ["인플루언서 후보 찾기", "브랜드와 어울리는 가상 후보 3명을 검토하는 구성이에요. 채널의 주제, 콘텐츠 방식, 선정 근거를 함께 전달해요."],
-    ["화제 콘텐츠 레퍼런스", "참고할 콘텐츠와 우리 제품에 적용할 아이디어를 정리해요. 실제 보고서에서는 원본 링크와 선정 이유를 함께 볼 수 있어요."],
-    ["AI 블로그 스튜디오", "가글 사용법을 다룬 글 초안을 제공하는 예시예요. 제품별 공식 정보와 문구를 확인한 뒤 발행하세요."],
-    ["콘텐츠 자동 제작", "등록한 누끼·연출컷·영상 소스로 카드뉴스나 영상 초안을 준비해요. 제작 도구와 사용 자료가 준비돼야 해요."]
-  ];
-  for (const [title, copy] of entries) {
-    const card = document.createElement("div");
-    card.className = "card";
-    card.append(textNode("h3", title), textNode("p", copy));
-    node.querySelector(".sample-detail").append(card);
-  }
-  node.append(textNode("p", "이번 주 할 일 · 일반 검색어 지출 확인, 사용법 콘텐츠 검토, 협업 게시물의 방문·구매 추적 준비", "paper-note"));
-  return node;
-}
-$("sampleBody").append(sample());
-$("memberSample").append(sample());
+const sampleReport = $("sampleBody").firstElementChild;
+if (sampleReport) $("memberSample").append(sampleReport.cloneNode(true));
 function addCompetitor(data = {}) {
   if ($("competitorFields").children.length >= 5) return;
   const row = document.createElement("div");
