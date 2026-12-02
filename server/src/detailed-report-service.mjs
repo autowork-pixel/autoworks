@@ -30,6 +30,15 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       if(report.tool==="content-reference"&&report.rows?.length) {
         model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",title:row.title||row.videoTitle||"제목 미제공",days:"미확인",views:row.viewCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;
       }
+      if(report.tool==="brand-search"&&Array.isArray(report.rows)) {
+        for(const item of report.rows) {
+          for(const day of item.daily||[]) {
+            const observed=day.observed===true || (day.observed!==false && day.ratio>0);
+            model.searchDaily.push({brand:item.keyword,date:day.date,value:observed?day.total:null,basis:"월간량 배분 추정",unit:"추정 검색 건",source:"저장된 키워드도구·데이터랩 추정",calibrationAt:item.recordedAt});
+          }
+        }
+        model.availability.trends=model.searchDaily.length>0;
+      }
       if(report.searchDaily?.length) {model.searchDaily.push(...report.searchDaily);model.availability.trends=true;}
     }
     if(model.searchRows.length>10000||model.displayRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");

@@ -66,7 +66,7 @@ export function estimateDailyVolumes({ volume, trend, displayPeriodDays, roundin
     const ratio = Number(byDate.get(date) || 0);
     const pc = round(volume.pc * ratio / ratioSum);
     const mobile = round(volume.mobile * ratio / ratioSum);
-    rows.push({ date, ratio, pc, mobile, total: pc + mobile });
+    rows.push({ date, ratio, pc, mobile, total: pc + mobile, observed: byDate.has(date) });
   }
   return rows;
 }

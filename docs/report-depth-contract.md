@@ -23,5 +23,5 @@ ROAS·CTR·CPC·CPA·CPM은 원수치 합계에서 계산한다. 분모 0과 데
 - GFA 원본 수집, Meta 소재 이미지·3초 시청률·설정 일정, Google의 일부 캠페인 유형 전용 수집은 추가 연결이 필요하다.
 - 네이버 첫 화면 점유 엔진은 surfaceMeasurements의 slots를 계산한다. slot의 id, surface, owned, ad와 keyword별 monthlyVolume, fitness, fitnessReason을 사용한다. 기존 네이버 블로그·웹 API 순위를 첫 화면 점유로 바꾸지 않는다. 실제 슬롯 수집원 연결은 별도 작업이다.
 - 후보 정렬 엔진은 YouTube·Instagram·X·Threads를 지원하지만 현재 기존 실행의 실제 수집은 YouTube이다. 나머지 플랫폼 수집원과 운영자 API 분리는 연결 전이다.
-- 브랜드 일별 추정치를 통합 보고서의 searchDaily로 전달하는 저장 어댑터, 콘텐츠 제작 결과 연계는 연결 전이다.
+- 브랜드 검색 저장 결과의 daily를 통합 보고서로 변환한다. 관찰 여부가 없는 예전 결과의 0은 실제 0과 누락을 구별할 수 없어 불확실한 날짜로 처리한다. 콘텐츠 제작 결과 연계는 연결 전이다.
 - 정기 결제·월요일 스케줄·이메일 발송은 이 변경의 상세 보고서 생성 경로와 별도 연결이 필요하다.

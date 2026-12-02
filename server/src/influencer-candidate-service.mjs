@@ -15,7 +15,10 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
       finally { plaintextDataKey.fill(0); }
       providerCalled = true;
       const result = await search({ input, apiKey: credentials.apiKey });
-      result.rows = rankCandidates(result.rows.map(row=>({ ...row, platform:row.platform || "YouTube", channelUrl:row.channelUrl || (row.channelId ? "https://www.youtube.com/channel/"+encodeURIComponent(row.channelId) : null) })), input);
+      const candidates = result.rows.map(row=>({ ...row, platform:row.platform || "YouTube", channelUrl:row.channelUrl || (row.channelId ? "https://www.youtube.com/channel/"+encodeURIComponent(row.channelId) : null) }));
+      const identified = candidates.filter(row=>row.channelUrl);
+      const unidentified = candidates.filter(row=>!row.channelUrl).map(row=>({...row, selectionReason:"계정 식별 정보가 없어 수집원을 확인해야 합니다.",collectionStatus:"식별 정보 보완 필요"}));
+      result.rows = [...rankCandidates(identified, input), ...unidentified];
       const finished = await repository.finishInfluencerCandidateRun({ workspaceId, runId: reserved.runId, result, providerCalled });
       return { runId: reserved.runId, status: finished.status, reused: false, ...result };
     } catch (error) {
