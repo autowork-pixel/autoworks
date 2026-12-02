@@ -93,7 +93,7 @@ export function analyzeVisibility(measurements) {
     thresholds:{volume:1000,fitness:70,description:"초기 분석 기준 · 운영 설정으로 변경 가능"},
     warning:"측정된 영역의 슬롯 점유입니다. 전체 네이버 트래픽 점유율과 구분합니다." };
 }
-export function rankCandidates(rows, { brand, keywords, subscriberMin = 0, subscriberMax = Infinity }) {
+export function rankCandidates(rows, { brand, keywords = [], subscriberMin = 0, subscriberMax = Infinity }) {
   const unique = new Map();
   for (const row of rows) {
     const url = row.channelUrl || row.url;

@@ -15,7 +15,7 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
       finally { plaintextDataKey.fill(0); }
       providerCalled = true;
       const result = await search({ input, apiKey: credentials.apiKey });
-      result.rows = rankCandidates(result.rows, input);
+      result.rows = rankCandidates(result.rows.map(row=>({ ...row, platform:row.platform || "YouTube", channelUrl:row.channelUrl || (row.channelId ? "https://www.youtube.com/channel/"+encodeURIComponent(row.channelId) : null) })), input);
       const finished = await repository.finishInfluencerCandidateRun({ workspaceId, runId: reserved.runId, result, providerCalled });
       return { runId: reserved.runId, status: finished.status, reused: false, ...result };
     } catch (error) {
