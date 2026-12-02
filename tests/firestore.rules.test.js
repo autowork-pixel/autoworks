@@ -233,3 +233,22 @@ test("관리자 claim은 운영 데이터를 읽지만 문의 답변과 API 키�
 });
 
 
+
+test("보고서 등록 정보는 소유자만 제한된 크기와 서버 시각으로 저장한다", async () => {
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "workspaces/report-owner"), { ownerUid: "report-user" });
+  });
+  const owner = environment.authenticatedContext("report-user").firestore();
+  const stranger = environment.authenticatedContext("report-stranger").firestore();
+  const profile = doc(owner, "workspaces/report-owner/reportProfiles/current");
+  const value = { payload: JSON.stringify({ brandName: "브랜드", website: "https://example.com" }), updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(profile, value));
+  await assertSucceeds(getDoc(profile));
+  await assertFails(getDoc(doc(stranger, "workspaces/report-owner/reportProfiles/current")));
+  await assertFails(setDoc(doc(stranger, "workspaces/report-owner/reportProfiles/current"), value));
+  await assertFails(setDoc(profile, { ...value, payload: "x".repeat(32001) }));
+  await assertFails(setDoc(profile, { ...value, extra: true }));
+  await assertFails(setDoc(profile, { ...value, updatedAt: new Date(0) }));
+  await assertFails(setDoc(doc(owner, "workspaces/report-owner/reportProfiles/other"), value));
+});

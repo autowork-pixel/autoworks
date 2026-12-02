@@ -71,6 +71,17 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
+      match /reportProfiles/{profileId} {
+        allow get: if ownsWorkspace(workspaceId) && profileId == 'current';
+        allow create, update: if ownsWorkspace(workspaceId)
+          && profileId == 'current'
+          && request.resource.data.keys().hasOnly(['payload', 'updatedAt'])
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 32000
+          && request.resource.data.updatedAt == request.time;
+        allow list, delete: if false;
+      }
+
       match /providerCredentials/{credentialId} {
         allow read, write: if false;
       }
