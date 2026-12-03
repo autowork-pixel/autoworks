@@ -10,13 +10,14 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
   return {async render({workspaceId,uid,input}) {
     const {project,reports}=await repository.loadDetailedReportSources({workspaceId,uid,...input});
     const model={isSample:false,brand:project.brandName,keywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
-      displayRows:[],searchRows:[],visibility:[],candidates:[],authenticity:[],searchDaily:[],activity:[],referencesContent:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
+      displayRows:[],searchRows:[],visibility:[],candidates:[],authenticity:[],searchDaily:[],activity:[],referencesContent:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
       const sourceKey=report.tool+"|"+(report.provider||"");
       if(seen.has(sourceKey)) throw new ApiError("INVALID_INPUT","같은 분석·매체의 결과는 한 번에 한 개씩 선택해주세요.");
       seen.add(sourceKey);
+      model.sourceSnapshots.push({tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
       if(report.adPerformance?.rows) { model.displayRows.push(...report.adPerformance.rows);model.availability.display=true; }
       if(report.analysis?.rawRows?.length) {model.searchRows.push(...report.analysis.rawRows);model.availability.search=true;}
       if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements);model.availability.seo=true;}

@@ -33,6 +33,7 @@ test("노출 분모는 중복 슬롯을 제거하며 광고를 구분한다",()=
   assert.equal(result.share,2/3*100);
   assert.equal(result.organicShare,1/3*100);
   assert.equal(result.rows[0].organicOnlyShare,50);
+  assert.deepEqual(result.rows[0].surfaces.map(surface=>[surface.surface,surface.ownedSlots,surface.totalSlots]),[["blog",1,2],["ad",1,1]]);
   assert.equal(result.rows[0].recommendation,"근거 보완");
 });
 test("불완전한 주와 서로 다른 추정 기준은 합치지 않는다",()=>{
@@ -79,4 +80,14 @@ test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생�
   assert.match(html,/검색어별 상세/);
   assert.match(html,/광고세트/);
   assert.match(html,/검색량 × 브랜드 적합성/);
+  assert.match(html,/검색 영역별 점유/);
+  assert.match(html,/일별 실적/);
+  assert.match(html,/검색어별 전체 성과/);
+  assert.match(html,/전체 주차 실적/);
+  assert.match(html,/숫자에서 확인된 이번 주의 근거/);
+  assert.match(html,/이번 보고서의 데이터 범위/);
+  assert.equal((html.match(/쉽게 읽는 이번 주 결과/g)||[]).length,8);
+  assert.match(html,/최근 게시물 3개의 댓글을 직접 읽고/);
+  assert.match(html,/지난 완전 주와 비교해 검색량/);
+  assert.match(html,/AI 블로그 스튜디오에서/);
 });

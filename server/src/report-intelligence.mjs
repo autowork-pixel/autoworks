@@ -82,7 +82,12 @@ export function analyzeVisibility(measurements) {
     const volume = Number.isFinite(measurement.monthlyVolume) ? measurement.monthlyVolume : null;
     const validFitness = fitness != null && typeof measurement.fitnessReason === "string" && measurement.fitnessReason.trim();
     const recommendation = !validFitness || volume == null ? "근거 보완" : fitness < 40 ? "재검토" : fitness >= 70 && volume >= 1000 ? "핵심 공략" : fitness >= 70 ? "저검색 핵심" : "탐색";
-    return { ...measurement, totalSlots: unique.length, ownedSlots: owned, organicOwnedSlots: organic,
+    const surfaces = groupBy(unique, slot => slot.surface).map(group => ({
+      surface: group.key, totalSlots: group.rows.length,
+      ownedSlots: group.rows.filter(slot => slot.owned === true).length,
+      share: divide(group.rows.filter(slot => slot.owned === true).length, group.rows.length, 100)
+    }));
+    return { ...measurement, surfaces, totalSlots: unique.length, ownedSlots: owned, organicOwnedSlots: organic,
       share: divide(owned, unique.length, 100), organicShare: divide(organic, unique.length, 100),
       organicOnlyShare: divide(organic, organicSlots, 100), slots: unique, recommendation,
       quadrant: !validFitness || volume == null ? null : (volume >= 1000 ? "고검색" : "저검색") + "·" + (fitness >= 70 ? "고적합" : "저적합") };

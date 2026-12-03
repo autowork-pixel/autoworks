@@ -5,7 +5,7 @@ export function createSampleModel() {
     for(let campaign=0;campaign<2;campaign++)for(let creative=0;creative<2;creative++)for(let day=0;day<7;day++) {
       const cost=12000+providerIndex*3000+campaign*3500+creative*1500+day*800;
       const conversions=2+((day+creative+campaign)%5);
-      displayRows.push({platform,accountId:platform+"-sample",accountName:platform+" 가상 광고계정",campaignId:"campaign-"+campaign,campaignName:campaign?"재방문 캠페인":"신규 고객 캠페인",adGroupId:"group-"+campaign,adGroupName:campaign?"방문자 30일":"일상 관심 고객",adId:"creative-"+campaign+"-"+creative,adName:creative?"제품 사용 장면":"제품 소개 카드",date:"2026-11-"+String(23+day),currency:"KRW",attributionWindow:"샘플 구매 전환 기준",impressions:cost*5,clicks:Math.round(cost/180),cost,conversions:providerIndex===2&&creative===1?null:conversions,revenue:providerIndex===2&&creative===1?null:conversions*24000});
+      displayRows.push({platform,accountId:platform+"-sample",accountName:platform+" 가상 광고계정",campaignId:"campaign-"+campaign,campaignName:campaign?"재방문 캠페인":"신규 고객 캠페인",adGroupId:"group-"+campaign,adGroupName:campaign?"방문자 30일":"일상 관심 고객",adId:"creative-"+campaign+"-"+creative,adName:creative?"제품 사용 장면":"제품 소개 카드",date:"2026-11-"+String(23+day),currency:"KRW",attributionWindow:"샘플 구매 전환 기준",impressions:cost*5,clicks:Math.round(cost/180),videoStarts:providerIndex===0?200+day*5:null,video3sViews:providerIndex===0?Math.round((200+day*5)*(creative===0?.2:.6)):null,cost,conversions:providerIndex===2&&creative===1?null:conversions,revenue:providerIndex===2&&creative===1?null:conversions*24000});
     }
   }
   const searchRows=[
@@ -18,7 +18,7 @@ export function createSampleModel() {
     {campaign:"집계 확인",keyword:"리스테린 제품명",impressions:1200,clicks:30,cost:0,conversions:12,revenue:360000}
   ];
   const visibility=[["가글 추천",3100,95,3,"액상 가글 제품형과 직접 연결"],["입냄새 관리",5200,90,2,"구취 관리 관심과 연결"],["휴대용 가글",1200,85,4,"제품 사용 상황과 연결"],["혀클리너",14000,25,0,"검색 수요는 높지만 제품형이 다름"]].map(([keyword,monthlyVolume,fitness,count,fitnessReason])=>({
-    keyword,monthlyVolume,fitness,fitnessReason,capturedAt:"2026-11-30T09:00:00+09:00",device:"PC",slots:Array.from({length:20},(_,i)=>({id:String(i+1),surface:i<4?"파워링크":i<10?"쇼핑":i<16?"블로그":"동영상",title:i<count?"리스테린 관련 가상 노출":"기타 가상 노출",owned:i<count,ad:i<2}))
+    keyword,monthlyVolume,fitness,fitnessReason,capturedAt:"2026-11-30T09:00:00+09:00",device:"PC",slots:Array.from({length:20},(_,i)=>({id:String(i+1),surface:i<4?"파워링크":i<10?"쇼핑":i<16?"블로그":"인플루언서 블로그",title:i<count?"리스테린 관련 가상 노출":"기타 가상 노출",owned:i<count,ad:i<2}))
   }));
   const platforms=["YouTube","Instagram","X","Threads"];
   const urls=["https://www.youtube.com/@sample-creator-","https://www.instagram.com/sample_creator_","https://x.com/sample_creator_","https://www.threads.net/@sample_creator_"];
@@ -36,6 +36,7 @@ export function createSampleModel() {
     activity.push({week:start.toISOString().slice(5,10),mentions:90+week*9+(week%3)*18,published:5+(week*7)%34});
   }
   return {isSample:true,brand:"리스테린",period:"2026.11.23 – 11.29",generatedAt:"2026.11.30",selected:["display","search","seo","influencers","authenticity","trends","references","production"],keywords:["입냄새 관리","가글 추천"],displayRows,searchRows,searchPolicy:{minimumClicks:20,minimumConversions:3,targetCpa:9000,targetRoas:300},visibility,candidates,authenticity,searchDaily,activity,
+    sourceSnapshots:[{tool:"가상 디스플레이 광고",provider:"Meta·Google·GFA 예시",records:displayRows.length},{tool:"가상 검색광고",provider:"검색어 예시",records:searchRows.length},{tool:"가상 검색 점유",provider:"PC 슬롯 예시",records:visibility.length},{tool:"가상 후보",provider:"공개 계정 예시",records:candidates.length},{tool:"가상 검색량",provider:"일별 추정 예시",records:searchDaily.length}],
     references:null,
     referencesContent:[{platform:"YouTube",title:"출근 전 루틴 가상 영상",days:5,views:42000,reaction:"좋아요 1,260 · 댓글 84",reason:"선택 키워드와 사용 장면이 연결됨",idea:"제품 표시사항을 확인하는 사용 장면 구성"},{platform:"Instagram",title:"외출 준비 가상 릴스",days:3,views:28400,reaction:"좋아요 852 · 댓글 57",reason:"휴대 상황과 관련",idea:"누끼 이미지와 휴대 장면 결합"},{platform:"Threads",title:"생활용품 질문 가상 게시물",days:2,views:13800,reaction:"댓글 28 · 재게시 12",reason:"제품 선택 질문이 나타남",idea:"자주 묻는 질문 카드뉴스"}]};
 }
