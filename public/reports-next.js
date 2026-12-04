@@ -105,7 +105,13 @@ function formatDate(value) {
   const date = value?.toDate?.() || new Date(value);
   return Number.isNaN(date.getTime()) ? "날짜 미확인" : date.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 }
+function updateWorkspaceStats() {
+  $("savedReportCount").textContent = state.reports.length + "개";
+  $("projectCount").textContent = state.projects.length + "개";
+  $("assetCount").textContent = state.assets.length + "개";
+}
 function renderReports() {
+  updateWorkspaceStats();
   renderComposition();
   for (const id of ["recentReports", "archiveReports"]) {
     $(id).replaceChildren();
@@ -153,6 +159,7 @@ $("brandForm").addEventListener("submit", async event => {
   finally { if (current(captured)) $("saveBrand").disabled = false; }
 });
 async function renderAssets() {
+  updateWorkspaceStats();
   const captured = context();
   $("assetList").replaceChildren();
   for (const asset of state.assets) {
