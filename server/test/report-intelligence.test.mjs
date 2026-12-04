@@ -82,6 +82,13 @@ test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생�
   assert.match(html,/검색량 × 브랜드 적합성/);
   assert.match(html,/검색 영역별 점유/);
   assert.match(html,/일별 실적/);
+  assert.match(html,/소재별 성과 한눈에 보기/);
+  assert.match(html,/3초 시청률/);
+  assert.match(html,/최근 14일/);
+  assert.match(html,/가격비교/);
+  assert.match(html,/플러스스토어/);
+  assert.match(html,/인플루언서 탭/);
+  assert.match(html,/구매 관심/);
   assert.match(html,/검색어별 전체 성과/);
   assert.match(html,/전체 주차 실적/);
   assert.match(html,/숫자에서 확인된 이번 주의 근거/);
