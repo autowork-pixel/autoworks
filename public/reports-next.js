@@ -1,5 +1,6 @@
+import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js";
 const $ = id => document.getElementById(id);
-const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null };
+const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
 let auth, db, storage, sdk;
 const message = text => { $("notice").textContent = text; };
@@ -14,6 +15,9 @@ function textNode(tag, text, className) {
   return node;
 }
 function openTab(name) {
+  if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·공식 사이트·보고서 수신 이메일을 먼저 저장해주세요.");}
+  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 비즈니스 현황":"우리 비즈니스 현황"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"보고서 아카이브"};
+  $("businessTitle").textContent=titles[name]||titles.overview;
   document.querySelectorAll(".panel").forEach(panel => { panel.hidden = panel.id !== name; });
   document.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
 }
@@ -62,6 +66,7 @@ $("suggestKeywords").addEventListener("click", () => {
   }
 });
 function populate(profile) {
+  state.savedProfile=profile;
   for (const id of ["brandName", "website", "industry", "audience", "recipient", "snsInstagram", "snsYoutube", "snsX", "snsThreads", "reportGoal"]) $(id).value = profile?.[id] || "";
   $("recipient").value ||= state.user?.email || "";
   $("keywords").value = (profile?.keywords || []).join(", ");
@@ -138,6 +143,7 @@ async function profilePayload() {
   const competitors = [...$("competitorFields").children].map(row => Object.fromEntries([...row.querySelectorAll("input")].map(input => [input.dataset.field, input.dataset.field === "keywords" ? list(input.value).slice(0, 20) : input.value.trim()])));
   const profile = { schemaVersion: 2, snsInstagram:$("snsInstagram").value.trim(),snsYoutube:$("snsYoutube").value.trim(),snsX:$("snsX").value.trim(),snsThreads:$("snsThreads").value.trim(),reportGoal:$("reportGoal").value.trim(), brandName: $("brandName").value.trim(), website: $("website").value.trim(), industry: $("industry").value.trim(), audience: $("audience").value.trim(), recipient: $("recipient").value.trim(), keywords: list($("keywords").value).slice(0, 20), competitors, assets: state.assets };
   for(const key of ["snsInstagram","snsYoutube","snsX","snsThreads"]){if(profile[key]&&!safeUrl(profile[key]))throw new Error("SNS 주소는 https://로 시작하는 주소를 입력해주세요.");}
+  if(!isBrandSetupComplete(profile))throw new Error("브랜드명·공식 사이트·보고서 수신 이메일을 확인해주세요.");
   if (!safeUrl(profile.website)) throw new Error("사이트 주소를 확인해주세요.");
   return profile;
 }
@@ -248,6 +254,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
   $("accountLabel").textContent = user?.displayName || user?.email || "";
   $("weeklyArchive").replaceChildren();
   if (!user) { message("브랜드 정보를 등록하고 주간 보고서를 확인하세요. 정기 메일 발송은 준비 중입니다."); return; }
+  openTab("brand");
   const generation = state.generation;
   message("로그인 계정의 비즈니스 정보를 확인하고 있어요.");
   try {
@@ -275,7 +282,9 @@ async function renderAccount(user,hostWorkspaceId=null) {
     if (results[1].status === "fulfilled") state.reports = results[1].value.docs.map(item => ({ id: item.id, ...item.data() }));
     if (results[2].status === "fulfilled") state.projects = results[2].value.docs.map(item=>({id:item.id,...item.data()}));
     renderReports();
-    message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : "비즈니스 정보를 확인했어요. 정기 보고서·메일 발송은 준비 중입니다.");
+    loadWeeklyArchive(captured);
+    openTab(location.hash==="#archive"?"archive":"overview");
+    message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 정기 보고서·메일 발송은 준비 중입니다.":"먼저 브랜드명·공식 사이트·보고서 수신 이메일을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
 }
 async function login() {
