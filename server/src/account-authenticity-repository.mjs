@@ -8,6 +8,13 @@ import { authenticityDigest } from "./account-authenticity.mjs";
 function period(now=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit"}).format(now).slice(0,7)}
 export function createAccountAuthenticityRepository({database,serverTimestamp}){
   return{
+    async loadCollaborationReferences({workspaceId,uid}) {
+      const workspace=database.doc(`workspaces/${workspaceId}`);
+      const owner=await workspace.get();
+      if(!owner.exists||owner.data().ownerUid!==uid)throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);
+      const snapshot=await workspace.collection("analysisReferences").doc("collaboration").get();
+      return snapshot.exists?snapshot.data():null;
+    },
     async reserve({workspaceId,uid,input}){
       const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),requiredProvider=input.platform==="instagram"?"apify":"youtube",required=workspace.collection("providerCredentials").doc(requiredProvider),naver=workspace.collection("providerCredentials").doc("naver-search"),openai=workspace.collection("providerCredentials").doc("openai"),usage=workspace.collection("usage").doc(period()),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey));
       return database.runTransaction(async tx=>{

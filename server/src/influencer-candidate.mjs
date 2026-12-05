@@ -42,7 +42,7 @@ async function youtubeJson(endpoint, fetchImpl) {
 
 export async function searchInfluencerCandidates({ input, apiKey, fetchImpl = fetch, now = () => new Date() }) {
   if (typeof apiKey !== "string" || !apiKey) throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "YouTube API 키 연결이 필요합니다.", 409);
-  const capturedAt = now().toISOString(), query = [input.brand, ...input.keywords].join(" ").slice(0, 500);
+  const capturedAt = now().toISOString(), query = input.keywords.join(" ").slice(0, 500);
   const searchEndpoint = new URL("https://www.googleapis.com/youtube/v3/search");
   searchEndpoint.search = new URLSearchParams({ part: "snippet", type: "channel", maxResults: "50", q: query, regionCode: "KR", relevanceLanguage: "ko", safeSearch: "moderate", key: apiKey }).toString();
   const searchPayload = await youtubeJson(searchEndpoint, fetchImpl);

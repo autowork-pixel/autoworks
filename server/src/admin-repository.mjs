@@ -1,7 +1,9 @@
 import { ApiError } from "./domain.mjs";
+import { createWeeklyPublicationRepository } from "./weekly-report-publication.mjs";
 
 export function createAdminRepository({ database, serverTimestamp }) {
   return {
+    ...createWeeklyPublicationRepository({database,serverTimestamp}),
     async getAutomationControl() {
       const control = database.doc("systemControls/automation");
       return database.runTransaction(async transaction => {

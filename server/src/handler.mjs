@@ -1,3 +1,4 @@
+import { normalizeDetailedReportRequest } from "./detailed-report-service.mjs";
 import { ApiError, newRequestId, normalizeBrandSearchInput, normalizeProjectInput } from "./domain.mjs";
 import { normalizeWeeklyAdReport } from "./weekly-ad-report.mjs";
 import { normalizeCollabYouTubeInput } from "./collab-youtube.mjs";
@@ -44,13 +45,13 @@ function csv(response, report, runId, requestId) {
   response.end(body);
 }
 
-async function readJson(request) {
+async function readJson(request, limit = maximumBodyBytes) {
   let size = 0;
   let tooLarge = false;
   const chunks = [];
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > maximumBodyBytes) {
+    if (size > limit) {
       tooLarge = true;
       continue;
     }
@@ -71,12 +72,23 @@ function bearer(request) {
   return match[1];
 }
 
-export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, taskDispatcher, logger = console }) {
+export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, detailedReportService, taskDispatcher, logger = console }) {
   return async function handler(request, response) {
     const requestId = newRequestId();
     try {
       if (request.method === "GET" && request.url === "/health-check") {
         return json(response, 200, { ok: true }, requestId);
+      }
+      const detailMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/detailed-report$/);
+      if (request.method === "POST" && detailMatch && detailedReportService) {
+        if (!String(request.headers["content-type"] || "").toLowerCase().startsWith("application/json")) throw new ApiError("INVALID_INPUT","JSON 요청이 필요합니다.",415);
+        let decoded;
+        try { decoded = await verifyIdToken(bearer(request)); } catch { throw new ApiError("AUTH_REQUIRED","로그인을 확인해주세요.",401); }
+        if (!decoded?.uid) throw new ApiError("AUTH_REQUIRED","로그인을 확인해주세요.",401);
+        const input = normalizeDetailedReportRequest(await readJson(request));
+        const html = await detailedReportService.render({ workspaceId:detailMatch[1], uid:decoded.uid, input });
+        response.writeHead(200, {"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});
+        return response.end(html);
       }
       const projectMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/projects$/);
       if (request.method === "POST" && projectMatch) {
@@ -105,7 +117,7 @@ export function createHandler({ verifyIdToken, repository, credentialService, co
         try { decoded = await verifyIdToken(bearer(request)); }
         catch { throw new ApiError("AUTH_REQUIRED", "로그인을 다시 확인해주세요.", 401); }
         if (!decoded?.uid) throw new ApiError("AUTH_REQUIRED", "로그인을 다시 확인해주세요.", 401);
-        const input = normalizeWeeklyAdReport(await readJson(request));
+        const input = normalizeWeeklyAdReport(await readJson(request, 4 * 1024 * 1024));
         const result = await repository.saveWeeklyAdReport({ workspaceId: weeklyMatch[1], uid: decoded.uid, input });
         return json(response, result.reused ? 200 : 201, { ...result, requestId }, requestId);
       }

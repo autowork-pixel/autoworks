@@ -71,6 +71,27 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
+      match /reportProfiles/{profileId} {
+        allow get: if (ownsWorkspace(workspaceId) || isAdmin()) && profileId == 'current';
+        allow create, update: if ownsWorkspace(workspaceId)
+          && profileId == 'current'
+          && request.resource.data.keys().hasOnly(['payload', 'updatedAt'])
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 32000
+          && request.resource.data.updatedAt == request.time;
+        allow list, delete: if false;
+      }
+
+      match /weeklyReports/{week} {
+        allow get, list: if isAdmin() || (ownsWorkspace(workspaceId) && resource.data.status == 'published');
+        allow write: if false;
+      }
+      match /weeklyReportContents/{week} {
+        allow get: if isAdmin() || (ownsWorkspace(workspaceId)
+          && get(/databases/$(database)/documents/workspaces/$(workspaceId)/weeklyReports/$(week)).data.status == 'published');
+        allow list, write: if false;
+      }
+
       match /providerCredentials/{credentialId} {
         allow read, write: if false;
       }

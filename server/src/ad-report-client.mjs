@@ -16,9 +16,20 @@ async function providerJson(url, options, fetchImpl) {
 }
 
 async function meta({ input, credentials, fetchImpl }) {
-  const url = buildMetaAdsInsightsUrl({ adAccountId: credentials.adAccountId, since: input.since, until: input.until });
-  const payload = await providerJson(url, { headers: { accept: "application/json", authorization: `Bearer ${credentials.accessToken}` } }, fetchImpl);
-  return mapMetaAdsInsights(payload, { accountId: credentials.adAccountId });
+  const url = buildMetaAdsInsightsUrl({ adAccountId: credentials.adAccountId, since: input.since, until: input.until, detail: true });
+  const rows = [];
+  const cursors = new Set();
+  for (let page = 0; page < 100; page++) {
+    const payload = await providerJson(url, { headers: { accept: "application/json", authorization: `Bearer ${credentials.accessToken}` } }, fetchImpl);
+    rows.push(...mapMetaAdsInsights(payload, { accountId: credentials.adAccountId }));
+    if (rows.length > 10000) throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 상세 행이 10000개를 초과했습니다. 기간을 줄여주세요.", 502);
+    if (!payload.paging?.next) return rows;
+    const after = payload.paging?.cursors?.after;
+    if (!after || cursors.has(after)) throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 페이지를 완전하게 읽지 못했습니다.", 502);
+    cursors.add(after);
+    url.searchParams.set("after", after);
+  }
+  throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 페이지 한도를 초과했습니다.", 502);
 }
 
 async function google({ input, credentials, fetchImpl }) {
@@ -31,7 +42,7 @@ async function google({ input, credentials, fetchImpl }) {
     "developer-token": credentials.developerToken };
   if (credentials.loginCustomerId) headers["login-customer-id"] = credentials.loginCustomerId.replaceAll("-", "");
   const payload = await providerJson(`https://googleads.googleapis.com/v26/customers/${customerId}/googleAds:searchStream`, {
-    method: "POST", headers, body: JSON.stringify({ query: buildGoogleAdsQuery(input) })
+    method: "POST", headers, body: JSON.stringify({ query: buildGoogleAdsQuery({ ...input, detail: true }) })
   }, fetchImpl);
   return mapGoogleAdsSearchStream(payload);
 }

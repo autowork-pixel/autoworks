@@ -1,3 +1,4 @@
+import { analyzeDisplay } from "./report-intelligence.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { summarizeAdPerformance } from "./ad-performance.mjs";
@@ -17,7 +18,7 @@ export function createAdReportService({ repository, keyManager, fetchReport = fe
         finally { plaintextDataKey.fill(0); }
         providerCalled = true;
         const rows = await fetchReport({ provider: input.provider, input, credentials });
-        const result = { provider: input.provider, since: input.since, until: input.until, rows, summary: summarizeAdPerformance(rows) };
+        const result = { provider: input.provider, since: input.since, until: input.until, rows, summary: summarizeAdPerformance(rows), detail: analyzeDisplay(rows) };
         const finished = await repository.finishAdReportRun({ workspaceId, runId: reserved.runId, result, providerCalled });
         return { runId: reserved.runId, status: finished.status, reused: false, ...result };
       } catch (error) {

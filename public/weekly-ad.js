@@ -144,9 +144,9 @@ function analyze(rows) {
   for (const row of rows) groups.set(row.campaign, [...(groups.get(row.campaign) || []), row]);
   const campaigns = [...groups].map(([name, items]) => ({ name, ...aggregate(items) })).sort((a, b) => b.cost - a.cost).slice(0, 20);
   const enriched = rows.map(row => ({ ...row, ...aggregate([row]) }));
-  const waste = enriched.filter(row => row.cost >= 1000 && row.conv != null && (row.conv === 0 || (total.roas != null && row.roas != null && row.roas < total.roas * .5))).sort((a, b) => b.cost - a.cost).slice(0, 30);
-  const winners = enriched.filter(row => row.revenue > 0 && row.roas != null).sort((a, b) => b.roas - a.roas || b.revenue - a.revenue).slice(0, 20);
-  return { total, campaigns, waste, winners, rowCount: rows.length };
+  const waste = enriched.filter(row => row.cost >= 1000 && row.click >= 20 && row.conv != null && (row.conv === 0 || (total.roas != null && row.roas != null && row.roas < total.roas * .5))).sort((a, b) => b.cost - a.cost).slice(0, 30);
+  const winners = enriched.filter(row => row.cost > 0 && row.click >= 20 && row.conv >= 3 && row.revenue > 0 && row.roas != null).sort((a, b) => b.roas - a.roas || b.revenue - a.revenue).slice(0, 20);
+  return { total, campaigns, waste, winners, rawRows: enriched, rowCount: rows.length };
 }
 
 function addTable(target, rows) {
@@ -174,7 +174,7 @@ function render(source, sheet, result) {
   for (const value of [
     `총 광고비 ${optionalMoney(result.total.cost)}, 전환매출 ${optionalMoney(result.total.revenue)}, ROAS ${optionalPercent(result.total.roas)}입니다.`,
     result.total.conv == null ? "이 매체 응답에는 전환·매출 지표가 없어 낭비·확대 판단에서 제외했습니다." : `전환이 없거나 평균 ROAS 절반 미만인 고비용 검색어가 ${result.waste.length}개 탐지됐습니다.`,
-    "낭비 후보는 검색 의도와 전환 지연을 확인한 뒤 입찰가·소재·랜딩을 순서대로 점검하세요."
+    "점검 후보는 최소 클릭 20회, 확대 후보는 최소 구매 3건을 확인합니다. 목표 CPA·ROAS와 전환 지연을 확인한 뒤 테스트하세요."
   ]) { const item = document.createElement("li"); item.textContent = value; insights.append(item); }
   addTable(document.getElementById("campaigns"), result.campaigns);
   addTable(document.getElementById("waste"), result.waste);

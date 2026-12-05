@@ -1,13 +1,14 @@
 import { ApiError, newRequestId } from "./domain.mjs";
+import { normalizeWeeklyPublication } from "./weekly-report-publication.mjs";
 
 function json(response, status, body, requestId) {
   response.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-request-id": requestId });
   response.end(JSON.stringify(body));
 }
 
-async function body(request) {
+async function body(request, maximum = 16 * 1024) {
   let size = 0; const chunks = [];
-  for await (const chunk of request) { size += chunk.length; if (size > 16 * 1024) throw new ApiError("INVALID_INPUT", "요청 본문이 너무 큽니다.", 413); chunks.push(chunk); }
+  for await (const chunk of request) { size += chunk.length; if (size > maximum) throw new ApiError("INVALID_INPUT", "요청 본문이 너무 큽니다.", 413); chunks.push(chunk); }
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new ApiError("INVALID_INPUT", "JSON 형식이 올바르지 않습니다."); }
 }
 
@@ -16,13 +17,14 @@ export function createAdminHandler({ verifyIdToken, repository, logger = console
     const requestId = newRequestId();
     try {
       const parsedUrl = new URL(request.url || "/", "http://localhost");
+      const weeklyMatch = parsedUrl.pathname.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/weekly-reports\/(\d{4}-\d{2}-\d{2})$/);
       const accessMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/access$/);
       const inquiryMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):answer$/);
       const inquiryStatusMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):status$/);
       const automationMatch = parsedUrl.pathname === "/v1/admin/system/automation" && !parsedUrl.search;
       const automationAuditMatch = parsedUrl.pathname === "/v1/admin/system/automation/audit-logs";
       const validGet = request.method === "GET" && (automationMatch || automationAuditMatch);
-      const validPut = request.method === "PUT" && (accessMatch || inquiryMatch || inquiryStatusMatch || automationMatch);
+      const validPut = request.method === "PUT" && (accessMatch || inquiryMatch || inquiryStatusMatch || automationMatch || weeklyMatch);
       if (!validGet && !validPut) throw new ApiError("NOT_FOUND", "요청 경로를 찾을 수 없습니다.", 404);
       const bearer = String(request.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
       if (!bearer) throw new ApiError("AUTH_REQUIRED", "관리자 로그인이 필요합니다.", 401);
@@ -39,7 +41,12 @@ export function createAdminHandler({ verifyIdToken, repository, logger = console
         return json(response, 200, { blocked: result.blocked, reason: result.reason, source: result.source, updatedAt: result.updatedAt, requestId }, requestId);
       }
       if (!String(request.headers["content-type"] || "").toLowerCase().startsWith("application/json")) throw new ApiError("INVALID_INPUT", "Content-Type은 application/json이어야 합니다.", 415);
-      const input = await body(request);
+      const input = await body(request, weeklyMatch ? 900 * 1024 : 16 * 1024);
+      if (weeklyMatch) {
+        const normalized = normalizeWeeklyPublication(input, weeklyMatch[2]);
+        const result = await repository.save({workspaceId:weeklyMatch[1],actorUid:decoded.uid,input:normalized,requestId});
+        return json(response,200,{...result,requestId},requestId);
+      }
       if (automationMatch) {
         const reason = typeof input.reason === "string" ? input.reason.trim() : "";
         const confirmation = input.blocked ? "BLOCK_AUTOMATION" : "RESUME_AUTOMATION";
