@@ -1,0 +1,28 @@
+name: Assign verified Naver report administrator
+on:
+  workflow_dispatch:
+    inputs:
+      target_uid:
+        description: Exact Naver Firebase UID shown in the signed-in account panel
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix server
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
+      - run: node scripts/set-report-admin.mjs
+        env:
+          REPORT_ADMIN_UID: ${{ inputs.target_uid }}

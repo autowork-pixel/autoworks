@@ -26,6 +26,29 @@ const environment = await initializeTestEnvironment({
 
 after(() => environment.cleanup());
 
+test("주간 보고서 초안과 다른 고객 정보는 차단하고 게시된 자기 보고서만 읽는다", async () => {
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async context=>{
+    const db=context.firestore();
+    await setDoc(doc(db,'workspaces/weekly-a'),{ownerUid:'weekly-owner'});
+    await setDoc(doc(db,'workspaces/weekly-a/reportProfiles/current'),{payload:'private'});
+    for(const [week,status] of [['2026-11-23','draft'],['2026-11-30','published']]){
+      await setDoc(doc(db,'workspaces/weekly-a/weeklyReports/'+week),{status});
+      await setDoc(doc(db,'workspaces/weekly-a/weeklyReportContents/'+week),{html:'private'});
+    }
+  });
+  const owner=environment.authenticatedContext('weekly-owner').firestore();
+  const other=environment.authenticatedContext('other').firestore();
+  const admin=environment.authenticatedContext('admin',{admin:true}).firestore();
+  await assertSucceeds(getDoc(doc(owner,'workspaces/weekly-a/weeklyReportContents/2026-11-30')));
+  await assertFails(getDoc(doc(owner,'workspaces/weekly-a/weeklyReportContents/2026-11-23')));
+  await assertFails(getDoc(doc(other,'workspaces/weekly-a/weeklyReportContents/2026-11-30')));
+  await assertSucceeds(getDoc(doc(admin,'workspaces/weekly-a/reportProfiles/current')));
+  await assertFails(getDoc(doc(other,'workspaces/weekly-a/reportProfiles/current')));
+  await assertFails(setDoc(doc(owner,'workspaces/weekly-a/weeklyReports/2026-11-30'),{status:'published'}));
+  await assertSucceeds(getDocs(query(collection(owner,'workspaces/weekly-a/weeklyReports'),where('status','==','published'),limit(50))));
+});
+
 test("워크스페이스 소유자만 고객 데이터를 읽고 쓸 수 있다", async () => {
   await environment.clearFirestore();
   const owner = environment.authenticatedContext("user-a").firestore();

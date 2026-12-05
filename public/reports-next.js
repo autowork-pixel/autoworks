@@ -62,7 +62,7 @@ $("suggestKeywords").addEventListener("click", () => {
   }
 });
 function populate(profile) {
-  for (const id of ["brandName", "website", "industry", "audience", "recipient"]) $(id).value = profile?.[id] || "";
+  for (const id of ["brandName", "website", "industry", "audience", "recipient", "snsInstagram", "snsYoutube", "snsX", "snsThreads", "reportGoal"]) $(id).value = profile?.[id] || "";
   $("recipient").value ||= state.user?.email || "";
   $("keywords").value = (profile?.keywords || []).join(", ");
   $("competitorFields").replaceChildren();
@@ -110,6 +110,15 @@ function updateWorkspaceStats() {
   $("projectCount").textContent = state.projects.length + "개";
   $("assetCount").textContent = state.assets.length + "개";
 }
+async function loadWeeklyArchive(captured) {
+  $("weeklyArchive").replaceChildren();
+  if(!captured.user||!captured.workspaceId)return;
+  try{const result=await sdk.getDocs(sdk.query(sdk.collection(db,"workspaces",captured.workspaceId,"weeklyReports"),sdk.where("status","==","published"),sdk.limit(50)));if(!current(captured))return;
+    const rows=result.docs.slice().sort((a,b)=>b.id.localeCompare(a.id));
+    if(!rows.length)$("weeklyArchive").append(textNode("p","아직 게시된 주간 보고서가 없습니다. 첫 보고서가 완성되면 이곳에서 확인할 수 있어요."));
+    for(const item of rows){const data=item.data(),card=textNode("article","","card"),button=textNode("button","보고서 읽기");card.append(textNode("h3",data.title),textNode("p",item.id+" 주차 · "+formatDate(data.updatedAt)),textNode("p",data.summary||""));button.addEventListener("click",async()=>{try{const content=await sdk.getDoc(sdk.doc(db,"workspaces",captured.workspaceId,"weeklyReportContents",item.id));if(!current(captured))return;if(!content.exists())throw new Error();const frame=document.createElement("iframe");frame.title=data.title;frame.sandbox="allow-scripts";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:80vh;border:1px solid #e1e5ed;border-radius:12px";frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39;; style-src &#39;unsafe-inline&#39;; img-src data:;">'+content.data().html;card.append(frame);button.remove();}catch{if(current(captured))message("보고서를 열지 못했습니다. 권한과 연결을 확인해주세요.");}});card.append(button);$("weeklyArchive").append(card);}
+  }catch{if(current(captured))$("weeklyArchive").textContent="주간 보고서를 읽지 못했습니다. 잠시 후 다시 확인해주세요.";}
+}
 function renderReports() {
   updateWorkspaceStats();
   renderComposition();
@@ -127,7 +136,8 @@ function renderReports() {
 }
 async function profilePayload() {
   const competitors = [...$("competitorFields").children].map(row => Object.fromEntries([...row.querySelectorAll("input")].map(input => [input.dataset.field, input.dataset.field === "keywords" ? list(input.value).slice(0, 20) : input.value.trim()])));
-  const profile = { schemaVersion: 1, brandName: $("brandName").value.trim(), website: $("website").value.trim(), industry: $("industry").value.trim(), audience: $("audience").value.trim(), recipient: $("recipient").value.trim(), keywords: list($("keywords").value).slice(0, 20), competitors, assets: state.assets };
+  const profile = { schemaVersion: 2, snsInstagram:$("snsInstagram").value.trim(),snsYoutube:$("snsYoutube").value.trim(),snsX:$("snsX").value.trim(),snsThreads:$("snsThreads").value.trim(),reportGoal:$("reportGoal").value.trim(), brandName: $("brandName").value.trim(), website: $("website").value.trim(), industry: $("industry").value.trim(), audience: $("audience").value.trim(), recipient: $("recipient").value.trim(), keywords: list($("keywords").value).slice(0, 20), competitors, assets: state.assets };
+  for(const key of ["snsInstagram","snsYoutube","snsX","snsThreads"]){if(profile[key]&&!safeUrl(profile[key]))throw new Error("SNS 주소는 https://로 시작하는 주소를 입력해주세요.");}
   if (!safeUrl(profile.website)) throw new Error("사이트 주소를 확인해주세요.");
   return profile;
 }
@@ -153,7 +163,7 @@ $("brandForm").addEventListener("submit", async event => {
     await saveProfile(profile, captured);
     if (!current(captured)) return;
     populate(profile);
-    message("브랜드 정보를 저장했어요.");
+    message("브랜드·경쟁사·SNS 정보를 저장했어요. 운영자가 이 정보를 기준으로 보고서를 준비합니다.");
     openTab("overview");
   } catch { if (current(captured)) message("저장하지 못했어요. 로그인·네트워크 상태와 보고서 설정 규칙 배포 여부를 확인해주세요."); }
   finally { if (current(captured)) $("saveBrand").disabled = false; }
@@ -219,7 +229,7 @@ $("assetForm").addEventListener("submit", async event => {
     if (current(captured)) { $("uploadAsset").disabled = false; state.upload = null; }
   }
 });
-async function renderAccount(user) {
+async function renderAccount(user,hostWorkspaceId=null) {
   state.upload?.cancel();
   state.generation++;
   state.user = user;
@@ -235,12 +245,13 @@ async function renderAccount(user) {
   $("login").hidden = !!user;
   $("saveBrand").disabled = true;
   $("uploadAsset").disabled = true;
-  $("accountLabel").textContent = user?.email || "";
-  if (!user) { message("별도 개발 페이지 · 자동 보고서 구독은 준비 중입니다."); return; }
+  $("accountLabel").textContent = user?.displayName || user?.email || "";
+  $("weeklyArchive").replaceChildren();
+  if (!user) { message("브랜드 정보를 등록하고 주간 보고서를 확인하세요. 정기 메일 발송은 준비 중입니다."); return; }
   const generation = state.generation;
   message("로그인 계정의 비즈니스 정보를 확인하고 있어요.");
   try {
-    const owned = await sdk.getDocs(sdk.query(sdk.collection(db, "workspaces"), sdk.where("ownerUid", "==", user.uid), sdk.limit(1)));
+    const owned = hostWorkspaceId ? {empty:false,docs:[{id:hostWorkspaceId}]} : await sdk.getDocs(sdk.query(sdk.collection(db, "workspaces"), sdk.where("ownerUid", "==", user.uid), sdk.limit(1)));
     if (generation !== state.generation) return;
     if (owned.empty) {
       const workspace = await sdk.addDoc(sdk.collection(db, "workspaces"), { ownerUid: user.uid, name: "내 워크스페이스", createdAt: sdk.serverTimestamp(), updatedAt: sdk.serverTimestamp() });
@@ -268,6 +279,7 @@ async function renderAccount(user) {
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
 }
 async function login() {
+  if(window.AUTOWORKS_REPORT_MAIN){document.getElementById("loginButton").click();return;}
   if (!auth || !sdk) return message("로그인 연결을 준비하지 못했어요.");
   try { await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider()); }
   catch { message("로그인을 완료하지 못했어요. 팝업과 네트워크 상태를 확인해주세요."); }
@@ -290,7 +302,11 @@ if (allowedHosts.has(location.hostname)) {
     storage = sdk.getStorage(app);
     $("login").disabled = false;
     $("login").textContent = "Google로 로그인";
-    sdk.onAuthStateChanged(auth, renderAccount);
+    if(window.AUTOWORKS_REPORT_MAIN){
+      const apply=session=>renderAccount(session?.user||null,session?.workspaceId||null);
+      window.addEventListener("autoworks-report-session",event=>apply(event.detail));
+      apply(window.autoworksReportSession);
+    }else sdk.onAuthStateChanged(auth, renderAccount);
     window.addEventListener("pagehide", event => { state.upload?.cancel(); if (event.persisted) state.generation++; });
     window.addEventListener("pageshow", event => { if (event.persisted) renderAccount(auth.currentUser); });
   } catch { message("로그인 연결을 준비하지 못했어요. 새로고침 후 다시 확인해주세요."); $("login").textContent = "로그인 연결 확인 필요"; }
