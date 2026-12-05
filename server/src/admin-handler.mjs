@@ -17,19 +17,21 @@ export function createAdminHandler({ verifyIdToken, repository, logger = console
     const requestId = newRequestId();
     try {
       const parsedUrl = new URL(request.url || "/", "http://localhost");
+      const sessionMatch=parsedUrl.pathname==='/v1/admin/session'&&!parsedUrl.search;
       const weeklyMatch = parsedUrl.pathname.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/weekly-reports\/(\d{4}-\d{2}-\d{2})$/);
       const accessMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/access$/);
       const inquiryMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):answer$/);
       const inquiryStatusMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):status$/);
       const automationMatch = parsedUrl.pathname === "/v1/admin/system/automation" && !parsedUrl.search;
       const automationAuditMatch = parsedUrl.pathname === "/v1/admin/system/automation/audit-logs";
-      const validGet = request.method === "GET" && (automationMatch || automationAuditMatch);
+      const validGet = request.method === "GET" && (automationMatch || automationAuditMatch || sessionMatch);
       const validPut = request.method === "PUT" && (accessMatch || inquiryMatch || inquiryStatusMatch || automationMatch || weeklyMatch);
       if (!validGet && !validPut) throw new ApiError("NOT_FOUND", "요청 경로를 찾을 수 없습니다.", 404);
       const bearer = String(request.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
       if (!bearer) throw new ApiError("AUTH_REQUIRED", "관리자 로그인이 필요합니다.", 401);
       let decoded; try { decoded = await verifyIdToken(bearer[1]); } catch { throw new ApiError("AUTH_REQUIRED", "관리자 로그인을 다시 확인해주세요.", 401); }
-      if (!decoded?.uid || decoded.admin !== true) throw new ApiError("AUTH_REQUIRED", "관리자 권한이 필요합니다.", 403);
+      if (!decoded?.uid || (decoded.admin !== true && !(typeof repository.isReportAdmin==='function' && await repository.isReportAdmin(decoded.uid)))) throw new ApiError("AUTH_REQUIRED", "관리자 권한이 필요합니다.", 403);
+      if(sessionMatch)return json(response,200,{admin:true,uid:decoded.uid,requestId},requestId);
       if (validGet) {
         if (automationAuditMatch) {
           const rawLimit = parsedUrl.searchParams.get("limit");

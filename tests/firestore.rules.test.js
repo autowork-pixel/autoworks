@@ -26,6 +26,19 @@ const environment = await initializeTestEnvironment({
 
 after(() => environment.cleanup());
 
+test('서버가 등록한 네이버 운영자는 읽을 수 있고 고객은 관리자 등록을 변경할 수 없다',async()=>{
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async context=>{
+    await setDoc(doc(context.firestore(),'systemAdmins/naver:operator'),{enabled:true});
+    await setDoc(doc(context.firestore(),'workspaces/customer-private'),{ownerUid:'customer'});
+  });
+  const operator=environment.authenticatedContext('naver:operator').firestore();
+  const customer=environment.authenticatedContext('customer').firestore();
+  await assertSucceeds(getDoc(doc(operator,'workspaces/customer-private')));
+  await assertFails(setDoc(doc(customer,'systemAdmins/customer'),{enabled:true}));
+  await assertFails(getDoc(doc(customer,'systemAdmins/naver:operator')));
+});
+
 test("주간 보고서 초안과 다른 고객 정보는 차단하고 게시된 자기 보고서만 읽는다", async () => {
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async context=>{

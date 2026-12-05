@@ -110,7 +110,7 @@ document.getElementById("toolGrid").innerHTML=tools.map(t=>'<article class="tool
 document.querySelectorAll("#toolGrid .tool").forEach((tool,index)=>tool.hidden=index>=3);
 const showAllTools=document.getElementById("showAllTools");let allToolsOpen=false;showAllTools.addEventListener("click",()=>{allToolsOpen=!allToolsOpen;showAllTools.textContent=allToolsOpen?"자주 쓰는 도구만 보기":"모든 도구 보기";showAllTools.setAttribute("aria-expanded",String(allToolsOpen));document.querySelector(".tool-filter").hidden=!allToolsOpen;document.querySelectorAll("#toolGrid .tool").forEach((tool,index)=>tool.hidden=!allToolsOpen&&index>=3);if(!allToolsOpen)document.querySelectorAll("[data-tool-filter]").forEach(x=>x.classList.toggle("active",x.dataset.toolFilter==="all"))});document.querySelector(".tool-filter").hidden=true;
 document.querySelectorAll("[data-tool-filter]").forEach(button=>button.addEventListener("click",()=>{const value=button.dataset.toolFilter;document.querySelectorAll("[data-tool-filter]").forEach(x=>x.classList.toggle("active",x===button));document.querySelectorAll("#toolGrid .tool").forEach(x=>x.hidden=value!=="all"&&x.dataset.category!==value)}));
-const accountFold=document.createElement("details");accountFold.className="account-fold";accountFold.innerHTML="<summary>내 작업 공간과 계정 정보</summary>";document.getElementById("toolSection").after(accountFold);for(const id of ["workspace","accountNav","accountData","inquiries","accountDeletion"])accountFold.append(document.getElementById(id));
+const accountFold=document.createElement("details");accountFold.className="account-fold";accountFold.innerHTML="<summary>내 작업 공간과 계정 정보</summary>";document.querySelector(".legacy-tools").before(accountFold);for(const id of ["workspace","accountNav","accountData","inquiries","accountDeletion"])accountFold.append(document.getElementById(id));
 const toast=document.getElementById("toast");let timer;
 function showToast(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove("show"),2400)}
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));showToast(b.dataset.mode==="ai"?"AI 제안은 API 연결 후 사용할 수 있어요.":"키워드 입력 방식으로 바뀌었어요.")}));
@@ -142,6 +142,7 @@ document.getElementById("trendClose").addEventListener("click",()=>trendModal.cl
 trendModal.addEventListener("click",e=>{if(e.target===trendModal)trendModal.classList.remove("open")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")trendModal.classList.remove("open")});
 const authModal=document.getElementById("authModal"),authMessage=document.getElementById("authMessage");
+document.querySelectorAll("a[href=\"#subscriptionCard\"],a[href=\"#accountData\"],a[href=\"#paymentCard\"]").forEach(link=>link.addEventListener("click",()=>{accountFold.open=true;}));
 function showAuth(){authModal.classList.add("open");document.getElementById("authClose").focus()}
 function hideAuth(){authModal.classList.remove("open")}
 document.getElementById("loginButton").addEventListener("click",showAuth);
@@ -440,7 +441,7 @@ document.getElementById("closePromo").addEventListener("click",()=>document.getE
             if (!isCurrent()) return;
             window.autoworksWorkspaceId = workspaceId;
             window.autoworksReportSession={user,workspaceId};window.dispatchEvent(new CustomEvent("autoworks-report-session",{detail:window.autoworksReportSession}));
-            user.getIdTokenResult().then(result=>{if(isCurrent())document.getElementById("adminPortal").hidden=result.claims.admin!==true;});
+            user.getIdTokenResult().then(async result=>{let admin=result.claims.admin===true;if(!admin&&apiBase){const response=await fetch(apiBase+"/v1/admin/session",{headers:{authorization:"Bearer "+await user.getIdToken()}});admin=response.ok;}if(isCurrent())document.getElementById("adminPortal").hidden=!admin;}).catch(()=>{});
             await Promise.all([loadProjects(workspaceId, isCurrent), loadWorkspaceData(workspaceId, isCurrent), loadDeletionStatus(user, workspaceId, isCurrent)]);
             if (!isCurrent()) return;
             authMessage.textContent = "로그인 및 개인 작업 공간이 준비되었습니다.";

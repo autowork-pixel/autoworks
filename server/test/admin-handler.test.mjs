@@ -7,6 +7,12 @@ import { createAdminHandler } from "../src/admin-handler.mjs";
 async function withServer(dependencies,callback){const server=createServer(createAdminHandler(dependencies));server.listen(0,"127.0.0.1");await once(server,"listening");try{await callback(`http://127.0.0.1:${server.address().port}`)}finally{server.close();await once(server,"close")}}
 const request=(base,headers={})=>fetch(`${base}/v1/admin/workspaces/workspace-a/access`,{method:"PUT",headers:{authorization:"Bearer token","content-type":"application/json",...headers},body:JSON.stringify({blocked:true,reason:"비정상 사용량 확인"})});
 
+test('서버 관리자 등록은 인증된 현재 UID로만 조회하고 허용한다',async()=>{
+  for(const enabled of [false,true])await withServer({verifyIdToken:async()=>({uid:'naver:verified'}),repository:{isReportAdmin:async uid=>{assert.equal(uid,'naver:verified');return enabled;}}},async base=>{
+    const response=await fetch(base+'/v1/admin/session',{headers:{authorization:'Bearer token'}});assert.equal(response.status,enabled?200:403);
+  });
+});
+
 test("주간 보고서 게시는 일반 고객을 거부하고 검증된 관리자만 저장한다",async()=>{
   for(const admin of [false,true]){
     let called=false;

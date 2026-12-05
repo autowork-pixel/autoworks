@@ -4,7 +4,7 @@
 
 고객은 브랜드·경쟁사·사이트·공식 SNS·수신 이메일·보고 목표를 `workspaces/{id}/reportProfiles/current`에 저장한다. 자격정보는 기존 API 연결 화면에서 등록하며 프로필에 저장하지 않는다.
 
-관리자는 동일한 네이버 로그인 후 서버 admin custom claim으로 접근한다. 네이버 로그인 자체는 관리자 권한이 아니다. 운영 계정 ID는 로그인 후 내 계정에서 확인한다. `Assign verified Naver report administrator` 수동 워크플로에 해당 UID 하나를 지정하면 서버에서 실제 네이버 identity를 검증하고 admin claim을 부여한다. 이 작업을 실행하는 배포 서비스 계정에는 Firebase Authentication 사용자 조회·custom claim 수정 권한이 필요하다. 브라우저나 공개 설정에 UID allowlist를 두지 않는다.
+관리자는 동일한 네이버 로그인 후 서버 전용 관리자 등록 또는 기존 admin custom claim으로 접근한다. 네이버 로그인 자체는 관리자 권한이 아니다. 운영 계정 ID는 로그인 후 내 계정에서 확인한다. `Assign verified Naver report administrator` 수동 워크플로에 해당 UID 하나를 지정하면 서버에서 실제 네이버 identity를 검증하고 서버 전용 systemAdmins 등록을 저장한다. 관리자 등록과 감사 기록은 기존 서버 데이터 쓰기 권한으로 처리하며, 고객의 Firestore 쓰기를 허용하지 않는다. 브라우저나 공개 설정에 UID allowlist를 두지 않는다.
 
 관리자 작업대에서 고객을 펼쳐 등록 정보·구독·최근 결제를 확인한다. 저장된 분석 원본을 내려받아 보고서를 작성하고, 월요일 기준 주차를 선택해 HTML을 저장한다. 초안 저장과 고객 게시를 구분한다. 수정 버전이 일치하지 않으면 저장을 거부한다. HTML 본문과 작성 당시 프로필은 `weeklyReportContents`, 제목·요약·주차·상태는 `weeklyReports`에 분리한다. 서버 트랜잭션이 감사 기록까지 함께 저장한다.
 

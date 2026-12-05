@@ -4,6 +4,10 @@ import { createWeeklyPublicationRepository } from "./weekly-report-publication.m
 export function createAdminRepository({ database, serverTimestamp }) {
   return {
     ...createWeeklyPublicationRepository({database,serverTimestamp}),
+    async isReportAdmin(uid) {
+      const snapshot=await database.doc(`systemAdmins/${uid}`).get();
+      return snapshot.exists && snapshot.data().enabled===true;
+    },
     async getAutomationControl() {
       const control = database.doc("systemControls/automation");
       return database.runTransaction(async transaction => {
