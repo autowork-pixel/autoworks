@@ -8,6 +8,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection,
+  collectionGroup,
   doc,
   getDocs,
   limit,
@@ -31,10 +32,13 @@ test('서버가 등록한 네이버 운영자는 읽을 수 있고 고객은 관
   await environment.withSecurityRulesDisabled(async context=>{
     await setDoc(doc(context.firestore(),'systemAdmins/naver:operator'),{enabled:true});
     await setDoc(doc(context.firestore(),'workspaces/customer-private'),{ownerUid:'customer'});
+    await setDoc(doc(context.firestore(),'workspaces/customer-private/paymentSummaries/current'),{status:'DONE',amount:19900});
   });
   const operator=environment.authenticatedContext('naver:operator').firestore();
   const customer=environment.authenticatedContext('customer').firestore();
   await assertSucceeds(getDoc(doc(operator,'workspaces/customer-private')));
+  await assertSucceeds(getDocs(query(collectionGroup(operator,'paymentSummaries'),limit(50))));
+  await assertFails(getDocs(query(collectionGroup(customer,'paymentSummaries'),limit(50))));
   await assertFails(setDoc(doc(customer,'systemAdmins/customer'),{enabled:true}));
   await assertFails(getDoc(doc(customer,'systemAdmins/naver:operator')));
 });
