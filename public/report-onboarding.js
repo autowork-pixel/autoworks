@@ -1,7 +1,7 @@
 export function isBrandSetupComplete(profile) {
   if (!profile || typeof profile !== 'object') return false;
   if (typeof profile.brandName !== 'string' || !profile.brandName.trim()) return false;
-  if (typeof profile.recipient !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.recipient.trim())) return false;
+  if (typeof profile.industry !== "string" || !profile.industry.trim()) return false;
   try {
     const website = new URL(profile.website);
     return ['http:', 'https:'].includes(website.protocol) && !!website.hostname;
