@@ -18,11 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --prefix server
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
-      - run: node scripts/set-report-admin.mjs
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Assign one verified account with the existing application identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          export REPORT_ADMIN_IMAGE="$(gcloud run services describe autoworks-api-dev --project autoworks-c9a6a --region asia-northeast3 --format='value(spec.template.spec.containers[0].image)')"
+          node scripts/report-admin-job.mjs
+          JOB="aw-report-admin-$GITHUB_RUN_ID"
+          trap 'gcloud run jobs delete "$JOB" --project autoworks-c9a6a --region asia-northeast3 --quiet || true' EXIT
+          gcloud run jobs replace "$RUNNER_TEMP/report-admin-job.json" --project autoworks-c9a6a --region asia-northeast3 --quiet
+          gcloud run jobs execute "$JOB" --project autoworks-c9a6a --region asia-northeast3 --wait --quiet
         env:
           REPORT_ADMIN_UID: ${{ inputs.target_uid }}
