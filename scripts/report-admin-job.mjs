@@ -5,5 +5,5 @@ const source=fs.readFileSync(new URL('./set-report-admin.mjs',import.meta.url),'
   .replace('../server/node_modules/firebase-admin/lib/app/index.js','firebase-admin/app')
   .replace('../server/node_modules/firebase-admin/lib/firestore/index.js','firebase-admin/firestore');
 // Execute with the application's existing datastore identity. No IAM grants or credentials are created.
-const job={apiVersion:'run.googleapis.com/v1',kind:'Job',metadata:{name,namespace:'823085494995'},spec:{template:{spec:{taskCount:1,parallelism:1,template:{spec:{maxRetries:0,timeoutSeconds:'120',serviceAccountName:'autoworks-api-runtime@autoworks-c9a6a.iam.gserviceaccount.com',containers:[{image,command:['node'],args:['--input-type=module','-e',source],env:[{name:'REPORT_ADMIN_UID',value:uid}],resources:{limits:{cpu:'1',memory:'256Mi'}}}]}}}}}};
+const job={apiVersion:'run.googleapis.com/v1',kind:'Job',metadata:{name,namespace:'823085494995'},spec:{template:{spec:{taskCount:1,parallelism:1,template:{spec:{maxRetries:0,timeoutSeconds:'120',serviceAccountName:'autoworks-api-runtime@autoworks-c9a6a.iam.gserviceaccount.com',containers:[{image,command:['node'],args:['--input-type=module','-e',source],env:[{name:'REPORT_ADMIN_UID',value:uid}],resources:{limits:{cpu:'1',memory:'512Mi'}}}]}}}}}};
 fs.writeFileSync(process.env.RUNNER_TEMP+'/report-admin-job.json',JSON.stringify(job));
