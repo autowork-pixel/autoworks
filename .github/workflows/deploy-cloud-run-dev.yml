@@ -80,10 +80,15 @@ jobs:
           workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
-      - name: Deploy bootstrap revision
+      - name: Deploy API revision
         shell: bash
         run: |
           set -euo pipefail
+          CURRENT_SERVICE_URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)' 2>/dev/null || true)"
+          if [[ -z "$CURRENT_SERVICE_URL" ]]; then
+            CURRENT_SERVICE_URL="https://bootstrap.invalid"
+          fi
+          [[ "$CURRENT_SERVICE_URL" == https://* ]] || { echo "Invalid current service URL"; exit 1; }
           gcloud run deploy "$SERVICE" \
             --project "$PROJECT_ID" \
             --region "$REGION" \
@@ -94,7 +99,7 @@ jobs:
             --ingress all \
             --default-url \
             --min-instances 0 --max-instances 1 \
-            --update-env-vars "^|^GOOGLE_CLOUD_PROJECT=$PROJECT_ID|TASKS_LOCATION=$REGION|TASKS_QUEUE=$TASKS_QUEUE|SERVICE_URL=https://bootstrap.invalid|WORKER_AUDIENCE=https://bootstrap.invalid|TASK_SERVICE_ACCOUNT_EMAIL=$TASK_SERVICE_ACCOUNT|KMS_KEY_NAME=$KMS_KEY_NAME|WEB_ORIGINS=$WEB_ORIGINS|BUDGET_DISPLAY_NAME=$BUDGET_DISPLAY_NAME" \
+            --update-env-vars "^|^GOOGLE_CLOUD_PROJECT=$PROJECT_ID|TASKS_LOCATION=$REGION|TASKS_QUEUE=$TASKS_QUEUE|SERVICE_URL=$CURRENT_SERVICE_URL|WORKER_AUDIENCE=$CURRENT_SERVICE_URL|TASK_SERVICE_ACCOUNT_EMAIL=$TASK_SERVICE_ACCOUNT|KMS_KEY_NAME=$KMS_KEY_NAME|WEB_ORIGINS=$WEB_ORIGINS|BUDGET_DISPLAY_NAME=$BUDGET_DISPLAY_NAME" \
             --quiet
       - name: Pin worker audience to deployed service URL
         shell: bash
