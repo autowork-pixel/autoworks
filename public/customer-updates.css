@@ -19,3 +19,23 @@
 #memberView .creative-trend small {color:#6c7c8b}
 #memberView .creative-trend a {margin-top:auto;color:#28765d}
 @media(max-width:760px){#memberView .creative-search,#memberView .creative-trend-grid {grid-template-columns:1fr}}
+#memberView .web-analysis-form {display:grid;gap:18px}
+#memberView .analysis-settings {display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+#memberView .analysis-settings label {display:grid;gap:8px;font-size:14px}
+#memberView .analysis-settings input,#memberView .analysis-settings select {width:100%;min-height:44px;border:1px solid #d5deea;border-radius:8px;padding:10px;background:white;color:#24344b}
+#memberView .analysis-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0;padding:0}
+#memberView .analysis-choices legend {font-weight:700;margin-bottom:14px}
+#memberView .analysis-choices label {display:grid;grid-template-columns:20px 1fr;gap:6px 10px;padding:16px;border:1px solid #dce5eb;border-radius:10px;align-items:start}
+#memberView .analysis-choices label:has(input:checked) {background:#eff7f3;border-color:#7eab9b}
+#memberView .analysis-choices label:has(input:disabled) {color:#718196;background:#f7f8fa}
+#memberView .analysis-choices small {grid-column:2;font-size:12px;line-height:1.6}
+#memberView .analysis-choices input {width:18px;height:18px;min-height:0;margin:3px 0;accent-color:#16836f}
+#memberView .analysis-progress {font-size:14px;line-height:1.9;padding-left:22px}
+#memberView .analysis-output {margin:28px 0;scroll-margin-top:95px}
+#memberView .analysis-result-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+#memberView .analysis-result-toolbar h2 {margin-right:auto}
+#memberView .analysis-output iframe {width:100%;height:85vh;border:1px solid #dce3eb;border-radius:12px;background:#f3f5f8}
+#memberView .analysis-delivery form {display:grid;gap:15px;margin-top:18px}
+#memberView .analysis-delivery label {display:grid;gap:8px}
+@media(max-width:900px){#memberView .analysis-choices {grid-template-columns:1fr 1fr}#memberView .analysis-settings {grid-template-columns:1fr}}
+@media(max-width:520px){#memberView .analysis-choices {grid-template-columns:1fr}#memberView .analysis-result-toolbar h2 {width:100%;margin-bottom:0}}

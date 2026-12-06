@@ -13,7 +13,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     const scoped=profile?.keywordPolicy==="explicit" && String(project.brandName).replace(/\s+/g,"").toLowerCase()===String(profile.brandName).replace(/\s+/g,"").toLowerCase();
     const scope=scoped?explicitKeywordScope(profile):null;
     const model={isSample:false,brand:project.brandName,keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
-      displayRows:[],searchRows:[],visibility:[],candidates:[],authenticity:[],searchDaily:[],activity:[],referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
+      displayRows:[],searchRows:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
@@ -28,6 +28,10 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country})));model.availability.adtrends=true;}
       if(report.analysis?.rawRows?.length) {model.searchRows.push(...report.analysis.rawRows);model.availability.search=true;}
       if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements);model.availability.seo=true;}
+      if(report.tool==="naver-visibility"&&Array.isArray(report.rows)) {
+        const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
+        model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
+      }
       if(report.tool==="influencer-candidate"&&report.rows?.length) {model.candidates.push(...report.rows);model.availability.influencers=true;}
       if(report.tool==="account-authenticity"&&report.result?.assessment) {
         const result=report.result;
@@ -36,7 +40,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         model.availability.authenticity=true;
       }
       if(report.tool==="content-reference"&&report.rows?.length) {
-        model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",title:row.title||row.videoTitle||"제목 미제공",days:"미확인",views:row.viewCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;
+        model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",title:row.title||row.videoTitle||"제목 미제공",days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;
       }
       if(report.tool==="brand-search"&&Array.isArray(report.rows)) {
         for(const item of report.rows) {

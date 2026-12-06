@@ -1,12 +1,12 @@
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
-import {customerReportDocument} from "./report-document.js?v=20261206";
+import {customerReportDocument} from "./report-document.js?v=20261206-web1";
 import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAdTrends} from "./ad-trends.js?v=20261206";
-import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=brand-basics-1";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261206-web1";
+import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=web-analysis-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
-let auth, db, storage, sdk, connectionsEditor, trendsEditor;
+let auth, db, storage, sdk, connectionsEditor, analysisEditor;
 const message = text => { $("notice").textContent = text; };
 const current = context => context.generation === state.generation && context.user === state.user && context.workspaceId === state.workspaceId;
 const context = () => ({ user: state.user, workspaceId: state.workspaceId, generation: state.generation });
@@ -19,7 +19,7 @@ function textNode(tag, text, className) {
 }
 function openTab(name) {
   if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·웹사이트·업종을 먼저 저장해주세요.");}
-  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 비즈니스 현황":"우리 비즈니스 현황"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",adtrends:"광고 소재 트렌드",assets:"브랜드 자료실",archive:"보고서 아카이브"};
+  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 분석":"분석하기"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"분석 이력"};
   $("businessTitle").textContent=titles[name]||titles.overview;
   document.querySelectorAll(".panel").forEach(panel => { panel.hidden = panel.id !== name; });
   document.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
@@ -64,7 +64,7 @@ function populate(profile) {
 }
 function renderChecklist(profile) {
   $("checklist").replaceChildren();
-  for (const [label, status] of [["브랜드와 웹사이트", profile?.brandName ? "등록됨" : "입력 필요"], ["경쟁 브랜드", profile?.competitors?.length ? profile.competitors.length + "개 등록" : "등록 가능"], ["브랜드 자료", state.assets.length + "개 등록"], ["정기 보고서·메일", "서비스 준비 중"]]) {
+  for (const [label, status] of [["브랜드와 웹사이트", profile?.brandName ? "등록됨" : "입력 필요"], ["경쟁 브랜드", profile?.competitors?.length ? profile.competitors.length + "개 등록" : "등록 가능"], ["브랜드 자료", state.assets.length + "개 등록"], ["결과 확인", "웹 분석 · 파일 저장 선택"]]) {
     const item = document.createElement("li");
     item.append(textNode("strong", label), textNode("span", status));
     $("checklist").append(item);
@@ -156,7 +156,7 @@ $("brandForm").addEventListener("submit", async event => {
     if (!current(captured)) return;
     populate(profile);
     refreshCustomerTools(captured);
-    message("브랜드·경쟁사·SNS 정보를 저장했어요. 운영자가 이 정보를 기준으로 보고서를 준비합니다.");
+    message("브랜드 정보를 저장했어요. 분석하기에서 바로 시작할 수 있습니다.");
     openTab("overview");
   } catch { if (current(captured)) message("저장하지 못했어요. 로그인·네트워크 상태와 보고서 설정 규칙 배포 여부를 확인해주세요."); }
   finally { if (current(captured)) $("saveBrand").disabled = false; }
@@ -225,12 +225,12 @@ $("assetForm").addEventListener("submit", async event => {
 function refreshCustomerTools(captured) {
   const apiBase=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
   connectionsEditor ||= createAdConnections({root:$("adConnectionForms"),context,current,apiBase});
-  trendsEditor ||= createAdTrends({root:$("adTrendsWorkspace"),context,current,apiBase,sdk,db});
+  analysisEditor ||= createAnalysisWorkspace({root:$("analysisWorkspace"),context,current,apiBase,sdk,db,onReportsChanged:(reports,actor)=>{if(current(actor)){state.reports=reports;renderReports();}},saveDeliveryPreferences:async(preferences,actor)=>{const profile={...state.savedProfile,deliveryPreferences:preferences};await saveProfile(profile,actor);if(current(actor))state.savedProfile=profile;}});
   connectionsEditor.load(captured);
-  trendsEditor.load({profile:state.savedProfile,projects:state.projects},captured);
+  analysisEditor.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},captured);
 }
 async function renderAccount(user,hostWorkspaceId=null) {
-  connectionsEditor?.reset();trendsEditor?.reset();
+  connectionsEditor?.reset();analysisEditor?.reset();
   state.upload?.cancel();
   state.generation++;
   state.user = user;
@@ -248,7 +248,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
   $("uploadAsset").disabled = true;
   $("accountLabel").textContent = user?.displayName || user?.email || "";
   $("weeklyArchive").replaceChildren();
-  if (!user) { message("브랜드 정보를 등록하고 주간 보고서를 확인하세요. 정기 메일 발송은 준비 중입니다."); return; }
+  if (!user) { message("브랜드 정보를 등록하고 웹에서 분석 결과를 확인하세요."); return; }
   openTab("brand");
   const generation = state.generation;
   message("로그인 계정의 비즈니스 정보를 확인하고 있어요.");
@@ -280,7 +280,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
     loadWeeklyArchive(captured);
     refreshCustomerTools(captured);
     openTab(location.hash.slice(1)||"overview");
-    message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 정기 보고서·메일 발송은 준비 중입니다.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
+    message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 분석할 항목을 선택해주세요.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
 }
 async function login() {
@@ -355,9 +355,8 @@ $("composeReport").addEventListener("submit",async event=>{
     if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
     const html=await response.text();
     if(!current(captured)||projectId!==$("composeProject").value)return;
-    const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
-    const link=document.createElement("a");link.href=url;link.download="autoworks-detailed-report.html";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    $("composeStatus").textContent="상세 HTML 보고서를 저장했어요.";
+    const frame=document.createElement("iframe");frame.title="선택한 분석 결과";frame.sandbox="allow-scripts allow-modals";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:85vh;border:1px solid #dce3eb";frame.srcdoc=customerReportDocument(html);$("compositionOutput").replaceChildren(frame);
+    $("composeStatus").textContent="선택한 분석 결과를 아래에 표시했어요. 파일 저장은 분석하기 화면에서 선택할 수 있습니다.";
   }catch(error){if(current(captured))$("composeStatus").textContent=error.message;}
   finally{if(current(captured))renderCompositionSources();}
 });
