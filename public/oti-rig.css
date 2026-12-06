@@ -1,0 +1,15 @@
+#publicView.landing-v2 .oti-world:after {animation:none;opacity:.5}
+#publicView.landing-v2 .oti-character img {animation:none}
+#publicView.landing-v2 .oti-rig {position:absolute;inset:0;display:block;pointer-events:none;isolation:isolate}
+#publicView.landing-v2 .oti-character.has-rig>img,#publicView.landing-v2 .oti-service-actor.has-rig>img {visibility:hidden}
+#publicView.landing-v2 .oti-rig img,#publicView.landing-v2 .oti-rig svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:none!important;transition:none!important;filter:none!important}
+#publicView.landing-v2 .oti-rig .oti-rig-body {z-index:1;object-fit:contain;transform-origin:50% 87%;will-change:transform}
+#publicView.landing-v2 .oti-rig .oti-sleeves {z-index:0}
+#publicView.landing-v2 .oti-sleeve {fill:none;stroke:#ac93d0;stroke-width:69;stroke-linecap:round;stroke-linejoin:round}
+#publicView.landing-v2 .oti-rig .oti-hand {z-index:2;transform-box:view-box;will-change:transform}
+#publicView.landing-v2 .oti-world.has-rig .oti-data,#publicView.landing-v2 .oti-world.has-rig .oti-insight {animation:none;will-change:transform}
+#publicView.landing-v2 .oti-world.has-rig .oti-data {transform-origin:50% 50%}
+#publicView.landing-v2 .oti-world.has-rig .oti-insight {opacity:1;transform:none}
+#publicView.landing-v2 .oti-world.has-rig .oti-speech {animation:none}
+#publicView.landing-v2 .oti-service-actor.has-rig img {animation:none;transform:none}
+@media(prefers-reduced-motion:reduce){#publicView.landing-v2 .oti-rig *{will-change:auto!important}}
