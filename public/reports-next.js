@@ -1,7 +1,7 @@
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
-import {customerReportDocument} from "./report-document.js?v=20261206-web1";
+import {customerReportDocument} from "./report-document.js?v=20261206-web2";
 import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261206-web1";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261206-web2";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=web-analysis-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -355,7 +355,7 @@ $("composeReport").addEventListener("submit",async event=>{
     if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
     const html=await response.text();
     if(!current(captured)||projectId!==$("composeProject").value)return;
-    const frame=document.createElement("iframe");frame.title="선택한 분석 결과";frame.sandbox="allow-scripts allow-modals";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:85vh;border:1px solid #dce3eb";frame.srcdoc=customerReportDocument(html);$("compositionOutput").replaceChildren(frame);
+    const frame=document.createElement("iframe");frame.title="선택한 분석 결과";frame.sandbox="allow-scripts allow-modals";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:85vh;border:1px solid #dce3eb";frame.srcdoc=customerReportDocument(html,{web:true});$("compositionOutput").replaceChildren(frame);
     $("composeStatus").textContent="선택한 분석 결과를 아래에 표시했어요. 파일 저장은 분석하기 화면에서 선택할 수 있습니다.";
   }catch(error){if(current(captured))$("composeStatus").textContent=error.message;}
   finally{if(current(captured))renderCompositionSources();}

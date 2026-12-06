@@ -1,6 +1,6 @@
 import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261206-web1";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
-import { customerReportDocument } from "./report-document.js?v=20261206-web1";
+import { customerReportDocument } from "./report-document.js?v=20261206-web2";
 
 export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences }) {
   let generation = 0, abort;
@@ -25,8 +25,8 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const settings = node("div"); settings.className = "analysis-settings";
     const field = (title, control) => { const label = node("label", title); label.append(control); settings.append(label); return control; };
     const keyword = field("콘텐츠·광고 소재를 탐색할 키워드", node("select")); brandSearchScope(profile).forEach(word => keyword.append(new Option(word, word)));
-    const until = field("광고 성과 종료일", node("input")); until.type = "date";
     const since = field("광고 성과 시작일", node("input")); since.type = "date";
+    const until = field("광고 성과 종료일", node("input")); until.type = "date";
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
     const end = new Date(today + "T00:00:00Z"); end.setUTCDate(end.getUTCDate()-1); until.value = end.toISOString().slice(0,10);
     end.setUTCDate(end.getUTCDate()-6); since.value = end.toISOString().slice(0,10);
@@ -52,7 +52,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     async function render(ids, selected) {
       const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: selected });
       const html = await response.text(); if (!valid()) return;
-      resultHtml = customerReportDocument(html); frame.srcdoc = resultHtml; output.hidden = false;
+      resultHtml = customerReportDocument(html,{web:true}); frame.srcdoc = resultHtml; output.hidden = false;
       output.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     async function refreshReports() {
@@ -114,7 +114,15 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
         }
         if (valid() && ids.length) { await render(ids,selectedSections); await refreshReports(); status.textContent=`${ids.length}개 분석이 완료됐습니다. 완료되지 않은 항목은 위 진행 내역에서 확인할 수 있어요.`; }
         else if(valid())status.textContent="완료된 분석이 없습니다. 연결 상태와 항목별 안내를 확인해주세요.";
-      } catch(error) { if(valid())status.textContent=error.message; }
+      } catch(error) {
+        if(valid()) {
+          if(ids.length) {
+            try { await render(ids,selectedSections);await refreshReports(); }
+            catch { if(valid())status.textContent="완료된 원본은 저장됐지만 결과 화면을 열지 못했습니다. 저장된 최신 결과 보기에서 다시 확인해주세요.";return; }
+          }
+          if(valid())status.textContent=(ids.length?`${ids.length}개 분석 완료 · `:"")+error.message;
+        }
+      }
       finally { if(valid()){busy=false;saved.disabled=false;settings.querySelectorAll("input,select").forEach(item=>item.disabled=false);controls.forEach(item=>item.check.disabled=!item.available);submit.disabled=![...controls.values()].some(item=>item.available&&item.check.checked);} }
     };
     choices.onchange = () => { if (!busy) submit.disabled = ![...controls.values()].some(item=>item.available&&item.check.checked); };
@@ -132,7 +140,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     controls.forEach(item => {
       const required = item.id === "authenticity" ? profile.snsInstagram ? ["apify"] : profile.snsYoutube ? ["youtube"] : null : item.providers;
       item.available=Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=item.available;
-      item.hint.textContent=item.available?"분석 가능":item.id==="authenticity"&&!required?"공식 SNS 주소 등록 필요":"분석 연결에서 API 등록 필요";
+      item.hint.textContent=item.available?"API 등록됨":item.id==="authenticity"&&!required?"공식 SNS 주소 등록 필요":"분석 연결에서 API 등록 필요";
     });
     submit.disabled=![...controls.values()].some(item=>item.available); status.textContent="분석할 항목을 선택해주세요. 등록됨으로 표시된 연결도 실행 시 실제 권한을 확인합니다.";
   }
