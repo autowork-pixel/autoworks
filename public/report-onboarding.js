@@ -10,5 +10,5 @@ export function isBrandSetupComplete(profile) {
 
 export function resolveReportTab(requested, profile) {
   if (!isBrandSetupComplete(profile)) return 'brand';
-  return ['overview', 'brand', 'connections', 'assets', 'archive'].includes(requested) ? requested : 'overview';
+  return ['overview', 'brand', 'connections', 'assets', 'archive', 'adtrends'].includes(requested) ? requested : 'overview';
 }

@@ -1,8 +1,12 @@
+import {parseSubKeywords} from "./report-keywords.js?v=20261206";
+import {customerReportDocument} from "./report-document.js?v=20261206";
+import {createAdConnections} from "./ad-connections.js?v=20261206";
+import {createAdTrends} from "./ad-trends.js?v=20261206";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=brand-basics-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
-let auth, db, storage, sdk;
+let auth, db, storage, sdk, connectionsEditor, trendsEditor;
 const message = text => { $("notice").textContent = text; };
 const current = context => context.generation === state.generation && context.user === state.user && context.workspaceId === state.workspaceId;
 const context = () => ({ user: state.user, workspaceId: state.workspaceId, generation: state.generation });
@@ -15,7 +19,7 @@ function textNode(tag, text, className) {
 }
 function openTab(name) {
   if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·웹사이트·업종을 먼저 저장해주세요.");}
-  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 비즈니스 현황":"우리 비즈니스 현황"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"보고서 아카이브"};
+  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 비즈니스 현황":"우리 비즈니스 현황"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",adtrends:"광고 소재 트렌드",assets:"브랜드 자료실",archive:"보고서 아카이브"};
   $("businessTitle").textContent=titles[name]||titles.overview;
   document.querySelectorAll(".panel").forEach(panel => { panel.hidden = panel.id !== name; });
   document.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
@@ -48,6 +52,7 @@ function addCompetitor(data = {}) {
 $("addCompetitor").addEventListener("click", () => addCompetitor());
 function populate(profile) {
   state.savedProfile=profile;
+  $("subKeywords").value=(profile?.subKeywords||[]).join("\n");
   for (const id of ["brandName", "website", "industry", "snsInstagram", "snsYoutube", "snsThreads"]) $(id).value = profile?.[id] || "";
   $("competitorFields").replaceChildren();
   for (const competitor of profile?.competitors || []) addCompetitor(competitor);
@@ -82,7 +87,7 @@ for (const [title, href, copy] of serviceLinks) {
   const link = textNode("a", "연결과 분석 준비하기", "button");
   link.href = href;
   card.append(textNode("h3", title), textNode("p", copy), link);
-  if (["브랜드 검색량", "SEO 점유 현황", "인플루언서 후보", "계정 진정도", "화제 콘텐츠", "협업 게시물"].includes(title)) card.append(textNode("p", "운영자 API 연동 전환 준비 중 · 현재는 기존 서비스의 연결 기준이 적용돼요.", "hint"));
+
   $("connectionCards").append(card);
 }
 function formatDate(value) {
@@ -100,7 +105,7 @@ async function loadWeeklyArchive(captured) {
   try{const result=await sdk.getDocs(sdk.query(sdk.collection(db,"workspaces",captured.workspaceId,"weeklyReports"),sdk.where("status","==","published"),sdk.limit(50)));if(!current(captured))return;
     const rows=result.docs.slice().sort((a,b)=>b.id.localeCompare(a.id));
     if(!rows.length)$("weeklyArchive").append(textNode("p","아직 게시된 주간 보고서가 없습니다. 첫 보고서가 완성되면 이곳에서 확인할 수 있어요."));
-    for(const item of rows){const data=item.data(),card=textNode("article","","card"),button=textNode("button","보고서 읽기");card.append(textNode("h3",data.title),textNode("p",item.id+" 주차 · "+formatDate(data.updatedAt)),textNode("p",data.summary||""));button.addEventListener("click",async()=>{try{const content=await sdk.getDoc(sdk.doc(db,"workspaces",captured.workspaceId,"weeklyReportContents",item.id));if(!current(captured))return;if(!content.exists())throw new Error();const frame=document.createElement("iframe");frame.title=data.title;frame.sandbox="allow-scripts";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:80vh;border:1px solid #e1e5ed;border-radius:12px";frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39;; style-src &#39;unsafe-inline&#39;; img-src data:;">'+content.data().html;card.append(frame);button.remove();}catch{if(current(captured))message("보고서를 열지 못했습니다. 권한과 연결을 확인해주세요.");}});card.append(button);$("weeklyArchive").append(card);}
+    for(const item of rows){const data=item.data(),card=textNode("article","","card"),button=textNode("button","보고서 읽기");card.append(textNode("h3",data.title),textNode("p",item.id+" 주차 · "+formatDate(data.updatedAt)),textNode("p",data.summary||""));button.addEventListener("click",async()=>{try{const content=await sdk.getDoc(sdk.doc(db,"workspaces",captured.workspaceId,"weeklyReportContents",item.id));if(!current(captured))return;if(!content.exists())throw new Error();const frame=document.createElement("iframe");frame.title=data.title;frame.sandbox="allow-scripts";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:80vh;border:1px solid #e1e5ed;border-radius:12px";frame.srcdoc=customerReportDocument(content.data().html);card.append(frame);button.remove();}catch{if(current(captured))message("보고서를 열지 못했습니다. 권한과 연결을 확인해주세요.");}});card.append(button);$("weeklyArchive").append(card);}
   }catch{if(current(captured))$("weeklyArchive").textContent="주간 보고서를 읽지 못했습니다. 잠시 후 다시 확인해주세요.";}
 }
 function renderReports() {
@@ -121,7 +126,8 @@ function renderReports() {
 async function profilePayload() {
   const brandName=$("brandName").value.trim();
   const competitors=[...$("competitorFields").children].map(row=>{const name=row.querySelector('[data-field="name"]').value.trim();return {...(state.savedProfile?.competitors||[]).find(item=>item.name===name),name};});
-  const profile={...state.savedProfile,schemaVersion:3,brandName,website:$("website").value.trim(),industry:$("industry").value.trim(),snsInstagram:$("snsInstagram").value.trim(),snsYoutube:$("snsYoutube").value.trim(),snsThreads:$("snsThreads").value.trim(),recipient:state.savedProfile?.recipient||state.user?.email||"",keywords:state.savedProfile?.brandName===brandName&&state.savedProfile?.keywords?.length?state.savedProfile.keywords:[brandName],competitors,assets:state.assets};
+  const subKeywords=parseSubKeywords($("subKeywords").value);
+  const profile={...state.savedProfile,schemaVersion:4,keywordPolicy:"explicit",subKeywords,brandName,website:$("website").value.trim(),industry:$("industry").value.trim(),snsInstagram:$("snsInstagram").value.trim(),snsYoutube:$("snsYoutube").value.trim(),snsThreads:$("snsThreads").value.trim(),recipient:state.savedProfile?.recipient||state.user?.email||"",keywords:subKeywords,competitors,assets:state.assets};
   for(const key of ["snsInstagram","snsYoutube","snsThreads"]){if(profile[key]&&!safeUrl(profile[key]))throw new Error("SNS 주소는 https://로 시작하는 주소를 입력해주세요.");}
   if(!isBrandSetupComplete(profile))throw new Error("브랜드명·웹사이트·업종을 확인해주세요.");
   if (!safeUrl(profile.website)) throw new Error("사이트 주소를 확인해주세요.");
@@ -149,6 +155,7 @@ $("brandForm").addEventListener("submit", async event => {
     await saveProfile(profile, captured);
     if (!current(captured)) return;
     populate(profile);
+    refreshCustomerTools(captured);
     message("브랜드·경쟁사·SNS 정보를 저장했어요. 운영자가 이 정보를 기준으로 보고서를 준비합니다.");
     openTab("overview");
   } catch { if (current(captured)) message("저장하지 못했어요. 로그인·네트워크 상태와 보고서 설정 규칙 배포 여부를 확인해주세요."); }
@@ -215,7 +222,15 @@ $("assetForm").addEventListener("submit", async event => {
     if (current(captured)) { $("uploadAsset").disabled = false; state.upload = null; }
   }
 });
+function refreshCustomerTools(captured) {
+  const apiBase=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
+  connectionsEditor ||= createAdConnections({root:$("adConnectionForms"),context,current,apiBase});
+  trendsEditor ||= createAdTrends({root:$("adTrendsWorkspace"),context,current,apiBase,sdk,db});
+  connectionsEditor.load(captured);
+  trendsEditor.load({profile:state.savedProfile,projects:state.projects},captured);
+}
 async function renderAccount(user,hostWorkspaceId=null) {
+  connectionsEditor?.reset();trendsEditor?.reset();
   state.upload?.cancel();
   state.generation++;
   state.user = user;
@@ -263,7 +278,8 @@ async function renderAccount(user,hostWorkspaceId=null) {
     if (results[2].status === "fulfilled") state.projects = results[2].value.docs.map(item=>({id:item.id,...item.data()}));
     renderReports();
     loadWeeklyArchive(captured);
-    openTab(location.hash==="#archive"?"archive":"overview");
+    refreshCustomerTools(captured);
+    openTab(location.hash.slice(1)||"overview");
     message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 정기 보고서·메일 발송은 준비 중입니다.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
 }

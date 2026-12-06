@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const files = ["public/reports-next.html", "public/index.html", "public/api-guide.html", "public/admin.html", "public/brand-search.html", "public/collab-post.html", "public/content-reference.html", "public/influencer-candidates.html", "public/account-authenticity.html", "public/ai-blog.html", "public/naver-visibility.html", "public/content-pack.html", "public/billing-success.html", "public/billing-fail.html"];
-const moduleFiles = ["public/public-landing.js", "public/report-onboarding.js", "public/report-workbench.js", "public/reports-next.js", "public/brand-search.js", "public/collab-post.js", "public/content-reference.js", "public/influencer-candidates.js", "public/account-authenticity.js", "public/ai-blog.js", "public/naver-visibility.js", "public/content-pack.js"];
+const moduleFiles = ["public/ad-connections.js", "public/ad-trends.js", "public/report-document.js", "public/report-keywords.js", "public/public-landing.js", "public/report-onboarding.js", "public/report-workbench.js", "public/reports-next.js", "public/brand-search.js", "public/collab-post.js", "public/content-reference.js", "public/influencer-candidates.js", "public/account-authenticity.js", "public/ai-blog.js", "public/naver-visibility.js", "public/content-pack.js"];
 const directory = mkdtempSync(join(tmpdir(), "autoworks-html-"));
 
 try {

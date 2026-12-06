@@ -16,6 +16,7 @@ function credentialPayload(value, provider = "naver-searchad") {
     "naver-api-hub": ["clientId", "clientSecret"],
     youtube: ["apiKey"], apify: ["token"], openai: ["apiKey"], higgsfield: ["apiKey"],
     "meta-ads": ["accessToken", "adAccountId"],
+    "meta-adlibrary": ["accessToken"],
     "google-ads": ["developerToken", "clientId", "clientSecret", "refreshToken", "customerId", "loginCustomerId"],
     "kakao-moment": ["businessAccessToken", "adAccountId"],
     "toss-billing": ["billingKey", "customerKey"]
@@ -25,6 +26,7 @@ function credentialPayload(value, provider = "naver-searchad") {
   if (Object.keys(value).some(key => !allowed.includes(key))) throw new ApiError("INVALID_INPUT", "허용되지 않은 연결 정보 필드입니다.");
   const output = {};
   for (const field of allowed) {
+    if (provider === "google-ads" && field === "loginCustomerId" && (value[field] == null || value[field] === "")) { output[field] = ""; continue; }
     if (typeof value[field] !== "string" || !value[field].trim() || value[field].length > 512) {
       throw new ApiError("INVALID_INPUT", `${field} 형식이 올바르지 않습니다.`);
     }

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 
-const providers = new Set(["meta-ads", "google-ads", "kakao-moment"]);
+const providers = new Set(["meta-ads", "google-ads", "kakao-moment", "naver-searchad"]);
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 

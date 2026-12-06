@@ -1,3 +1,4 @@
+import { assertBrandKeywordScope, explicitKeywordScope, inKeywordScope, parseReportProfile } from "./report-keyword-policy.mjs";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
@@ -39,7 +40,7 @@ export const verifyIdToken = token => tokenIssuer.verifyIdToken(token);
 export const repository = {
   async loadDetailedReportSources({ workspaceId, uid, projectId, reportIds }) {
     const workspace = database.doc(`workspaces/${workspaceId}`);
-    const [owner, project] = await Promise.all([workspace.get(), workspace.collection("projects").doc(projectId).get()]);
+    const [owner, project, profile] = await Promise.all([workspace.get(), workspace.collection("projects").doc(projectId).get(), workspace.collection("reportProfiles").doc("current").get()]);
     if (!owner.exists || owner.data().ownerUid !== uid) throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);
     if (!project.exists) throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);
     const documents = await Promise.all(reportIds.map(id=>workspace.collection("reports").doc(id).get()));
@@ -54,7 +55,7 @@ export const repository = {
       }
       reports.push(report);
     }
-    return {project:project.data(),reports};
+    return {project:project.data(),reports,profile:parseReportProfile(profile)};
   },
   listBrandSearchRuns: input => runLifecycleRepository.listBrandSearchRuns(input),
   cancelBrandSearchRun: input => runLifecycleRepository.cancelBrandSearchRun(input),
@@ -148,6 +149,8 @@ export const repository = {
   async reserveAdReportRun({ workspaceId, uid, input }) {
     const workspace = database.doc(`workspaces/${workspaceId}`);
     const project = workspace.collection("projects").doc(input.projectId);
+    const profile = workspace.collection("reportProfiles").doc("current");
+    const library = input.kind === "ad-library";
     const subscription = workspace.collection("subscriptions").doc("current");
     const access = workspace.collection("serverControls").doc("access");
     const control = database.doc("systemControls/automation");
@@ -156,10 +159,11 @@ export const repository = {
     const request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = adReportDigest(input);
     return database.runTransaction(async transaction => {
-      const [owner, projectDoc, planDoc, accessDoc, controlDoc, credentialDoc, usageDoc, requestDoc] =
-        await Promise.all([workspace, project, subscription, access, control, credential, usage, request].map(ref => transaction.get(ref)));
+      const [owner, projectDoc, planDoc, accessDoc, controlDoc, credentialDoc, usageDoc, requestDoc, profileDoc] =
+        await Promise.all([workspace, project, subscription, access, control, credential, usage, request, profile].map(ref => transaction.get(ref)));
       assertAutomationAllowed(controlDoc.exists ? controlDoc.data() : null);
       if (!owner.exists || owner.data().ownerUid !== uid) throw new ApiError("AUTH_REQUIRED", "워크스페이스 권한을 확인할 수 없습니다.", 403);
+      if (library && !inKeywordScope(input.keyword,explicitKeywordScope(parseReportProfile(profileDoc)))) throw new ApiError("INVALID_INPUT","저장한 브랜드·경쟁사·서브 키워드만 탐색할 수 있습니다.");
       if (!projectDoc.exists) throw new ApiError("INVALID_INPUT", "프로젝트를 찾을 수 없습니다.", 404);
       if (accessDoc.exists && accessDoc.data().blocked === true) throw new ApiError("AUTH_REQUIRED", "현재 실행할 수 없는 계정입니다.", 403);
       const active = assertUsableSubscription(planDoc.exists ? planDoc.data() : null), plan = PAID_PLANS[active.planId];
@@ -175,8 +179,8 @@ export const repository = {
       const capacity = reserveUsageCapacity({ plan, usage: usageDoc.data() || {}, requestedKeywords: 0, allowZeroKeywords: true });
       const run = workspace.collection("runs").doc(), reservation = workspace.collection("usageReservations").doc(run.id);
       const timestamp = FieldValue.serverTimestamp();
-      transaction.set(run, { projectId: input.projectId, tool: "weekly-ad-api", toolLabel: "주간 광고 API 분석", status: "running",
-        provider: input.provider, inputSummary: { provider: input.provider, since: input.since, until: input.until }, usagePeriod: usage.id,
+      transaction.set(run, { projectId: input.projectId, tool: library ? "ad-library" : "weekly-ad-api", toolLabel: library ? "광고 소재 트렌드" : "주간 광고 API 분석", status: "running",
+        provider: input.provider, inputSummary: library ? {keyword:input.keyword,source:input.source,country:input.country} : { provider: input.provider, since: input.since, until: input.until }, usagePeriod: usage.id,
         requestDocumentId: request.id, createdAt: timestamp, startedAt: timestamp });
       transaction.set(reservation, { runId: run.id, status: "reserved", runs: 1, keywordLookups: 0, usagePeriod: usage.id, createdAt: timestamp });
       transaction.set(usage, { runsReserved: capacity.nextRunsReserved, updatedAt: timestamp }, { merge: true });
@@ -190,13 +194,15 @@ export const repository = {
       reservation = workspace.collection("usageReservations").doc(runId);
     return database.runTransaction(async transaction => {
       const [runDoc, reservationDoc] = await Promise.all([transaction.get(run), transaction.get(reservation)]);
-      if (!runDoc.exists || !reservationDoc.exists || runDoc.data().tool !== "weekly-ad-api") throw new ApiError("INVALID_INPUT", "실행을 찾을 수 없습니다.", 404);
+      if (!runDoc.exists || !reservationDoc.exists || !["weekly-ad-api","ad-library"].includes(runDoc.data().tool)) throw new ApiError("INVALID_INPUT", "실행을 찾을 수 없습니다.", 404);
       if (runDoc.data().status !== "running" || reservationDoc.data().status !== "reserved") return { status: runDoc.data().status, reused: true };
       const usage = workspace.collection("usage").doc(reservationDoc.data().usagePeriod), usageDoc = await transaction.get(usage), current = usageDoc.data() || {};
       const runsReserved = Number(current.runsReserved || 0);
       if (!Number.isSafeInteger(runsReserved) || runsReserved < 1) throw new ApiError("USAGE_STATE_INVALID", "사용량 상태를 확인할 수 없습니다.", 503);
-      const succeeded = Boolean(result?.rows?.length), timestamp = FieldValue.serverTimestamp();
-      if (succeeded) transaction.set(workspace.collection("reports").doc(runId), {
+      const library = runDoc.data().tool === "ad-library";
+      const succeeded = library ? Array.isArray(result?.rows) : Boolean(result?.rows?.length), timestamp = FieldValue.serverTimestamp();
+      if (succeeded && library) transaction.set(workspace.collection("reports").doc(runId), {runId,projectId:runDoc.data().projectId,tool:"ad-library",status:"ready",title:"광고 소재 트렌드",summary:`${result.rows.length}개 공개 광고 소재`,provider:result.provider,source:result.source,country:result.country,query:result.query,capturedAt:result.capturedAt,rows:result.rows,createdAt:timestamp});
+      if (succeeded && !library) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,
         since: result.since, until: result.until, adPerformance: { rows: result.rows, summary: result.summary, detailSchemaVersion: 1 }, createdAt: timestamp
@@ -563,10 +569,11 @@ export const repository = {
     const usage = workspace.collection("usage").doc(period);
     const idempotency = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = requestDigest(input);
+    const profile = workspace.collection("reportProfiles").doc("current");
 
     return database.runTransaction(async transaction => {
-      const [automationSnapshot, workspaceSnapshot, projectSnapshot, accessSnapshot, subscriptionSnapshot, credentialSnapshot, trendCredentialSnapshot, usageSnapshot, requestSnapshot] =
-        await Promise.all([automationControl, workspace, project, access, subscription, credential, trendCredential, usage, idempotency].map(ref => transaction.get(ref)));
+      const [automationSnapshot, workspaceSnapshot, projectSnapshot, accessSnapshot, subscriptionSnapshot, credentialSnapshot, trendCredentialSnapshot, usageSnapshot, requestSnapshot, profileSnapshot] =
+        await Promise.all([automationControl, workspace, project, access, subscription, credential, trendCredential, usage, idempotency, profile].map(ref => transaction.get(ref)));
       assertAutomationAllowed(automationSnapshot.exists ? automationSnapshot.data() : null);
       if (!workspaceSnapshot.exists || workspaceSnapshot.data().ownerUid !== uid) {
         throw new ApiError("AUTH_REQUIRED", "워크스페이스 권한을 확인할 수 없습니다.", 403);
@@ -575,6 +582,7 @@ export const repository = {
       if (accessSnapshot.exists && accessSnapshot.data().blocked === true) {
         throw new ApiError("AUTH_REQUIRED", "현재 실행할 수 없는 계정입니다.", 403);
       }
+      assertBrandKeywordScope(input,parseReportProfile(profileSnapshot));
       const plan = resolveBrandSearchPlan(subscriptionSnapshot.exists ? subscriptionSnapshot.data() : null);
       if (!credentialSnapshot.exists || credentialSnapshot.data().status !== "active" || !credentialSnapshot.data().ciphertext) {
         throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "네이버 검색광고 API 연결이 필요합니다.", 409);

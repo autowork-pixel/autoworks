@@ -1,6 +1,6 @@
 import { ApiError } from "./domain.mjs";
 
-const platforms = new Set(["meta-ads", "google-ads", "kakao-moment"]);
+const platforms = new Set(["meta-ads", "google-ads", "kakao-moment", "naver-searchad"]);
 
 function optionalText(value, name, maximum = 160) {
   if (value === undefined || value === null || value === "") return null;

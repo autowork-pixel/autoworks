@@ -3,6 +3,8 @@ import { buildGoogleAdsQuery, mapGoogleAdsSearchStream } from "./google-ads-repo
 import { buildKakaoMomentReportUrl, mapKakaoMomentReport } from "./kakao-moment-report.mjs";
 import { buildMetaAdsInsightsUrl, mapMetaAdsInsights } from "./meta-ads-report.mjs";
 
+import { naverAdHeaders, mapNaverCampaignStats } from "./naver-ad-report.mjs";
+
 async function providerJson(url, options, fetchImpl) {
   let response;
   try { response = await fetchImpl(url, { ...options, redirect: "error", signal: AbortSignal.timeout(20_000) }); }
@@ -54,12 +56,28 @@ async function kakao({ input, credentials, fetchImpl }) {
   return mapKakaoMomentReport(payload, { accountId: credentials.adAccountId });
 }
 
-const clients = Object.freeze({ "meta-ads": meta, "google-ads": google, "kakao-moment": kakao });
+async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  const campaigns = await providerJson("https://api.searchad.naver.com/ncc/campaigns", { headers: naverAdHeaders(credentials,"/ncc/campaigns") }, fetchImpl);
+  if (!Array.isArray(campaigns) || campaigns.length > 100) throw new ApiError("PROVIDER_INVALID_RESPONSE","네이버 캠페인 목록이 올바르지 않거나 100개를 초과했습니다.",502);
+  const rows = [];
+  for (const [index, campaign] of campaigns.entries()) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(campaign.nccCampaignId || "")) throw new ApiError("PROVIDER_INVALID_RESPONSE","네이버 캠페인 ID를 확인할 수 없습니다.",502);
+    if (index) await sleep(500);
+    const url = new URL("https://api.searchad.naver.com/stats");
+    url.searchParams.set("id",campaign.nccCampaignId);url.searchParams.set("fields",JSON.stringify(["impCnt","clkCnt","salesAmt","ccnt"]));
+    url.searchParams.set("timeRange",JSON.stringify({since:input.since,until:input.until}));url.searchParams.set("timeIncrement","1");
+    const payload = await providerJson(url,{headers:naverAdHeaders(credentials,"/stats")},fetchImpl);
+    rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,since:input.since,until:input.until}));
+  }
+  return rows;
+}
 
-export async function fetchAdReport({ provider, input, credentials, fetchImpl = fetch }) {
+const clients = Object.freeze({ "naver-searchad": naver, "meta-ads": meta, "google-ads": google, "kakao-moment": kakao });
+
+export async function fetchAdReport({ provider, input, credentials, fetchImpl = fetch, sleep }) {
   const client = clients[provider];
   if (!client) throw new ApiError("INVALID_INPUT", "지원하지 않는 광고 매체입니다.");
-  const rows = await client({ input, credentials, fetchImpl });
+  const rows = await client({ input, credentials, fetchImpl, sleep });
   if (!rows.length) throw new ApiError("PROVIDER_NO_DATA", "선택한 기간에 광고 성과 데이터가 없습니다.", 404);
   return rows;
 }

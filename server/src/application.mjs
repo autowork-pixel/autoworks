@@ -42,6 +42,8 @@ import { createBudgetAlertHandler } from "./budget-alert-handler.mjs";
 import { createBudgetAlertRepository } from "./budget-alert-repository.mjs";
 import { createBudgetAlertService } from "./budget-alert-service.mjs";
 
+import { createAdLibraryService } from "./ad-library-service.mjs";
+
 export function createApplication({ config, database, serverTimestamp, verifyIdToken, repository, runRepository, tasksClient, kmsClient, tokenVerifier, tokenIssuer, logger = console }) {
   const keyManager = createKmsKeyManager({ client: kmsClient, keyName: config.keyName });
   const credentialService = createCredentialService({
@@ -58,6 +60,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   const contentPackService = createContentPackService({ repository, keyManager, model: config.openAiModel });
   const detailedReportService = createDetailedReportService({ repository });
   const adReportService = createAdReportService({ repository, keyManager });
+  const adLibraryService = createAdLibraryService({ repository, keyManager });
   const taskDispatcher = createTaskDispatcher({
     client: tasksClient, projectId: config.projectId, location: config.location, queue: config.queue,
     workerUrl: config.serviceUrl, serviceAccountEmail: config.serviceAccountEmail, audience: config.workerAudience
@@ -67,7 +70,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   });
   const publicHandler = createCorsHandler({
     allowedOrigins: config.allowedOrigins,
-    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, detailedReportService, taskDispatcher, logger })
+    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, adLibraryService, detailedReportService, taskDispatcher, logger })
   });
   const contextLoader = createWorkerContextLoader({
     repository: createWorkerContextRepository({ database }), keyManager

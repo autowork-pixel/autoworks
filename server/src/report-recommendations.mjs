@@ -58,13 +58,14 @@ export function buildPlainRecommendations(model) {
   for(const row of model.authenticity||[]) {
     const assessment=row.assessment||{},signals=(assessment.signals||[]).filter(signal=>signal.score>0).sort((a,b)=>b.score-a.score),strongest=signals[0];
     if(!assessment.verdict) continue;
-    const concern=Number.isFinite(assessment.score)&&assessment.score>=3;
+    const concern=Number.isFinite(assessment.score)&&assessment.score>=2 || assessment.verdict!=="진성 소통" || assessment.needsCheck===true;
     recommendations.push({section:"authenticity",area:"계정 진정도",target:row.name||"계정",problem:concern?"이 계정은 반응을 더 확인하고 협업을 결정하는 편이 좋아요.":"현재 수집된 반응에서는 큰 이상 신호가 적어요. 그래도 우리 고객과 맞는지는 따로 봐야 해요.",action:concern?"최근 게시물 3개의 댓글을 직접 읽고, 좋아요·댓글이 실제 제품 질문인지 확인한 뒤 협업을 결정하세요.":"최근 게시물 3개가 우리 제품을 자연스럽게 소개할 수 있는지 보고, 작은 규모로 먼저 시험해보세요.",evidence:"판정 "+assessment.verdict+" · 의심 점수 "+(assessment.score??"미확인")+(strongest?" · 주요 신호: "+strongest.text:""),check:concern?"실제 질문 댓글과 작성자 답글":"콘텐츠 적합도와 시험 협업 반응"});
   }
   for(const series of weeklySearchSeries(model.searchDaily||[])) {
-    const weeks=series.weeks.filter(week=>week.value!=null);
+    const lastDate=(model.searchDaily||[]).filter(row=>row.brand===series.brand).map(row=>row.date).sort().at(-1);
+    const weeks=series.weeks.filter(week=>{const end=new Date(week.week+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+6);return end.toISOString().slice(0,10)<=lastDate;});
     if(weeks.length<2) continue;
-    const previous=weeks.at(-2),current=weeks.at(-1),change=divide(current.value-previous.value,previous.value,100);
+    const previous=weeks.at(-2),current=weeks.at(-1);if(previous.value==null||current.value==null||Date.parse(current.week)-Date.parse(previous.week)!==7*86400000)continue;const change=divide(current.value-previous.value,previous.value,100);
     if(change==null) continue;
     const falling=change<=-10;
     recommendations.push({section:"trends",area:"브랜드 검색량",target:series.brand,problem:falling?"지난 완전 주보다 검색량이 "+number(Math.abs(change))+"% 줄었어요.":"지난 완전 주와 비교해 검색량이 "+(change>=0?number(change)+"% 늘었어요.":number(Math.abs(change))+"% 줄었어요."),action:falling?"지난주에 올린 글과 광고가 줄었는지 날짜별로 확인하고, 반응이 좋았던 주제의 콘텐츠를 다시 시험해보세요.":"이번 주에 올린 콘텐츠와 광고 날짜를 검색량 그래프에 표시해보세요. 어떤 활동 뒤에 관심이 움직였는지 다음 주에도 확인하세요.",evidence:previous.week+" "+number(previous.value)+" → "+current.week+" "+number(current.value)+" ("+series.unit+")",check:"다음 완전 주의 같은 기준 검색량"});

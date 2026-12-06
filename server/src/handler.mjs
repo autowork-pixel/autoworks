@@ -72,7 +72,9 @@ function bearer(request) {
   return match[1];
 }
 
-export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, detailedReportService, taskDispatcher, logger = console }) {
+import { normalizeAdLibraryInput } from "./ad-library.mjs";
+
+export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, adLibraryService, detailedReportService, taskDispatcher, logger = console }) {
   return async function handler(request, response) {
     const requestId = newRequestId();
     try {
@@ -120,6 +122,14 @@ export function createHandler({ verifyIdToken, repository, credentialService, co
         const input = normalizeWeeklyAdReport(await readJson(request, 4 * 1024 * 1024));
         const result = await repository.saveWeeklyAdReport({ workspaceId: weeklyMatch[1], uid: decoded.uid, input });
         return json(response, result.reused ? 200 : 201, { ...result, requestId }, requestId);
+      }
+      const libraryMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/ad-library-runs$/);
+      if (request.method === "POST" && libraryMatch && adLibraryService) {
+        if (!String(request.headers["content-type"] || "").toLowerCase().startsWith("application/json")) throw new ApiError("INVALID_INPUT","JSON 요청이 필요합니다.",415);
+        let decoded;try { decoded=await verifyIdToken(bearer(request)); } catch { throw new ApiError("AUTH_REQUIRED","로그인을 확인해주세요.",401); }
+        if (!decoded?.uid) throw new ApiError("AUTH_REQUIRED","로그인을 확인해주세요.",401);
+        const result = await adLibraryService.run({workspaceId:libraryMatch[1],uid:decoded.uid,input:normalizeAdLibraryInput(await readJson(request))});
+        return json(response,result.reused?200:201,{...result,requestId},requestId);
       }
       const adReportMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/ad-report-runs$/);
       if (request.method === "POST" && adReportMatch && adReportService) {
@@ -203,7 +213,7 @@ export function createHandler({ verifyIdToken, repository, credentialService, co
       const visibilityMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/naver-visibility-runs$/);
       if(request.method==="POST"&&visibilityMatch&&naverVisibilityService){if(!String(request.headers["content-type"]||"").toLowerCase().startsWith("application/json"))throw new ApiError("INVALID_INPUT","Content-Type은 application/json이어야 합니다.",415);let decoded;try{decoded=await verifyIdToken(bearer(request))}catch{throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401)}if(!decoded?.uid)throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401);const result=await naverVisibilityService.run({workspaceId:visibilityMatch[1],uid:decoded.uid,input:normalizeNaverVisibilityInput(await readJson(request))});return json(response,result.reused?200:201,{...result,requestId},requestId)}
       const packMatch=request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/content-pack-runs$/);if(request.method==="POST"&&packMatch&&contentPackService){if(!String(request.headers["content-type"]||"").toLowerCase().startsWith("application/json"))throw new ApiError("INVALID_INPUT","Content-Type은 application/json이어야 합니다.",415);let decoded;try{decoded=await verifyIdToken(bearer(request))}catch{throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401)}if(!decoded?.uid)throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401);const result=await contentPackService.run({workspaceId:packMatch[1],uid:decoded.uid,input:normalizeContentPackInput(await readJson(request))});return json(response,result.reused?200:201,{...result,requestId},requestId)}
-      const credentialMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/provider-credentials\/(naver-searchad|naver-search|naver-api-hub|youtube|apify|openai|meta-ads|google-ads|kakao-moment|higgsfield)$/);
+      const credentialMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/provider-credentials\/(naver-searchad|naver-search|naver-api-hub|youtube|apify|openai|meta-ads|meta-adlibrary|google-ads|kakao-moment|higgsfield)$/);
       if (credentialMatch && credentialService) {
         const token = bearer(request);
         let decoded;

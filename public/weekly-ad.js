@@ -14,7 +14,7 @@ const optionalMoney = value => value == null ? "미제공" : money(value);
 const optionalPercent = value => value == null ? "미제공" : percent(value);
 const apiBase = String(window.AUTOWORKS_API_BASE || "").replace(/\/$/, "");
 const accountState = { user: null, workspaceId: null };
-const providerLabels = { "meta-ads": "Meta Ads", "google-ads": "Google Ads", "kakao-moment": "카카오모먼트" };
+const providerLabels = { "meta-ads": "Meta Ads", "google-ads": "Google Ads", "kakao-moment": "카카오모먼트", "naver-searchad": "네이버 검색광고" };
 const sourceType = document.getElementById("source-type"), excelSource = document.getElementById("excel-source"), apiPeriod = document.getElementById("api-period");
 const account = document.createElement("div"), loginButton = document.createElement("button"), projectSelect = document.createElement("select"), historySelect = document.createElement("select"), saveButton = document.createElement("button"), saveStatus = document.createElement("p");
 account.className = "card account-card";
@@ -416,3 +416,5 @@ async function initAccount() {
 }
 initAccount().catch(() => { saveStatus.textContent = "계정 연결 화면을 준비하지 못했습니다."; });
 
+
+const requestedAdProvider=new URLSearchParams(location.search).get("provider");if(Object.hasOwn(providerLabels,requestedAdProvider)){sourceType.value=requestedAdProvider;sourceType.dispatchEvent(new Event("change"));}
