@@ -1,6 +1,6 @@
 import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261206-web1";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
-import { customerReportDocument } from "./report-document.js?v=20261206-web2";
+import { customerReportDocument } from "./report-document.js?v=20261207-motion1";
 
 export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences }) {
   let generation = 0, abort;
