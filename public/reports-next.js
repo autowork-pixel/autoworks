@@ -27,7 +27,12 @@ function openTab(name) {
 document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.tab)));
 document.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.open)));
 const sampleReport = $("sampleBody").firstElementChild;
-if (sampleReport) $("memberSample").append(sampleReport.cloneNode(true));
+if (sampleReport) {
+  const copy=sampleReport.cloneNode(true),ids=new Map();
+  copy.querySelectorAll("[id]").forEach(node=>{ids.set(node.id,"member-"+node.id);node.id="member-"+node.id;});
+  copy.querySelectorAll('a[href^="#"]').forEach(link=>{const target=ids.get(link.getAttribute("href").slice(1));if(target)link.setAttribute("href","#"+target);});
+  $("memberSample").append(copy);
+}
 function addCompetitor(data = {}) {
   if ($("competitorFields").children.length >= 5) return;
   const row = document.createElement("div");
