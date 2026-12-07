@@ -15,7 +15,7 @@ if (firebase.hosting?.public !== "public") {
 
 const publicFiles = readdirSync(root, { withFileTypes: true });
 for (const entry of publicFiles) {
-  if (entry.isDirectory() || !/\.(?:html|css|js|svg|png|jpe?g|webp|ico)$/i.test(entry.name)) {
+  if (entry.isDirectory() || !/\.(?:html|css|js|svg|png|jpe?g|webp|ico|woff2)$/i.test(entry.name)) {
     errors.push(`public/${entry.name}: 공개 디렉터리에 허용되지 않은 파일 형식이 있습니다.`);
   }
 }

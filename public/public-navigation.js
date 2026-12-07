@@ -3,7 +3,7 @@
   if (!nav) return;
   const menu = nav.querySelector('details');
   for (const link of nav.querySelectorAll(':scope > a')) {
-    if(new URL(link.href).pathname === location.pathname) link.setAttribute('aria-current','page');
+    if(!new URL(link.href).hash && new URL(link.href).pathname === location.pathname) link.setAttribute('aria-current','page');
   }
   const root = document.getElementById('publicView');
   if (root) {

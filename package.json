@@ -24,7 +24,9 @@
     "smoke:development-api": "node scripts/smoke-development-api.mjs",
     "smoke:authenticated-api": "node scripts/smoke-authenticated-api.mjs",
     "test:server": "node --test server/test/*.test.mjs",
-    "verify:hosting": "node scripts/verify-hosting.mjs"
+    "verify:hosting": "node scripts/verify-hosting.mjs",
+    "build:pricing": "node scripts/build-pricing.mjs",
+    "test:pricing": "node scripts/check-pricing.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
