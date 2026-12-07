@@ -565,18 +565,24 @@ body:has(#publicView:not([hidden])) .account-fold,body:has(#publicView:not([hidd
   font-size:13px;
   margin:26px 0 0}
 #publicView.landing-v2 .land-full-sample {
+  width:calc(100% - 56px);
   max-width:1160px;
   margin:25px auto;
-  padding:20px 28px;
+  padding:20px 0;
   color:#54725f;
   font-size:14px}
 #publicView.landing-v2 .land-full-sample>summary {
-  cursor:pointer;background:#e9f5ed;border:1px solid #cce5d5;border-radius:15px;padding:18px 22px;color:#19533c;font-size:20px;font-weight:800;list-style:none}
+  display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;background:#e9f5ed;border:1px solid #cce5d5;border-radius:15px;padding:18px 22px;color:#19533c;font-size:20px;font-weight:800;list-style:none}
 #publicView.landing-v2 .land-full-sample>summary::-webkit-details-marker{display:none}
-#publicView.landing-v2 .land-full-sample>summary:after{content:"보고서 살펴보기 ↓";float:right;font-size:13px;font-weight:650;color:#338162}
+#publicView.landing-v2 .land-full-sample>summary:after{content:"보고서 살펴보기 ↓";flex-shrink:0;font-size:13px;font-weight:650;color:#338162}
 #publicView.landing-v2 .land-full-sample[open]>summary:after{content:"본문 접기 ↑"}
 #publicView.landing-v2 .land-full-sample #sampleBody {
   margin-top:24px}
+#publicView.landing-v2 .weekly-header h2 {
+  color:#fff;
+  font-size:32px;
+  line-height:1.4;
+  margin:12px 0 8px}
 #publicView.landing-v2 .demo-mention-strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:15px 0 0;font-size:12px;color:#315f4d}
 #publicView.landing-v2 .demo-mention-strip strong{margin-right:3px}
 #publicView.landing-v2 .demo-mention-strip span{border:1px solid #d4e9dc;border-radius:99px;background:#f1f8f3;padding:4px 9px}
@@ -665,6 +671,12 @@ to {
   padding:7px 9px}
 #publicView.landing-v2 .land-demo-section {
   padding:54px 16px}
+#publicView.landing-v2 .land-full-sample {
+  width:calc(100% - 32px)}
+#publicView.landing-v2 .land-full-sample>summary {
+  padding:16px;font-size:16px}
+#publicView.landing-v2 .land-full-sample>summary:after {
+  font-size:12px}
 #publicView.landing-v2 .land-section-head>p:last-child {
   font-size:16px}
 #publicView.landing-v2 .demo-layout {
