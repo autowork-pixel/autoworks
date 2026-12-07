@@ -65,13 +65,13 @@
   show(0);
   sync();
 
-  // Public navigation points to the service overview; signed-in navigation stays unchanged.
+  // Public navigation opens the interactive demo; signed-in navigation stays unchanged.
   for (const button of document.querySelectorAll("#switcher,[data-tools]")) {
     button.addEventListener("click", event => {
       if (root.hidden) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      root.querySelector("#services").scrollIntoView({ behavior: reduce.matches ? "instant" : "smooth" });
+      root.querySelector("#sample").scrollIntoView({ behavior: reduce.matches ? "instant" : "smooth" });
       document.getElementById("drawer")?.classList.remove("open");
     }, true);
   }
