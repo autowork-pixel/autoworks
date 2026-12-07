@@ -361,4 +361,3 @@ $("composeReport").addEventListener("submit",async event=>{
   }catch(error){if(current(captured))$("composeStatus").textContent=error.message;}
   finally{if(current(captured))renderCompositionSources();}
 });
-
