@@ -4,6 +4,7 @@ import { normalizeWeeklyAdReport } from "./weekly-ad-report.mjs";
 import { normalizeCollabYouTubeInput } from "./collab-youtube.mjs";
 import { normalizeCollabInstagramInput } from "./collab-instagram.mjs";
 import { normalizeContentReferenceInput } from "./content-reference.mjs";
+import { normalizeBrandMentionInput } from "./brand-mentions.mjs";
 import { normalizeInfluencerCandidateInput } from "./influencer-candidate.mjs";
 import { normalizeAuthenticityInput } from "./account-authenticity.mjs";
 import { normalizeAiBlogInput } from "./ai-blog.mjs";
@@ -74,7 +75,7 @@ function bearer(request) {
 
 import { normalizeAdLibraryInput } from "./ad-library.mjs";
 
-export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, adLibraryService, detailedReportService, taskDispatcher, logger = console }) {
+export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, adLibraryService, brandMentionService, detailedReportService, taskDispatcher, logger = console }) {
   return async function handler(request, response) {
     const requestId = newRequestId();
     try {
@@ -170,6 +171,14 @@ export function createHandler({ verifyIdToken, repository, credentialService, co
         return json(response, result.reused ? 200 : 201, { ...result, requestId }, requestId);
       }
       const referenceMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/content-reference-runs$/);
+      const mentionsMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/brand-mention-runs$/);
+      if(request.method==="POST"&&mentionsMatch&&brandMentionService){
+        if(!String(request.headers["content-type"]||"").toLowerCase().startsWith("application/json"))throw new ApiError("INVALID_INPUT","Content-Type은 application/json이어야 합니다.",415);
+        let decoded;try{decoded=await verifyIdToken(bearer(request))}catch{throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401)}
+        if(!decoded?.uid)throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401);
+        const result=await brandMentionService.run({workspaceId:mentionsMatch[1],uid:decoded.uid,input:normalizeBrandMentionInput(await readJson(request))});
+        return json(response,result.reused?200:201,{...result,requestId},requestId);
+      }
       if (request.method === "POST" && referenceMatch && contentReferenceService) {
         if (!String(request.headers["content-type"] || "").toLowerCase().startsWith("application/json")) {
           throw new ApiError("INVALID_INPUT", "Content-Type은 application/json이어야 합니다.", 415);
