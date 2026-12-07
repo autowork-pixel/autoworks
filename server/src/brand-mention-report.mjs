@@ -1,0 +1,9 @@
+const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const platforms=["Instagram","YouTube","Blog","Threads","X"];
+const hosts={Instagram:["instagram.com","www.instagram.com"],YouTube:["youtube.com","www.youtube.com","youtu.be"],Blog:["blog.naver.com","m.blog.naver.com"],Threads:["threads.com","www.threads.com","threads.net","www.threads.net"],X:["x.com","www.x.com","twitter.com","www.twitter.com"]};
+function link(row){try{const url=new URL(row.url);return url.protocol==="https:"&&hosts[row.platform]?.includes(url.hostname)?`<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">원본 보기 ↗</a>`:"링크 미확인"}catch{return"링크 미확인"}}
+export function brandMentionReport(result){
+  const rows=Array.isArray(result?.rows)?result.rows:[];
+  const counts=result?.counts||{},sources=result?.sources||{};
+  return '<h2>지난 7일 우리 브랜드 언급 콘텐츠</h2><p>브랜드명 '+esc(result?.brand||"미확인")+' · '+esc(result?.since?.slice(0,10)||"시작일 미기록")+' ~ '+esc(result?.until?.slice(0,10)||"종료일 미기록")+' · 검색 결과에서 확인된 게시물만 집계합니다.</p><div class="kpis">'+platforms.map(platform=>'<div><span>'+esc(platform)+'</span><strong>'+(counts[platform]==null?"미집계":esc(counts[platform])+"건")+'</strong><small>'+esc(sources[platform]||"미연결")+'</small></div>').join("")+'</div><h3>확인된 게시물 목록</h3><div class="table-wrap"><table><thead><tr><th>채널</th><th>게시일</th><th>본문·제목</th><th>원본</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.platform)+'</td><td>'+esc(row.publishedAt?.slice(0,10))+'</td><td>'+esc(row.title)+'</td><td>'+link(row)+'</td></tr>').join("")+'</tbody></table></div>'+(rows.length?"":"<p>수집된 범위에서 브랜드 언급 게시물을 확인하지 못했습니다.</p>")+'<p class="meta">네이버 블로그는 날짜순 검색 결과의 최대 100건, YouTube는 최신 검색 결과의 최대 50건, SNS는 각 공개 검색 결과의 최대 50건을 확인합니다. 전체 게시물 수를 보증하지 않으며, 미연결·수집 실패 채널은 0건으로 표시하지 않습니다.</p>';
+}

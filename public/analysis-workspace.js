@@ -1,4 +1,4 @@
-import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261206-web1";
+import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261207-mentions1";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261207-motion1";
 
@@ -139,8 +139,8 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     if (!valid()) return;
     controls.forEach(item => {
       const required = item.id === "authenticity" ? profile.snsInstagram ? ["apify"] : profile.snsYoutube ? ["youtube"] : null : item.providers;
-      item.available=Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=item.available;
-      item.hint.textContent=item.available?"API 등록됨":item.id==="authenticity"&&!required?"공식 SNS 주소 등록 필요":"분석 연결에서 API 등록 필요";
+      item.available=item.id==="mentions"?Boolean(connected.youtube||connected.apify||connected["naver-api-hub"]||connected["naver-search"]):Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=item.available;
+      item.hint.textContent=item.available?item.id==="mentions"?"연결된 채널만 수집":"API 등록됨":item.id==="authenticity"&&!required?"공식 SNS 주소 등록 필요":"분석 연결에서 API 등록 필요";
     });
     submit.disabled=![...controls.values()].some(item=>item.available); status.textContent="분석할 항목을 선택해주세요. 등록됨으로 표시된 연결도 실행 시 실제 권한을 확인합니다.";
   }

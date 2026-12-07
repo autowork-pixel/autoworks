@@ -571,9 +571,16 @@ body:has(#publicView:not([hidden])) .account-fold,body:has(#publicView:not([hidd
   color:#54725f;
   font-size:14px}
 #publicView.landing-v2 .land-full-sample>summary {
-  cursor:pointer}
+  cursor:pointer;background:#e9f5ed;border:1px solid #cce5d5;border-radius:15px;padding:18px 22px;color:#19533c;font-size:20px;font-weight:800;list-style:none}
+#publicView.landing-v2 .land-full-sample>summary::-webkit-details-marker{display:none}
+#publicView.landing-v2 .land-full-sample>summary:after{content:"보고서 살펴보기 ↓";float:right;font-size:13px;font-weight:650;color:#338162}
+#publicView.landing-v2 .land-full-sample[open]>summary:after{content:"본문 접기 ↑"}
 #publicView.landing-v2 .land-full-sample #sampleBody {
   margin-top:24px}
+#publicView.landing-v2 .demo-mention-strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:15px 0 0;font-size:12px;color:#315f4d}
+#publicView.landing-v2 .demo-mention-strip strong{margin-right:3px}
+#publicView.landing-v2 .demo-mention-strip span{border:1px solid #d4e9dc;border-radius:99px;background:#f1f8f3;padding:4px 9px}
+.mention-preview{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.mention-preview>div{background:#eef7f2;border-radius:9px;padding:11px 7px;text-align:center}.mention-preview b{display:block;font-size:11px;color:#557263}.mention-preview strong{display:block;font-size:19px;color:#1a7554}@media(max-width:760px){.mention-preview{grid-template-columns:repeat(3,1fr)}}
 
 @keyframes draw-data {
   0%,8% {
@@ -763,3 +770,4 @@ to {
   scroll-behavior:auto!important}
 }
 
+#publicView.landing-v2 .demo-tabs{gap:5px;padding:13px}#publicView.landing-v2 .demo-tabs button{padding:12px 15px}#publicView.landing-v2 .demo-tabs strong{font-size:17px}#publicView.landing-v2 .demo-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:35px 0 24px}#publicView.landing-v2 .demo-feature-list article{min-height:185px;padding:24px;border:1px solid #dce8e1;background:#f7faf8;border-radius:15px}#publicView.landing-v2 .demo-feature-list strong{color:#1c6d50;font-size:19px}#publicView.landing-v2 .demo-feature-list p{font-size:15px;line-height:1.65;color:#60776b;margin:13px 0 0}@media(max-width:760px){#publicView.landing-v2 .demo-tabs{grid-template-columns:repeat(5,minmax(110px,1fr));overflow-x:auto}#publicView.landing-v2 .demo-tabs button{padding:12px 6px}#publicView.landing-v2 .demo-feature-list{grid-template-columns:1fr;gap:10px;margin:20px 0}#publicView.landing-v2 .demo-feature-list article{min-height:0;padding:16px}}
