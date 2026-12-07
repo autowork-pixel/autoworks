@@ -52,6 +52,7 @@ function addCompetitor(data = {}) {
 $("addCompetitor").addEventListener("click", () => addCompetitor());
 function populate(profile) {
   state.savedProfile=profile;
+  $("memberWelcome").textContent=profile?.brandName||"우리 브랜드";
   $("subKeywords").value=(profile?.subKeywords||[]).join("\n");
   for (const id of ["brandName", "website", "industry", "snsInstagram", "snsYoutube", "snsThreads"]) $(id).value = profile?.[id] || "";
   $("competitorFields").replaceChildren();
