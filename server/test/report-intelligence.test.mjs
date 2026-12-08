@@ -74,9 +74,9 @@ test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성�
   assert.match(html,/상세 원본이 없습니다/);
   assert.throws(()=>normalizeDetailedReportRequest({...input,reportIds:["../other"]}));
 });
-test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생성한다",()=>{
+test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서로 상세 계층을 생성한다",()=>{
   const html=renderDetailedReport(createSampleModel());
-  assert.equal((html.match(/role="tabpanel"/g)||[]).length,9);
+  assert.equal((html.match(/role="tabpanel"/g)||[]).length,11);
   assert.match(html,/검색어별 상세/);
   assert.match(html,/광고세트/);
   assert.match(html,/검색량 × 브랜드 적합성/);
@@ -93,12 +93,11 @@ test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생�
   assert.match(html,/전체 주차 실적/);
   assert.match(html,/숫자에서 확인된 이번 주의 근거/);
   assert.match(html,/이번 보고서의 데이터 범위/);
-  assert.equal((html.match(/쉽게 읽는 이번 주 결과/g)||[]).length,7);
-  // Display uses its own diagnosis cards instead of repeating generic guidance.
-  const displayPanel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-search"'));
-  assert.match(displayPanel,/class="diagnosis-card"/);
-  assert.doesNotMatch(displayPanel,/쉽게 읽는 이번 주 결과/);
+  assert.equal((html.match(/class="report-takeaway"/g)||[]).length,11);
+  assert.equal((html.match(/class="report-panel"><header class="report-takeaway"/g)||[]).length,11);
+  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,7),['summary','trends','display','seo','creative','adtrends','influencers']);
+  assert.match(html,/먼저 이렇게 해보세요/);
   assert.match(html,/최근 게시물 3개의 댓글을 직접 읽고/);
   assert.match(html,/지난 완전 주와 비교해 검색량/);
-  assert.match(html,/AI 블로그 스튜디오에서/);
+  assert.match(html,/기획안의 장면 구성과 제품 표현을 검수/);
 });

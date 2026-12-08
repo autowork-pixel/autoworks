@@ -1,0 +1,62 @@
+import { analyzeCreativeLearning } from './creative-learning.mjs';
+
+export const REPORT_SECTION_ORDER = ['trends','display','seo','creative','adtrends','influencers','search','authenticity','mentions','references','production'];
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const number = value => Number(value).toLocaleString('ko-KR',{maximumFractionDigits:1});
+
+function takeaway(id, model, recommendations) {
+  const missing = {problem:'아직 이 분석의 결론을 낼 자료가 부족해요.',action:'분석 원본과 집계 기간을 연결한 뒤 다시 확인하세요.'};
+  if(model.availability?.[id] === false || (id === 'creative' && model.availability?.display === false)) return missing;
+  const advice = recommendations.filter(row => row.section === id);
+  if(['display','creative','production'].includes(id)) {
+    const learning = analyzeCreativeLearning(model.displayRows || [],model.displayPolicy || {});
+    if(id === 'production') {
+      const brief = learning.briefs[0];
+      return brief ? {target:brief.source.name,problem:'개선 근거가 있는 새 콘텐츠 기획안 '+learning.briefs.length+'개를 준비했어요.',action:brief.hypothesis+' 아래 기획안의 장면 구성과 제품 표현을 검수하고 시험 제작하세요.'} : {problem:'지금은 새 소재 제작을 권할 비교 근거가 부족해요.',action:'같은 계정·캠페인의 소재 성과와 제품 정보를 먼저 확보하세요. 아래 진단에서 소재 수정이 먼저인지 확인하세요.'};
+    }
+    const creative = learning.creatives.find(row => row.decision === '개선 검토') || learning.creatives.find(row => row.learning) || learning.creatives[0];
+    if(!creative) return missing;
+    if(id === 'creative') {
+      const concern = learning.creatives.find(row => ['A','B','D'].includes(row.code) && !row.learning) || creative;
+      const findings={
+        A:'3초 시청률 '+number(concern.hook)+'%와 클릭률 '+number(concern.metrics.ctr)+'%가 진단 참고 기준보다 낮아요.',
+        B:'클릭률이 '+number(concern.metrics.ctr)+'%로 진단 참고 기준 '+number(learning.policy.ctrLow)+'%보다 낮아요.',
+        C:'같은 조건의 소재보다 1,000회 노출 비용이 높은 편이에요.',
+        D:'영상 시작 100회 중 3초까지 본 사람이 '+number(concern.hook)+'명 정도예요.',
+        E:'클릭률과 노출 비용에서 진단 참고 기준의 경고 신호는 확인되지 않았어요.',
+        U:'소재 반응을 판단할 노출·영상·비교 수치가 부족해요.'
+      };
+      return {target:concern.name,problem:concern.learning?'아직 학습 중이라 소재 성과 판단을 보류해야 해요.':findings[concern.code],action:concern.learning?'학습이 끝난 뒤 같은 기간의 수치로 다시 비교하세요.':concern.action};
+    }
+    if(creative.decision === '개선 검토') return {target:creative.name,problem:'광고비 대비 매출이 '+number(creative.metrics.roas)+'%로 설정한 목표 '+number(model.displayPolicy.targetRoas)+'%에 못 미쳐요.',action:'이 소재의 구매당 비용과 제품 마진을 먼저 비교하세요. 소재별 반응 탭에서 첫 장면과 클릭률을 확인하고 수정안을 시험하세요.'};
+    return {target:creative.name,problem:creative.decision === '목표 충족'?'설정한 ROAS 목표를 충족한 소재가 있어요.':creative.decision+' 상태라 성과를 더 확인해야 해요.',action:creative.decision === '목표 충족'?'같은 조건의 다른 소재와 구매당 비용을 비교하세요. 바로 예산을 늘리기 전에 다음 기간에도 성과가 유지되는지 확인하세요.':'목표 ROAS, 전환 추적과 집계 기간을 확인한 뒤 구매 성과를 다시 비교하세요.'};
+  }
+  if(id === 'mentions') {
+    const result = model.mentions, known = Object.keys(result?.sources || {}).filter(key => result.sources[key] === '수집됨' && Number.isFinite(result.counts?.[key]));
+    if(!known.length) return missing;
+    const total = known.reduce((sum,key) => sum + result.counts[key],0);
+    return {problem:known.length+'개 채널의 공개 검색 결과에서 브랜드 언급 '+number(total)+'건을 확인했어요.',action:'원본 글에서 제품 질문·구매 관심·고객 불편을 나눠보세요. 반복되는 질문부터 다음 콘텐츠에 반영하세요.'};
+  }
+  if(id === 'adtrends') {
+    const rows = model.adLibraryRows || [], videos = (model.referencesContent || []).filter(row => ["YouTube","Instagram"].includes(row.platform));
+    return rows.length || videos.length ? {problem:'공개 광고 '+rows.length+'개와 참고 콘텐츠 '+videos.length+'개를 비교할 수 있어요. 매출 성과는 확인되지 않았어요.',action:'원본에서 첫 장면·자막·제품 사용 장면을 확인하세요. 우리 제품에 맞는 표현 한 가지를 골라 새 소재로 시험하세요.'} : missing;
+  }
+  if(advice.length) {
+    const selected = id === 'trends' ? advice.find(row => row.target === model.brand) || advice[0]
+      : id === 'authenticity' ? advice.find(row => row.problem.includes('반응을 더 확인')) || advice[0] : advice[0];
+    return selected;
+  }
+  const defaults = {
+    search:['목표 대비 성과를 판정할 근거가 충분하지 않아요.','목표 구매당 비용과 전환 추적을 확인하고, 비용이 큰 검색어부터 상세 수치를 살펴보세요.'],
+    seo:['현재 원본에서 우선 공략할 빈 영역을 확정하지 못했어요.','주력 검색어의 기기·영역별 노출을 확인하고, 브랜드와 잘 맞는 영역부터 콘텐츠를 보강하세요.'],
+    trends:['비교할 연속 주차의 검색량이 충분하지 않아요.','같은 검색어·출처·기준의 일별 데이터를 더 모은 뒤 완전한 주끼리 비교하세요.']
+  };
+  const fallback = defaults[id];
+  return fallback ? {problem:fallback[0],action:fallback[1]} : missing;
+}
+
+export function reportTakeaway(id, title, model, recommendations) {
+  const rows = id === 'summary' ? [...new Set(recommendations.filter(row => model.selected.includes(row.section) && model.availability?.[row.section] !== false).map(row => row.section))].slice(0,3).map(section => takeaway(section,model,recommendations)) : [takeaway(id,model,recommendations)];
+  if(!rows.length) rows.push({problem:'선택한 분석의 결론을 내리려면 원본 확인이 먼저예요.',action:'각 탭에서 미집계 항목을 확인하고 필요한 데이터를 연결하세요.'});
+  return '<header class="report-takeaway"><p class="takeaway-eyebrow">'+esc(title)+' · 핵심 결론</p>'+rows.map(row=>'<div class="takeaway-item">'+(row.target?'<p class="takeaway-target">'+esc(row.target)+'</p>':'')+'<h2>'+esc(row.problem)+'</h2><div class="takeaway-action"><span>먼저 이렇게 해보세요</span><p>'+esc(row.action)+'</p></div></div>').join('')+'</header>';
+}
