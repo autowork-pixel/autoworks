@@ -1,7 +1,7 @@
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
-import {customerReportDocument} from "./report-document.js?v=20261207-motion1";
+import {customerReportDocument} from "./report-document.js?v=20261208-dynamic";
 import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261207-mentions1";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261208-dynamic";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=web-analysis-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
