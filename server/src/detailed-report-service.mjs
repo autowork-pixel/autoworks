@@ -5,7 +5,9 @@ const sections = new Set(["display","search","seo","influencers","authenticity",
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 export function normalizeDetailedReportRequest(body) {
   if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 12 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
-  return {projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
+  const target = body.targetRoas;
+  if (target != null && (typeof target !== "number" || !Number.isFinite(target) || target <= 0 || target > 100000)) throw new ApiError("INVALID_INPUT","목표 ROAS는 0 초과 100,000 이하의 숫자로 입력해주세요.");
+  return {...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
 }
 export function createDetailedReportService({repository,now=()=>new Date()}) {
   return {async render({workspaceId,uid,input}) {
@@ -13,7 +15,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     const scoped=profile?.keywordPolicy==="explicit" && String(project.brandName).replace(/\s+/g,"").toLowerCase()===String(profile.brandName).replace(/\s+/g,"").toLowerCase();
     const scope=scoped?explicitKeywordScope(profile):null;
     const model={isSample:false,brand:project.brandName,keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
-      displayRows:[],searchRows:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
+      displayPolicy: input.targetRoas != null ? {targetRoas:input.targetRoas} : {},displayRows:[],searchRows:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
@@ -60,6 +62,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       if(!model.searchMonthly.some(row=>inKeywordScope(row.keyword,new Set([String(keyword).normalize("NFKC").replace(/\s+/g,"").toLowerCase()])))) model.searchMonthly.push({keyword,pc:null,mobile:null,total:null});
     }
     if(model.searchRows.length>10000||model.displayRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
+    model.availability.production=model.availability.display && model.displayRows.some(row=>Boolean(row.adId));
     return renderDetailedReport(model);
   }};
 }
