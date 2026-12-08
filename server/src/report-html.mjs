@@ -23,11 +23,14 @@ function bars(rows,unit="") {
 }
 function lines(series) {
   const colors=["#d45e53","#6485b2","#b09b69","#8c9f7c"];
-  const max=Math.max(1,...series.flatMap(s=>s.values).filter(Number.isFinite));
-  const width=800,height=230,left=42,right=70,top=15,bottom=35;
+  const observedMax=Math.max(1,...series.flatMap(s=>s.values).filter(Number.isFinite));
+  const magnitude=10**Math.floor(Math.log10(observedMax/5));
+  const step=Math.max(1,Math.ceil(([1,2,2.5,5,10].find(value=>value*magnitude>=observedMax/5)||10)*magnitude));
+  const max=Math.ceil(observedMax/step)*step;
+  const width=800,height=230,left=Math.max(64,num(max).length*8+20),right=24,top=15,bottom=35;
   const plotWidth=width-left-right,plotHeight=height-top-bottom;
-  const grid=[0,.25,.5,.75,1].map(v=>{const y=top+plotHeight*(1-v);return '<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'" stroke="#e4e8ed"/><text x="4" y="'+(y+4)+'">'+num(max*v)+"</text>";}).join("");
-  const paths=series.map((s,j)=>{const points=s.values.map((v,i)=>v==null?null:[left+i*plotWidth/Math.max(1,s.values.length-1),top+plotHeight*(1-v/max)]);let segments=[],chunk=[];for(const p of points){if(p)chunk.push(p);else{segments.push(chunk);chunk=[];}}segments.push(chunk);
+  const grid=Array.from({length:Math.round(max/step)+1},(_,i)=>{const value=i*step,y=top+plotHeight*(1-value/max);return '<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y+'" y2="'+y+'" stroke="#e4e8ed"/><text class="chart-y-tick" x="'+(left-12)+'" y="'+(y+4)+'" text-anchor="end">'+num(value)+"</text>";}).join("");
+  const paths=series.map((s,j)=>{const points=s.values.map((v,i)=>!Number.isFinite(v)?null:[left+i*plotWidth/Math.max(1,s.values.length-1),top+plotHeight*(1-v/max)]);let segments=[],chunk=[];for(const p of points){if(p)chunk.push(p);else{segments.push(chunk);chunk=[];}}segments.push(chunk);
     return segments.filter(s=>s.length).map(segment=>'<polyline points="'+segment.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="'+colors[j%4]+'" stroke-width="2.5"/>').join("");}).join("");
   const first=series[0];
   const labels=first?first.labels.filter((_,i)=>i%4===0||i===first.labels.length-1).map(label=>{const i=first.labels.indexOf(label);return '<text x="'+(left+i*plotWidth/Math.max(1,first.labels.length-1))+'" y="220" text-anchor="middle">'+esc(label)+"</text>";}).join(""):"";

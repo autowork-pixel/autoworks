@@ -27,11 +27,26 @@ export function createSampleModel() {
   const authenticity=[{name:"가상 크리에이터 A",platform:"youtube",followers:50000,medianViews:42000,assessment:makeAssessment("youtube",false),advertising:{count:5,checked:3,rebound:1,pending:1,unknown:1}},{name:"가상 크리에이터 B",platform:"instagram",followers:50000,medianViews:42000,assessment:makeAssessment("instagram",true),advertising:{count:4,checked:2,rebound:0,pending:1,unknown:1}}];
   const searchDaily=[],activity=[];
   const brands=["우리 브랜드","경쟁 브랜드 A","경쟁 브랜드 B","경쟁 브랜드 C"];
+  // Explicit fictional weekly scenarios; never use these as customer observations.
+  const weeklyTotals=[
+    [1890,2030,1975,2160,2080,2275,2460,2300,2520,2490,2670,2580,2720,2640,2810,2730,2600,2780,2650,2840],
+    [2940,2820,3100,3010,3190,3090,3300,3140,3030,3250,3180,3360,3220,3420,3310,3190,3380,3290,3510,3438],
+    [3360,3550,3420,3690,3580,3460,3740,3890,3710,3520,3790,3950,3820,4110,4230,4020,3890,4140,4020,3915],
+    [2600,2820,2770,2690,2920,3100,2950,3160,3070,3210,3040,3290,3180,3370,3260,3430,3350,3520,3410,3560]
+  ];
+  // The final week agrees with the public landing example, including each daily value.
+  const lastWeek=[[393,373,399,450,427,387,411],[473,507,465,480,518,504,491],[553,571,525,546,594,555,571]];
+  const dayPatterns=[[.13,.15,.12,.16,.14,.17,.13],[.15,.12,.16,.14,.13,.14,.16],[.12,.14,.15,.13,.17,.16,.13]];
+  const weeklyDays=weeklyTotals.map((totals,b)=>totals.map((total,week)=>{
+    if(week===19&&lastWeek[b])return lastWeek[b];
+    const days=dayPatterns[(b+week)%dayPatterns.length].slice(0,6).map(weight=>Math.round(total*weight));
+    return [...days,total-days.reduce((sum,value)=>sum+value,0)];
+  }));
   for(let week=0;week<20;week++) {
     const start=new Date("2026-07-13T00:00:00Z");start.setUTCDate(start.getUTCDate()+week*7);
     for(let b=0;b<brands.length;b++)for(let day=0;day<7;day++){
       const date=new Date(start);date.setUTCDate(date.getUTCDate()+day);
-      searchDaily.push({brand:brands[b],date:date.toISOString().slice(0,10),value:Math.round(200+b*80+week*7+(week%4)*20+(b===2&&week===14?900:0)+day*3),basis:"월간량 배분 추정 예시",unit:"추정 검색 건",source:"가상 일별 데이터"});
+      searchDaily.push({brand:brands[b],date:date.toISOString().slice(0,10),value:weeklyDays[b][week][day],basis:"월간량 배분 추정 예시",unit:"추정 검색 건",source:"가상 일별 데이터"});
     }
     activity.push({week:start.toISOString().slice(5,10),mentions:90+week*9+(week%3)*18,published:5+(week*7)%34});
   }

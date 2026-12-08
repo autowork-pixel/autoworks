@@ -97,6 +97,9 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.equal((html.match(/class="report-panel"><header class="report-takeaway"/g)||[]).length,11);
   assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,7),['summary','trends','display','seo','creative','adtrends','influencers']);
   assert.match(html,/먼저 이렇게 해보세요/);
+  const axisTicks=[...html.matchAll(/<text class="chart-y-tick"[^>]*>([^<]+)<\/text>/g)];
+  assert.ok(axisTicks.length>0);
+  assert.ok(axisTicks.every(match=>!match[1].includes(".")&&match[0].includes('text-anchor="end"')));
   assert.match(html,/최근 게시물 3개의 댓글을 직접 읽고/);
   assert.match(html,/지난 완전 주와 비교해 검색량/);
   assert.match(html,/기획안의 장면 구성과 제품 표현을 검수/);
