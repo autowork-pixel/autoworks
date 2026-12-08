@@ -5,11 +5,9 @@
 
   const tabs = [...demo.querySelectorAll("[data-demo-tab]")];
   const panels = [...demo.querySelectorAll("[data-demo-panel]")];
-  const pause = demo.querySelector("[data-demo-pause]");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let selected = 0;
   let timer = null;
-  let userPaused = reduce.matches;
   let inView = false;
 
   function stop() {
@@ -28,18 +26,15 @@
 
   function sync() {
     stop();
-    const paused = userPaused || !inView || document.hidden || root.hidden;
+    const paused = !inView || document.hidden || root.hidden;
     demo.classList.toggle("is-paused", paused);
-    root.classList.toggle("motion-paused", userPaused || document.hidden || root.hidden);
-    pause.setAttribute("aria-pressed", String(userPaused));
-    pause.textContent = userPaused ? "자동 전환 시작하기" : "자동 전환 멈추기";
+    root.classList.toggle("motion-paused", document.hidden || root.hidden);
     if (!paused) timer = setInterval(() => show((selected + 1) % tabs.length), 6000);
   }
 
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => {
       show(index);
-      userPaused = true;
       sync();
     });
     tab.addEventListener("keydown", event => {
@@ -49,14 +44,11 @@
         : (selected + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
       show(index);
       tabs[index].focus();
-      userPaused = true;
       sync();
     });
   });
 
-  pause.addEventListener("click", () => { userPaused = !userPaused; sync(); });
   document.addEventListener("visibilitychange", sync);
-  reduce.addEventListener("change", event => { userPaused = event.matches; sync(); });
   new IntersectionObserver(entries => {
     inView = entries[0].isIntersecting;
     sync();
