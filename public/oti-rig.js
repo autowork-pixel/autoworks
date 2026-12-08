@@ -1,6 +1,6 @@
 (() => {
   const root=document.querySelector("#publicView.landing-v2"),scene=root?.querySelector(".oti-world"),toggle=root?.querySelector("[data-oti-pause]");
-  if(!scene||!toggle)return;
+  if(!scene)return;
   const character=scene.querySelector("[data-oti-greet]"),speech=scene.querySelector("[data-oti-speech]"),reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const NS="http://www.w3.org/2000/svg",SIZE=1254,DURATION=16000;
   // Source-image coordinates: shoulder pivot, palm grip, and sleeve attachment.
@@ -23,7 +23,7 @@
   function motionAllowed(){return!paused&&!reduce.matches&&!document.hidden&&!root.hidden;}
   function playback(players,allowed){for(const player of players){if(allowed&&player.playState!=="running")player.play();else if(!allowed&&player.playState==="running")player.pause();}}
   function sync(){
-    const allowed=motionAllowed();root.classList.toggle("oti-motion-paused",!allowed);toggle.setAttribute("aria-pressed",String(paused||reduce.matches));toggle.textContent=paused||reduce.matches?"움직임 켜기":"움직임 멈추기";
+    const allowed=motionAllowed();root.classList.toggle("oti-motion-paused",!allowed);if(toggle){toggle.setAttribute("aria-pressed",String(paused||reduce.matches));toggle.textContent=paused||reduce.matches?"움직임 켜기":"움직임 멈추기";}
     playback(scenePlayers,allowed&&sceneVisible&&!greetingActive);playback(greetingPlayers,allowed&&sceneVisible);for(const service of services)playback(service.players,allowed&&service.visible);
   }
   async function createRig(container,index){
@@ -75,7 +75,7 @@
     greetingPlayers=[animate(hand,poses.map(({offset,transform})=>({offset,transform})),{duration:1450,iterations:1,easing:"ease-in-out"}),animate(rig.paths[side],poses.map(({offset,d})=>({offset,d})),{duration:1450,iterations:1,easing:"ease-in-out"})];sync();
     try{await greetingPlayers[0].finished;}catch{return;}if(generation!==greetingGeneration)return;cancelGreeting();speech.textContent="반가워요! 저는 오티예요.";sync();
   }
-  toggle.addEventListener("click",()=>{paused=!paused;sync();});character.addEventListener("click",greet);
+  toggle?.addEventListener("click",()=>{paused=!paused;sync();});character.addEventListener("click",greet);
   reduce.addEventListener("change",event=>{paused=event.matches;cancelGreeting();if(event.matches)for(const player of scenePlayers)player.currentTime=DURATION*.93;sync();});
   document.addEventListener("visibilitychange",sync);new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["hidden"]});
   const observer=new IntersectionObserver(entries=>{for(const entry of entries){entry.target.classList.toggle("is-outside",!entry.isIntersecting);if(entry.target===scene)sceneVisible=entry.isIntersecting;else{const service=services.find(item=>item.element===entry.target);if(service)service.visible=entry.isIntersecting;}}sync();},{threshold:.05});observer.observe(scene);

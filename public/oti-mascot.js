@@ -1,10 +1,10 @@
 (() => {
   const root=document.querySelector("#publicView.landing-v2"), scene=root?.querySelector(".oti-world"), toggle=root?.querySelector("[data-oti-pause]");
-  if(!scene||!toggle)return;
+  if(!scene)return;
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   let paused=reduce.matches, greetingTimer;
-  function sync(){root.classList.toggle("oti-motion-paused",paused||document.hidden||root.hidden);toggle.setAttribute("aria-pressed",String(paused));toggle.textContent=paused?"움직임 켜기":"움직임 멈추기";}
-  toggle.addEventListener("click",()=>{paused=!paused;sync();});
+  function sync(){root.classList.toggle("oti-motion-paused",paused||document.hidden||root.hidden);if(toggle){toggle.setAttribute("aria-pressed",String(paused));toggle.textContent=paused?"움직임 켜기":"움직임 멈추기";}}
+  toggle?.addEventListener("click",()=>{paused=!paused;sync();});
   reduce.addEventListener("change",event=>{paused=event.matches;sync();});
   document.addEventListener("visibilitychange",sync);
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["hidden"]});
