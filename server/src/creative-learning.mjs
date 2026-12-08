@@ -51,7 +51,7 @@ export function analyzeCreativeLearning(rows, policy = {}) {
     const comparators=ranked.slice(0,Math.min(3,Math.floor(ranked.length/2)));
     const targets=[...ranked].reverse().filter(c=>["A","B","D"].includes(c.code)&&!comparators.includes(c)).slice(0,2);
     for(const c of targets){
-      const id="B-"+c.adId+"-"+(c.dates.at(-1)||"undated");
+      const id="B-"+[...c.scope].reduce((hash,char)=>Math.imul(hash ^ char.charCodeAt(0),16777619)>>>0,2166136261).toString(16)+"-"+c.adId+"-"+(c.dates.at(-1)||"undated");
       briefs.push({id,source:c,comparators,
         hypothesis:c.code==="B"?"새 상황에서 제품의 필요성과 구매 방법을 명확히 보여주면 클릭과 구매 효율이 개선되는지 확인해요.":"고객이 겪는 구체적인 상황으로 시작하는 새 이야기가 시청 유지와 구매 효율을 함께 높이는지 확인해요.",
         beats:[["0–3초","고객이 겪는 새로운 상황과 제품을 한 화면에 보여줘요."],["3–10초","제품을 실제로 쓰는 순서를 짧게 보여줘요."],["10–17초","확인된 제품 정보로 선택할 이유 한 가지를 설명해요."],["17–20초","제품명과 구매 방법을 알려줘요."]],
