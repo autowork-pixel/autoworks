@@ -93,7 +93,11 @@ test("통합 샘플은 실제 분석 모듈로 9개 탭과 상세 계층을 생�
   assert.match(html,/전체 주차 실적/);
   assert.match(html,/숫자에서 확인된 이번 주의 근거/);
   assert.match(html,/이번 보고서의 데이터 범위/);
-  assert.equal((html.match(/쉽게 읽는 이번 주 결과/g)||[]).length,8);
+  assert.equal((html.match(/쉽게 읽는 이번 주 결과/g)||[]).length,7);
+  // Display uses its own diagnosis cards instead of repeating generic guidance.
+  const displayPanel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-search"'));
+  assert.match(displayPanel,/class="diagnosis-card"/);
+  assert.doesNotMatch(displayPanel,/쉽게 읽는 이번 주 결과/);
   assert.match(html,/최근 게시물 3개의 댓글을 직접 읽고/);
   assert.match(html,/지난 완전 주와 비교해 검색량/);
   assert.match(html,/AI 블로그 스튜디오에서/);
