@@ -27,6 +27,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const keyword = field("콘텐츠·광고 소재를 탐색할 키워드", node("select")); brandSearchScope(profile).forEach(word => keyword.append(new Option(word, word)));
     const since = field("광고 성과 시작일", node("input")); since.type = "date";
     const until = field("광고 성과 종료일", node("input")); until.type = "date";
+    const targetRoas = field("목표 ROAS (%) · 선택", node("input")); targetRoas.type="number";targetRoas.min="0.1";targetRoas.max="100000";targetRoas.step="any";targetRoas.placeholder="예: 200";
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
     const end = new Date(today + "T00:00:00Z"); end.setUTCDate(end.getUTCDate()-1); until.value = end.toISOString().slice(0,10);
     end.setUTCDate(end.getUTCDate()-6); since.value = end.toISOString().slice(0,10);
@@ -48,9 +49,10 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     toolbar.append(htmlButton, pdfButton); output.append(toolbar, frame); root.append(form, output);
     htmlButton.onclick = () => { if (!resultHtml || !valid()) return; const url = URL.createObjectURL(new Blob([resultHtml], { type: "text/html;charset=utf-8" })), link = node("a"); link.href = url; link.download = `${profile.brandName}-분석결과.html`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
     pdfButton.onclick = () => frame.contentWindow?.postMessage({ type: "AUTOWORKS_PRINT" }, "*");
-    const sections = () => [...new Set([...controls.values()].filter(item => item.check.checked).map(item => item.section || item.id))];
+    const sections = () => withProduction([...new Set([...controls.values()].filter(item => item.check.checked).map(item => item.section || item.id))]);
+    const withProduction = selected => selected.includes("display") ? [...new Set([...selected,"production"])] : selected;
     async function render(ids, selected) {
-      const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: selected });
+      const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}) });
       const html = await response.text(); if (!valid()) return;
       resultHtml = customerReportDocument(html,{web:true}); frame.srcdoc = resultHtml; output.hidden = false;
       output.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -66,7 +68,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       try {
         if (!project) throw new Error("아직 저장된 분석이 없습니다. 연결할 항목을 확인하고 첫 분석을 실행해주세요.");
         await refreshReports();if(!valid())return;
-        const selected = sections().length ? sections() : analysisChoices.map(item => item.section || item.id);
+        const selected = sections().length ? sections() : withProduction(analysisChoices.map(item => item.section || item.id));
         const ids = latestAnalysisSources(reports, project.id, selected);
         if (!ids.length) throw new Error("선택한 항목에 저장된 결과가 없습니다. 새 분석을 실행해주세요.");
         await render(ids, selected); if (valid()) status.textContent = "저장된 최신 원본으로 분석했습니다. 새로 수집한 결과와 구분해 각 탭의 수집 날짜를 확인해주세요.";
