@@ -29,6 +29,8 @@ export function mapMetaAdsInsights(response, { accountId = null, currency = null
     cost: row.spend,
     conversions: actionValue(row.actions),
     revenue: actionValue(row.action_values),
+    videoStarts: Array.isArray(row.video_play_actions) ? row.video_play_actions.find(item => item.action_type === "video_view")?.value ?? null : null,
+    video3sViews: Array.isArray(row.actions) ? row.actions.find(item => item.action_type === "video_view")?.value ?? null : null,
     attributionWindow: row.attribution_setting
   })));
 }
@@ -38,7 +40,7 @@ export function buildMetaAdsInsightsUrl({ graphVersion = "v24.0", adAccountId, s
   const url = new URL(`https://graph.facebook.com/${graphVersion}/act_${account}/insights`);
   url.searchParams.set("level", detail ? "ad" : "campaign");
   if (detail) url.searchParams.set("time_increment", "1");
-  url.searchParams.set("fields", "account_id,account_currency,campaign_id,campaign_name,date_start,impressions,clicks,spend,actions,action_values,attribution_setting" + (detail ? ",adset_id,adset_name,ad_id,ad_name" : ""));
+  url.searchParams.set("fields", "account_id,account_currency,campaign_id,campaign_name,date_start,impressions,clicks,spend,actions,action_values,attribution_setting" + (detail ? ",adset_id,adset_name,ad_id,ad_name,video_play_actions" : ""));
   url.searchParams.set("time_range", JSON.stringify({ since, until }));
   url.searchParams.set("limit", "500");
   return url;
