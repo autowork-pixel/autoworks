@@ -1,4 +1,4 @@
-import {customerReportDocument} from "./report-document.js?v=20261207-motion1";
+import {customerReportDocument} from "./report-document.js?v=20261208-dynamic";
 export function createReportWorkbench({db,sdk,context,current,apiBase}) {
   const root=document.getElementById('reportWorkbench');
   const node=(tag,text='')=>{const element=document.createElement(tag);element.textContent=text;return element;};
