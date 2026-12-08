@@ -53,7 +53,7 @@ export const repository = {
         if (chunks.size!==report.analysis.rawChunkCount) throw new ApiError("INVALID_INPUT","상세 원본 일부가 누락됐습니다.",409);
         report.analysis.rawRows=chunks.docs.flatMap(chunk=>chunk.data().rows);
       }
-      reports.push(report);
+      reports.push({...report,sourceReportId:document.id});
     }
     return {project:project.data(),reports,profile:parseReportProfile(profile)};
   },

@@ -1,3 +1,4 @@
+import { adCreativeKey, adPeerScope } from "./ad-report-scope.mjs";
 import { aggregateMetrics, analyzeSearch, analyzeVisibility, divide, rankCandidates, weeklySearchSeries } from "./report-intelligence.mjs";
 
 const number = value => Number(value).toLocaleString("ko-KR", { maximumFractionDigits: 1 });
@@ -6,25 +7,32 @@ export function buildPlainRecommendations(model) {
   const recommendations = [];
   const displayGroups = new Map();
   for (const row of model.displayRows || []) {
-    const key = JSON.stringify([row.platform, row.currency, row.attributionWindow, row.accountId, row.campaignId, row.adGroupId, row.adId]);
+    const key = adCreativeKey(row);
     if (!displayGroups.has(key)) displayGroups.set(key, []);
     displayGroups.get(key).push(row);
   }
+  const peerTotals=new Map();
+  for(const items of displayGroups.values()){const key=adPeerScope(items[0]);if(!peerTotals.has(key))peerTotals.set(key,[]);peerTotals.get(key).push(...items);}
+  for(const [key,items] of peerTotals)peerTotals.set(key,aggregateMetrics(items));
   for (const rows of displayGroups.values()) {
     const first = rows[0];
     const starts = rows.reduce((sum, row) => sum + (Number.isFinite(row.videoStarts) ? row.videoStarts : 0), 0);
     const observed = rows.every(row => Number.isFinite(row.videoStarts) && Number.isFinite(row.video3sViews));
     const threeSecond = rows.reduce((sum, row) => sum + (row.video3sViews || 0), 0);
     const retention = observed ? divide(threeSecond, starts, 100) : null;
-    if (observed && starts >= 100 && threeSecond <= starts && retention != null && retention < 30) {
-      recommendations.push({section:"display",area:"디스플레이 광고",target:first.adName || first.adId || "소재",sourceKey:JSON.stringify([first.platform,first.currency,first.attributionWindow,first.accountId,first.campaignId,first.adGroupId,first.adId]),problem:"영상 시작 100회 중 3초까지 본 사람이 "+number(retention)+"명 정도예요.",action:"이 소재의 첫 3초에 제품이나 핵심 장면을 먼저 보여주는 새 버전을 만들어 비교해보세요.",evidence:"영상 시작 "+number(starts)+"회 · 3초 시청 "+number(threeSecond)+"회",check:"새 버전의 3초 시청률"});
+    if (observed && !rows.some(row=>row.learningStatus==="LEARNING") && starts >= (model.displayPolicy?.minimumVideoStarts??100) && threeSecond <= starts && retention != null && retention < (model.displayPolicy?.hookLow??25)) {
+      recommendations.push({section:"display",area:"디스플레이 광고",target:first.adName || first.adId || "소재",sourceKey:adCreativeKey(first),problem:"영상 시작 100회 중 3초까지 본 사람이 "+number(retention)+"명 정도예요.",action:"이 소재의 첫 3초에 제품이나 핵심 장면을 먼저 보여주는 새 버전을 만들어 비교해보세요.",evidence:"영상 시작 "+number(starts)+"회 · 3초 시청 "+number(threeSecond)+"회",check:"새 버전의 3초 시청률"});
       continue;
     }
     const metrics = aggregateMetrics(rows);
-    const peers = [...displayGroups.values()].filter(group => group[0].platform===first.platform && group[0].currency===first.currency && group[0].attributionWindow===first.attributionWindow && group[0].accountId===first.accountId && group[0].campaignId===first.campaignId && group[0].adGroupId===first.adGroupId && group[0].adId!==first.adId);
-    const peerMetrics = aggregateMetrics(peers.flat());
+    const parent=peerTotals.get(adPeerScope(first)),remaining=parent.coverage.impressions.total-rows.length;
+    const completeImpressions=remaining>0&&parent.coverage.impressions.observed-metrics.coverage.impressions.observed===remaining;
+    const completeClicks=remaining>0&&parent.coverage.clicks.observed-metrics.coverage.clicks.observed===remaining;
+    const peerImpressions=completeImpressions?parent.impressions-(metrics.impressions||0):null;
+    const peerClicks=completeClicks?parent.clicks-(metrics.clicks||0):null;
+    const peerMetrics={impressions:peerImpressions,ctr:divide(peerClicks,peerImpressions,100)};
     if (metrics.impressions >= 1000 && metrics.ctr != null && peerMetrics.impressions >= 1000 && peerMetrics.ctr != null && metrics.ctr < peerMetrics.ctr * .7) {
-      recommendations.push({section:"display",area:"디스플레이 광고",target:first.adName || first.adId || "소재",sourceKey:JSON.stringify([first.platform,first.currency,first.attributionWindow,first.accountId,first.campaignId,first.adGroupId,first.adId]),problem:"같은 광고세트의 다른 소재보다 클릭 비율이 낮아요.",action:"첫 화면의 사진과 한 줄 문구를 바꾼 소재를 하나 더 만들어 비교해보세요.",evidence:"이 소재 클릭률 "+number(metrics.ctr)+"% · 다른 소재 "+number(peerMetrics.ctr)+"%",check:"새 소재의 클릭률"});
+      recommendations.push({section:"display",area:"디스플레이 광고",target:first.adName || first.adId || "소재",sourceKey:adCreativeKey(first),problem:"같은 광고세트의 다른 소재보다 클릭 비율이 낮아요.",action:"첫 화면의 사진과 한 줄 문구를 바꾼 소재를 하나 더 만들어 비교해보세요.",evidence:"이 소재 클릭률 "+number(metrics.ctr)+"% · 다른 소재 "+number(peerMetrics.ctr)+"%",check:"새 소재의 클릭률"});
     }
   }
 

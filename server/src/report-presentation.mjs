@@ -1,3 +1,4 @@
+import { adCreativeKey } from "./ad-report-scope.mjs";
 import { aggregateMetrics, divide } from './report-intelligence.mjs';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,10 +19,12 @@ export function metricCoverage(rows) {
   }).join('') + '</div></details>';
 }
 
+function sourceLink(value,label){try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||[...url.searchParams.keys()].some(key=>/access.?token|secret|api.?key|authorization/i.test(key)))return '';return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';}catch{return '';}}
+function creativeImage(value,label){try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||!/(^|\.)(fbcdn\.net|fbsbx\.com)$/.test(url.hostname)||[...url.searchParams.keys()].some(key=>/access.?token|secret|api.?key|authorization/i.test(key)))return '';return '<img src="'+esc(url.href)+'" alt="'+esc(label)+' 소재 미리보기" loading="lazy" referrerpolicy="no-referrer">';}catch{return '';}}
 export function creativeExplorer(rows, recommendations) {
   const groups = new Map();
   for (const row of rows) {
-    const key = JSON.stringify([row.platform, row.currency, row.attributionWindow, row.accountId, row.campaignId, row.adGroupId, row.adId]);
+    const key = adCreativeKey(row);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
   }
@@ -30,17 +33,20 @@ export function creativeExplorer(rows, recommendations) {
   const names = items => items[0].adName || items[0].adId || '미분류 소재';
   const labels = creatives.map((items, index) => {
     const m = aggregateMetrics(items);
-    return '<button data-creative="' + index + '" aria-controls="creative-detail-' + index + '" aria-pressed="' + (index === 0) + '"><span class="creative-symbol" aria-hidden="true">' + esc(items[0].platform || '광고') + '</span><strong>' + esc(names(items)) + '</strong><span>' + esc(items[0].campaignName || '캠페인 미분류') + '</span><small>구매 ' + number(m.conversions) + ' · ROAS ' + number(m.roas) + (m.roas == null ? '' : '%') + '</small></button>';
+    return '<button data-creative="' + index + '" aria-controls="creative-detail-' + index + '" aria-pressed="' + (index === 0) + '"><span class="creative-symbol" aria-hidden="true">' + (creativeImage(items[0].thumbnailUrl,names(items))||esc(items[0].platform || '원본 이미지 미제공')) + '</span><strong>' + esc(names(items)) + '</strong><span>' + esc(items[0].campaignName || '캠페인 미분류') + '</span><small>구매 ' + number(m.conversions) + ' · ROAS ' + number(m.roas) + (m.roas == null ? '' : '%') + '</small></button>';
   }).join('');
   const details = creatives.map((items, index) => {
     const first = items[0], m = aggregateMetrics(items);
-    const videoComplete = items.every(row => Number.isFinite(row.videoStarts) && Number.isFinite(row.video3sViews));
+    const videoComplete = items.every(row => Number.isFinite(row.videoStarts) && Number.isFinite(row.video3sViews) && row.videoStarts>=0 && row.video3sViews>=0 && row.video3sViews<=row.videoStarts);
     const retention = videoComplete ? divide(items.reduce((n,r)=>n+r.video3sViews,0), items.reduce((n,r)=>n+r.videoStarts,0), 100) : null;
     const currency = first.currency || '통화 미확인';
     const dates = items.map(row=>row.date).filter(Boolean).sort();
-    const sourceKey = JSON.stringify([first.platform, first.currency, first.attributionWindow, first.accountId, first.campaignId, first.adGroupId, first.adId]);
+    const sourceKey = adCreativeKey(first);
     const advice = recommendations.filter(row=>row.sourceKey===sourceKey && row.section==='display');
-    return '<article class="creative-detail block" id="creative-detail-' + index + '" tabindex="-1"><p class="action-area">' + esc(first.platform || '매체 미확인') + ' · ' + esc(first.attributionWindow || '기여기간 미확인') + '</p><h4>' + esc(names(items)) + '</h4><p>' + esc(first.campaignName || '캠페인 미분류') + ' · ' + esc(first.adGroupName || '광고세트 미분류') + '</p><div class="creative-stats">' + [['광고비',number(m.cost)+' '+esc(currency)],['구매·전환',number(m.conversions)],['구매당 비용',number(m.cpa)+(m.cpa==null?'':' '+esc(currency))],['광고비 대비 매출',number(m.roas)+(m.roas==null?'':'%')],['클릭률',number(m.ctr)+(m.ctr==null?'':'%')],['3초 시청률',number(retention)+(retention==null?'':'%')]].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div><p class="meta">관찰일 '+esc(dates.length ? dates[0]+' – '+dates.at(-1) : '미기록')+' · 원본 '+items.length+'행</p>'+(advice.length?actionCards(advice):'<div class="interpret"><div><b>추가 확인이 필요해요</b><p>현재 규칙에서 구체적인 수정안을 뒷받침할 근거가 부족합니다. 캠페인 목표와 전환 추적을 함께 확인하세요.</p></div></div>')+'<p class="meta">이미지·영상 원본은 현재 수집되지 않았습니다. 소재 이름과 수집된 숫자를 기준으로 표시합니다.</p></article>';
+    const windowValue=key=>items.every(row=>Number.isFinite(row[key]))?items.reduce((sum,row)=>sum+row[key],0):null;
+    const attribution=items.some(row=>row.clickAttributedPurchases!=null||row.viewAttributedPurchases!=null)?'<h4>전환 기여 창별 원본</h4><p class="meta">7일 클릭: 구매 '+number(windowValue('clickAttributedPurchases'))+' · 매출 '+number(windowValue('clickAttributedRevenue'))+' '+esc(currency)+' / 1일 조회: 구매 '+number(windowValue('viewAttributedPurchases'))+' · 매출 '+number(windowValue('viewAttributedRevenue'))+' '+esc(currency)+'. 보고된 창별 값이며, 합해서 전체 구매·매출을 만들지 않습니다.</p>':'';
+    const origin='<div class="creative-origin">'+creativeImage(first.thumbnailUrl,names(items))+sourceLink(first.previewUrl,'원본 게시물')+sourceLink(first.landingUrl,'랜딩 페이지')+'</div><p class="meta">조회 시점 상태 '+esc(first.status||'미제공')+' · 설정 시작 '+esc(first.scheduledStart||'미제공')+' · 설정 종료 '+esc(first.scheduledEnd||'미제공')+'</p>';
+    return '<article class="creative-detail block" id="creative-detail-' + index + '" tabindex="-1"><p class="action-area">' + esc(first.platform || '매체 미확인') + ' · ' + esc(first.attributionWindow || '기여기간 미확인') + '</p><h4>' + esc(names(items)) + '</h4>'+origin+attribution+'<p>' + esc(first.campaignName || '캠페인 미분류') + ' · ' + esc(first.adGroupName || '광고세트 미분류') + '</p><div class="creative-stats">' + [['광고비',number(m.cost)+' '+esc(currency)],['구매·전환',number(m.conversions)],['구매당 비용',number(m.cpa)+(m.cpa==null?'':' '+esc(currency))],['광고비 대비 매출',number(m.roas)+(m.roas==null?'':'%')],['클릭률',number(m.ctr)+(m.ctr==null?'':'%')],['3초 시청률',number(retention)+(retention==null?'':'%')]].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div><p class="meta">관찰일 '+esc(dates.length ? dates[0]+' – '+dates.at(-1) : '미기록')+' · 원본 '+items.length+'행</p>'+(advice.length?actionCards(advice):'<div class="interpret"><div><b>추가 확인이 필요해요</b><p>현재 규칙에서 구체적인 수정안을 뒷받침할 근거가 부족합니다. 캠페인 목표와 전환 추적을 함께 확인하세요.</p></div></div>')+'<p class="meta">소재 원본과 설정은 확보된 항목만 표시합니다. 이미지·링크는 시간이 지나면 만료될 수 있으며, 설정 일정은 관찰 기간의 실제 집행일과 다릅니다.</p></article>';
   }).join('');
   return '<h3>소재를 선택해 자세히 보기</h3><p>같은 이름이어도 매체·계정·캠페인·집계 기준이 다르면 따로 표시합니다.</p><div class="creative-explorer"><div class="creative-list" aria-label="광고 소재 목록">'+labels+'</div><div>'+details+'</div></div>';
 }

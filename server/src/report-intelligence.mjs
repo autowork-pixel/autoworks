@@ -31,7 +31,7 @@ function groupBy(rows, key) {
   return [...groups].map(([key, items]) => ({ key, rows: items, metrics: aggregateMetrics(items) }));
 }
 export function analyzeDisplay(rows) {
-  const partitions = groupBy(rows, row => JSON.stringify([row.platform || "미지정", row.currency || "통화 미확인", row.attributionWindow || "기여기간 미확인"]));
+  const partitions = groupBy(rows, row => JSON.stringify([row.platform || "미지정", row.currency || "통화 미확인", row.attributionWindow || "기여기간 미확인",row.accountId || "계정 미확인",row.conversionEventType || "전환 정의 미확인"]));
   function hierarchy(items, level = 0) {
     const fields = ["accountId", "campaignId", "adGroupId", "adId", "date"];
     if (level === fields.length) return [];
@@ -58,10 +58,13 @@ export function analyzeSearch(rows, policy = {}) {
     const [campaign, group, keyword] = JSON.parse(item.key), metrics = item.metrics;
     let decision = "관찰", reason = "목표 기준 또는 표본이 충분하지 않습니다.";
     if (metrics.cost === 0 || metrics.cost == null) { decision = "집계 확인"; reason = "비용이 없거나 미집계여서 ROAS로 확대 여부를 판단할 수 없습니다."; }
+    else if (!metrics.coverage.cost.complete) { decision = "집계 확인"; reason = "일부 비용 원본이 누락돼 전체 효율을 판정할 수 없습니다."; }
     else if (!metrics.coverage.conversions.complete) { decision = "집계 확인"; reason = "구매 전환 데이터가 누락돼 있습니다."; }
+    else if (!metrics.coverage.clicks.complete) { decision = "집계 확인"; reason = "클릭 원본이 누락돼 표본과 효율을 판단할 수 없습니다."; }
     else if (metrics.clicks < limits.minimumClicks) { decision = "표본 부족"; reason = "클릭 " + limits.minimumClicks + "회 미만으로 성급한 중단·확대를 피합니다."; }
+    else if (limits.targetCpa != null && limits.targetRoas != null && metrics.cpa != null && metrics.roas != null && (metrics.cpa <= limits.targetCpa) !== (metrics.roas >= limits.targetRoas)) { decision = "목표 상충"; reason = "구매당 비용과 ROAS 목표의 결과가 다릅니다. 한 지표만으로 확대하지 않습니다."; }
     else if (metrics.conversions === 0 && limits.targetCpa != null && metrics.cost >= limits.targetCpa) { decision = "우선 점검"; reason = "목표 구매당 비용 이상 지출했지만 구매가 없습니다. 검색 의도와 추적을 확인하세요."; }
-    else if (metrics.conversions >= limits.minimumConversions && ((limits.targetRoas != null && metrics.roas != null && metrics.roas >= limits.targetRoas) || (limits.targetCpa != null && metrics.cpa != null && metrics.cpa <= limits.targetCpa))) { decision = "확대 검토"; reason = "최소 구매 표본과 설정 목표를 충족했습니다. 예산·전환 지연을 확인한 후 테스트하세요."; }
+    else if (metrics.conversions >= limits.minimumConversions && (limits.targetRoas != null || limits.targetCpa != null) && (limits.targetRoas == null || metrics.roas != null && metrics.roas >= limits.targetRoas) && (limits.targetCpa == null || metrics.cpa != null && metrics.cpa <= limits.targetCpa)) { decision = "확대 검토"; reason = "최소 구매 표본과 설정 목표를 충족했습니다. 예산·전환 지연을 확인한 후 테스트하세요."; }
     else if (limits.targetCpa != null && metrics.cpa != null && metrics.cpa > limits.targetCpa) { decision = "개선 검토"; reason = "구매당 비용이 설정 목표를 초과했습니다."; }
     return { campaign, group, keyword, ...metrics, decision, reason };
   });

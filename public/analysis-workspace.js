@@ -1,6 +1,7 @@
+import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
 import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261207-mentions1";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
-import { customerReportDocument } from "./report-document.js?v=20261208-dynamic";
+import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 
 export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences }) {
   let generation = 0, abort;
@@ -28,6 +29,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const since = field("광고 성과 시작일", node("input")); since.type = "date";
     const until = field("광고 성과 종료일", node("input")); until.type = "date";
     const targetRoas = field("목표 ROAS (%) · 선택", node("input")); targetRoas.type="number";targetRoas.min="0.1";targetRoas.max="100000";targetRoas.step="any";targetRoas.placeholder="예: 200";
+    const targetCpa=field("목표 구매당 비용 (원) · 선택",node("input"));targetCpa.type="number";targetCpa.min="1";targetCpa.max="10000000000";targetCpa.placeholder="예: 15000";
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
     const end = new Date(today + "T00:00:00Z"); end.setUTCDate(end.getUTCDate()-1); until.value = end.toISOString().slice(0,10);
     end.setUTCDate(end.getUTCDate()-6); since.value = end.toISOString().slice(0,10);
@@ -52,7 +54,8 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const sections = () => withProduction([...new Set([...controls.values()].filter(item => item.check.checked).map(item => item.section || item.id))]);
     const withProduction = selected => selected.includes("display") ? [...new Set([...selected,"production"])] : selected;
     async function render(ids, selected) {
-      const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}) });
+      const comparisonReportIds=previousAdSources(reports,ids,project.id);
+      const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}),...(targetCpa.value.trim()?{targetCpa:Number(targetCpa.value)}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}) });
       const html = await response.text(); if (!valid()) return;
       resultHtml = customerReportDocument(html,{web:true}); frame.srcdoc = resultHtml; output.hidden = false;
       output.scrollIntoView({ behavior: "smooth", block: "start" });

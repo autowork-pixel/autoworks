@@ -3,7 +3,7 @@ export function customerReportDocument(html, { web = false } = {}) {
   document.querySelectorAll("footer,[data-report-diagnostics]").forEach(node => node.remove());
   if (web) {
     document.title = document.title.replace("통합 분석 보고서", "분석 결과");
-    const heading = document.querySelector(".report-header h1"), eyebrow = document.querySelector(".report-header span"), selection = document.querySelector(".selection > summary");
+    const heading = document.querySelector(".report-header h1"), eyebrow = document.querySelector(".report-header span"), selection = document.querySelector(".selection > legend");
     if (heading) heading.textContent = heading.textContent.replace("통합 분석 보고서", "분석 결과");
     if (eyebrow) eyebrow.textContent = "AUTOWORKS · BRAND ANALYSIS";
     if (selection) selection.textContent = "분석 항목 선택";

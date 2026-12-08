@@ -1,3 +1,4 @@
+import { enrichMetaAdMetadata } from "./meta-ad-metadata.mjs";
 import { ApiError } from "./domain.mjs";
 import { buildGoogleAdsQuery, mapGoogleAdsSearchStream } from "./google-ads-report.mjs";
 import { buildKakaoMomentReportUrl, mapKakaoMomentReport } from "./kakao-moment-report.mjs";
@@ -25,7 +26,7 @@ async function meta({ input, credentials, fetchImpl }) {
     const payload = await providerJson(url, { headers: { accept: "application/json", authorization: `Bearer ${credentials.accessToken}` } }, fetchImpl);
     rows.push(...mapMetaAdsInsights(payload, { accountId: credentials.adAccountId }));
     if (rows.length > 10000) throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 상세 행이 10000개를 초과했습니다. 기간을 줄여주세요.", 502);
-    if (!payload.paging?.next) return rows;
+    if (!payload.paging?.next) return enrichMetaAdMetadata(rows,{accessToken:credentials.accessToken,fetchImpl});
     const after = payload.paging?.cursors?.after;
     if (!after || cursors.has(after)) throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 페이지를 완전하게 읽지 못했습니다.", 502);
     cursors.add(after);

@@ -1,3 +1,4 @@
+import { adCreativeKey, adCampaignScope, creativeScopeHash } from "./ad-report-scope.mjs";
 import { aggregateMetrics, divide } from "./report-intelligence.mjs";
 const finite = value => Number.isFinite(value) && value >= 0;
 const median = values => { const a=values.filter(finite).sort((a,b)=>a-b),n=a.length; return n ? (a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2 : null; };
@@ -6,7 +7,7 @@ export function analyzeCreativeLearning(rows, policy = {}) {
   const groups=new Map();
   for(const row of rows||[]) {
     if(!row.adId) continue;
-    const key=JSON.stringify([row.platform,row.currency,row.attributionWindow,row.accountId,row.campaignId,row.adGroupId,row.adId]);
+    const key=adCreativeKey(row);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(row);
   }
@@ -17,16 +18,18 @@ export function analyzeCreativeLearning(rows, policy = {}) {
     const views=videoComplete?items.reduce((n,r)=>n+r.video3sViews,0):null;
     return {sourceKey,adId:first.adId,name:first.adName||first.adId,
       // Campaign is the available comparable scope. Never pool brands/accounts/currencies/attribution.
-      scope:JSON.stringify([first.platform,first.accountId,first.currency,first.attributionWindow,first.campaignId]),
+      scope:adCampaignScope(first),
       basis:[first.platform,first.currency,first.attributionWindow,first.campaignName||first.campaignId],metrics,
       hook:starts>=cfg.minimumVideoStarts?divide(views,starts,100):null,
       dates:[...new Set(items.map(r=>r.date).filter(Boolean))].sort(),
       learning:items.some(r=>r.learningStatus==="LEARNING"),starts};
   });
+  const byScope=new Map();
+  for(const creative of creatives){if(!byScope.has(creative.scope))byScope.set(creative.scope,[]);byScope.get(creative.scope).push(creative);}
+  const scopeStats=new Map([...byScope].map(([scope,items])=>{const peers=items.filter(p=>p.metrics.impressions>=cfg.minimumImpressions&&p.metrics.cpm!=null);return [scope,{count:peers.length,median:peers.length>=cfg.minimumPeerCreatives?median(peers.map(p=>p.metrics.cpm)):null}];}));
   for(const c of creatives){
-    const peers=creatives.filter(p=>p.scope===c.scope&&p.metrics.impressions>=cfg.minimumImpressions&&p.metrics.cpm!=null);
-    c.peerCount=peers.length;
-    c.cpmMedian=peers.length>=cfg.minimumPeerCreatives?median(peers.map(p=>p.metrics.cpm)):null;
+    c.peerCount=scopeStats.get(c.scope).count;
+    c.cpmMedian=scopeStats.get(c.scope).median;
     c.flags={ctr:c.metrics.impressions>=cfg.minimumImpressions&&c.metrics.ctr!=null?c.metrics.ctr<cfg.ctrLow:null,
       hook:c.hook==null?null:c.hook<cfg.hookLow,
       cpm:c.cpmMedian!=null&&c.metrics.cpm!=null?c.metrics.cpm>c.cpmMedian*cfg.cpmMultiplier:null};
@@ -45,13 +48,13 @@ export function analyzeCreativeLearning(rows, policy = {}) {
     c.confidence="현재 기간의 관찰 · 원인 확정 아님";
   }
   const briefs=[];
-  for(const scope of new Set(creatives.map(c=>c.scope))){
-    const eligible=creatives.filter(c=>c.scope===scope&&c.metrics.cost>0&&c.metrics.roas!=null&&c.metrics.impressions>=cfg.minimumImpressions&&!c.learning);
+  for(const [scope,scopeCreatives] of byScope){
+    const eligible=scopeCreatives.filter(c=>c.metrics.cost>0&&c.metrics.roas!=null&&c.metrics.impressions>=cfg.minimumImpressions&&!c.learning);
     const ranked=[...eligible].sort((a,b)=>b.metrics.roas-a.metrics.roas||b.metrics.cost-a.metrics.cost);
     const comparators=ranked.slice(0,Math.min(3,Math.floor(ranked.length/2)));
     const targets=[...ranked].reverse().filter(c=>["A","B","D"].includes(c.code)&&!comparators.includes(c)).slice(0,2);
     for(const c of targets){
-      const id="B-"+[...c.scope].reduce((hash,char)=>Math.imul(hash ^ char.charCodeAt(0),16777619)>>>0,2166136261).toString(16)+"-"+c.adId+"-"+(c.dates.at(-1)||"undated");
+      const id="B-"+creativeScopeHash(c.scope)+"-"+c.adId+"-"+(c.dates.at(-1)||"undated");
       briefs.push({id,source:c,comparators,
         hypothesis:c.code==="B"?"새 상황에서 제품의 필요성과 구매 방법을 명확히 보여주면 클릭과 구매 효율이 개선되는지 확인해요.":"고객이 겪는 구체적인 상황으로 시작하는 새 이야기가 시청 유지와 구매 효율을 함께 높이는지 확인해요.",
         beats:[["0–3초","고객이 겪는 새로운 상황과 제품을 한 화면에 보여줘요."],["3–10초","제품을 실제로 쓰는 순서를 짧게 보여줘요."],["10–17초","확인된 제품 정보로 선택할 이유 한 가지를 설명해요."],["17–20초","제품명과 구매 방법을 알려줘요."]],

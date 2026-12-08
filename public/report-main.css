@@ -15,3 +15,5 @@
 }
 
 .report-experience>#login,.report-experience>#logout{display:none!important}
+
+.compose-source-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #e3ebe5}.compose-source-entry small{color:#789080;font-size:12px}.compose-source-entry>label:last-child{font-size:12px}@media(max-width:760px){.compose-source-entry{align-items:start;flex-direction:column}}

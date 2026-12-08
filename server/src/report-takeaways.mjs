@@ -1,3 +1,4 @@
+import { analyzeAdDepth, analyzeSearchDepth } from "./report-depth.mjs";
 import { analyzeCreativeLearning } from './creative-learning.mjs';
 
 export const REPORT_SECTION_ORDER = ['trends','display','seo','creative','adtrends','influencers','search','authenticity','mentions','references','production'];
@@ -8,6 +9,24 @@ function takeaway(id, model, recommendations) {
   const missing = {problem:'아직 이 분석의 결론을 낼 자료가 부족해요.',action:'분석 원본과 집계 기간을 연결한 뒤 다시 확인하세요.'};
   if(model.availability?.[id] === false || (id === 'creative' && model.availability?.display === false)) return missing;
   const advice = recommendations.filter(row => row.section === id);
+  if(id==='display') {
+    const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{}).sort((a,b)=>(b.metrics.cost||0)-(a.metrics.cost||0));
+    const duplicate=scopes.find(row=>row.audit.duplicateRows>0);
+    if(duplicate)return {target:duplicate.accountName,problem:'같은 날짜·소재 식별자가 반복된 원본 '+duplicate.audit.duplicateRows+'행이 있어요.',action:'원본의 중복·분할 집계 여부를 먼저 확인하세요. 확인 전에는 합계와 효율로 예산 결정을 내리지 마세요.'};
+    const zero=scopes.find(row=>row.audit.zeroCostRevenue>0);
+    if(zero)return {target:zero.accountName,problem:'비용 0원인데 매출이 기록된 원본 '+zero.audit.zeroCostRevenue+'행이 있어요.',action:'비용이 다른 계정·과금 체계에 기록됐는지 확인하세요. 이 수치를 무한 ROAS나 확대 근거로 쓰지 마세요.'};
+    const gap=scopes.find(row=>row.audit.missingTrackingCost>0);
+    if(gap)return {target:gap.accountName,problem:'집행 비용 중 '+number(gap.audit.missingTrackingCost)+' '+(gap.currency||'통화 미확인')+'의 구매 또는 매출 원본이 빠져 있어요.',action:'추적 공백을 0원 매출이나 광고 실패로 읽지 마세요. 구매 이벤트·기여 기준·랜딩 추적을 보완하고, 확인된 소재 성과는 아래에서 따로 읽으세요.'};
+    const conflict=scopes.find(row=>row.decision.label==='목표 상충');
+    if(conflict)return {target:conflict.accountName,problem:'ROAS와 구매당 비용 목표가 서로 다른 결론을 내고 있어요.',action:conflict.decision.reason};
+  }
+  if(id==='search') {
+    const search=analyzeSearchDepth(model.searchRows||[],model.searchPolicy||{});
+    if(search.zeroCostRevenue.length)return {problem:'비용 0원에 매출이 기록된 검색어 '+search.zeroCostRevenue.length+'개가 있어요.',action:'브랜드검색 과금 방식과 비용 누락을 먼저 확인하세요. 해당 검색어는 ROAS로 확대하지 말고 나머지 검색어를 별도로 검토하세요.'};
+    const conflicts=search.analysis.keywords.filter(row=>row.decision==='목표 상충');
+    if(conflicts.length)return {problem:'ROAS와 구매당 비용 목표의 판정이 다른 검색어 '+conflicts.length+'개가 있어요.',action:'제품 마진과 객단가를 기준으로 목표를 정리하세요. 한 지표만 통과했다고 입찰가나 예산을 늘리지 마세요.'};
+    if(!advice.length&&search.analysis.expansion.length)return {problem:'설정 목표와 최소 구매 표본을 충족한 검색어 '+search.analysis.expansion.length+'개를 확인했어요.',action:'전환 지연·검색 의도·상품 재고를 확인한 뒤 작은 범위에서 확대 시험을 하고 같은 기간의 구매당 비용을 다시 비교하세요.'};
+  }
   if(['display','creative','production'].includes(id)) {
     const learning = analyzeCreativeLearning(model.displayRows || [],model.displayPolicy || {});
     if(id === 'production') {
@@ -47,7 +66,7 @@ function takeaway(id, model, recommendations) {
     return selected;
   }
   const defaults = {
-    search:['목표 대비 성과를 판정할 근거가 충분하지 않아요.','목표 구매당 비용과 전환 추적을 확인하고, 비용이 큰 검색어부터 상세 수치를 살펴보세요.'],
+    search:['현재 진단 조건에서 우선 점검할 검색어가 추려지지 않았어요.','목표 구매당 비용과 전환 추적을 확인하고, 비용이 큰 검색어부터 상세 수치를 살펴보세요.'],
     seo:['현재 원본에서 우선 공략할 빈 영역을 확정하지 못했어요.','주력 검색어의 기기·영역별 노출을 확인하고, 브랜드와 잘 맞는 영역부터 콘텐츠를 보강하세요.'],
     trends:['비교할 연속 주차의 검색량이 충분하지 않아요.','같은 검색어·출처·기준의 일별 데이터를 더 모은 뒤 완전한 주끼리 비교하세요.']
   };

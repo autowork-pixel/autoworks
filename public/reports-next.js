@@ -1,7 +1,7 @@
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
-import {customerReportDocument} from "./report-document.js?v=20261208-dynamic";
+import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
 import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261208-dynamic";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261209-depth2";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=web-analysis-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -336,13 +336,25 @@ function renderComposition() {
   renderCompositionSources();
 }
 function renderCompositionSources() {
+  const selectedCurrent=new Set([...document.querySelectorAll('[name="composeSource"]:checked')].map(row=>row.value));
+  const selectedPrevious=new Set([...document.querySelectorAll('[name="composeComparison"]:checked')].map(row=>row.value));
   $("composeSources").replaceChildren();
   const items=state.reports.filter(report=>report.projectId===$("composeProject").value && report.status==="ready");
   for(const report of items) {
     const label=textNode("label","");
-    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.name="composeSource";checkbox.value=report.id;
+    const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.name="composeSource";checkbox.value=report.id;checkbox.checked=selectedCurrent.has(report.id);
     label.append(checkbox,textNode("span",(report.title||"분석 결과")+" · "+formatDate(report.createdAt)));
-    $("composeSources").append(label);
+    const row=document.createElement('div');row.className='compose-source-entry';
+    const period=report.since&&report.until?' · '+report.since+' ~ '+report.until:'';
+    if(period)label.append(textNode('small',period));
+    row.append(label);
+    if(['weekly-ad','ad-performance'].includes(report.tool)&&report.provider!=='naver-searchad'){
+      const priorLabel=textNode('label',''),prior=document.createElement('input');prior.type='checkbox';prior.name='composeComparison';prior.value=report.id;prior.checked=selectedPrevious.has(report.id);
+      priorLabel.append(prior,textNode('span','이전 기간 비교용'));row.append(priorLabel);
+      checkbox.addEventListener('change',()=>{if(checkbox.checked)prior.checked=false;});
+      prior.addEventListener('change',()=>{if(prior.checked)checkbox.checked=false;});
+    }
+    $("composeSources").append(row);
   }
   $("composeSubmit").disabled=!items.length||!state.user||!window.AUTOWORKS_API_BASE;
 }
@@ -351,13 +363,15 @@ $("composeReport").addEventListener("submit",async event=>{
   event.preventDefault();
   const captured=context(),projectId=$("composeProject").value;
   const reportIds=[...document.querySelectorAll('[name="composeSource"]:checked')].map(input=>input.value);
+  const comparisonReportIds=[...document.querySelectorAll('[name="composeComparison"]:checked')].map(input=>input.value);
   const sections=[...document.querySelectorAll('[name="reportSection"]:checked')].map(input=>input.value);
-  if(!reportIds.length||reportIds.length>12||!sections.length)return $("composeStatus").textContent="분석 결과 1~12개와 표시할 탭을 선택해주세요.";
+  if(!reportIds.length||reportIds.length+comparisonReportIds.length>12||!sections.length)return $("composeStatus").textContent="분석 결과 1~12개와 표시할 탭을 선택해주세요.";
   $("composeSubmit").disabled=true;
+  const targetRoas=$("composeTargetRoas")?.value.trim(),targetCpa=$("composeTargetCpa")?.value.trim();
   try {
     const token=await captured.user.getIdToken();
     const base=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
-    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,sections})});
+    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,sections,...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetRoas?{targetRoas:Number(targetRoas)}:{}),...(targetCpa?{targetCpa:Number(targetCpa)}:{})})});
     if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
     const html=await response.text();
     if(!current(captured)||projectId!==$("composeProject").value)return;

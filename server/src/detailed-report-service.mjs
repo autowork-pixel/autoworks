@@ -5,24 +5,32 @@ const sections = new Set(["display","search","seo","influencers","authenticity",
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 export function normalizeDetailedReportRequest(body) {
   if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 12 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
+  const comparisonReportIds=body.comparisonReportIds??[];
+  if(!Array.isArray(comparisonReportIds)||comparisonReportIds.some(id=>!identifier.test(id))||new Set([...body.reportIds,...comparisonReportIds]).size!==new Set(body.reportIds).size+comparisonReportIds.length||body.reportIds.length+comparisonReportIds.length>12)throw new ApiError("INVALID_INPUT","현재와 이전 비교 결과는 중복 없이 총 12개까지 선택해주세요.");
+  const targetCpa=body.targetCpa;
+  if(targetCpa!=null&&(typeof targetCpa!=="number"||!Number.isFinite(targetCpa)||targetCpa<=0||targetCpa>1e10))throw new ApiError("INVALID_INPUT","목표 구매당 비용을 확인해주세요.");
   const target = body.targetRoas;
   if (target != null && (typeof target !== "number" || !Number.isFinite(target) || target <= 0 || target > 100000)) throw new ApiError("INVALID_INPUT","목표 ROAS는 0 초과 100,000 이하의 숫자로 입력해주세요.");
-  return {...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
+  return {...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetCpa!=null?{targetCpa}:{}),...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
 }
 export function createDetailedReportService({repository,now=()=>new Date()}) {
   return {async render({workspaceId,uid,input}) {
-    const {project,reports,profile}=await repository.loadDetailedReportSources({workspaceId,uid,...input});
+    const loaded=await repository.loadDetailedReportSources({workspaceId,uid,...input,reportIds:[...(input.reportIds||[]),...(input.comparisonReportIds||[])]});
+    const {project,profile}=loaded;
+    const reports=input.comparisonReportIds?.length?loaded.reports.slice(0,input.reportIds.length):loaded.reports;
+    const comparisonReports=input.comparisonReportIds?.length?loaded.reports.slice(input.reportIds.length):[];
+    if(comparisonReports.some(report=>!report.adPerformance?.rows||report.provider==='naver-searchad'))throw new ApiError("INVALID_INPUT","이전 기간 비교에는 디스플레이 광고 원본 결과를 선택해주세요.");
     const scoped=profile?.keywordPolicy==="explicit" && String(project.brandName).replace(/\s+/g,"").toLowerCase()===String(profile.brandName).replace(/\s+/g,"").toLowerCase();
     const scope=scoped?explicitKeywordScope(profile):null;
     const model={isSample:false,brand:project.brandName,keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
-      displayPolicy: input.targetRoas != null ? {targetRoas:input.targetRoas} : {},displayRows:[],searchRows:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
+      displayPolicy: {...(input.targetRoas != null ? {targetRoas:input.targetRoas} : {}),...(input.targetCpa!=null?{targetCpa:input.targetCpa,targetCpaCurrency:"KRW"}:{})},previousDisplayRows:comparisonReports.flatMap(report=>report.adPerformance.rows),displayRows:[],searchPolicy:{...(input.targetRoas!=null?{targetRoas:input.targetRoas}:{}),...(input.targetCpa!=null?{targetCpa:input.targetCpa}:{})},searchRows:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
       const sourceKey=report.tool+"|"+(report.provider||"")+(report.tool==="ad-library"?"|"+report.query+"|"+report.country:"");
       if(seen.has(sourceKey)) throw new ApiError("INVALID_INPUT","같은 분석·매체의 결과는 한 번에 한 개씩 선택해주세요.");
       seen.add(sourceKey);
-      model.sourceSnapshots.push({tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
+      model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
       if(report.adPerformance?.rows) {
         if(report.provider==="naver-searchad") {model.searchRows.push(...report.adPerformance.rows.map(row=>({campaign:row.campaignName||row.campaignId,group:"캠페인 집계",keyword:"검색어 미제공 · 캠페인 집계",impressions:row.impressions,clicks:row.clicks,cost:row.cost,conversions:row.conversions,revenue:row.revenue})));model.availability.search=true;}
         else {model.displayRows.push(...report.adPerformance.rows);model.availability.display=true;}
@@ -61,7 +69,8 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     if(scoped) for(const keyword of [profile.brandName,...(profile.competitors||[]).map(row=>row.name),...profile.subKeywords]) {
       if(!model.searchMonthly.some(row=>inKeywordScope(row.keyword,new Set([String(keyword).normalize("NFKC").replace(/\s+/g,"").toLowerCase()])))) model.searchMonthly.push({keyword,pc:null,mobile:null,total:null});
     }
-    if(model.searchRows.length>10000||model.displayRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
+    for(const report of comparisonReports)model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:'이전 기간 비교 원본',provider:report.provider,records:report.adPerformance.rows.length});
+    if(model.searchRows.length>10000||model.displayRows.length>10000||model.previousDisplayRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
     model.availability.creative=model.availability.display;
     model.availability.production=model.availability.display && model.displayRows.some(row=>Boolean(row.adId));
     return renderDetailedReport(model);
