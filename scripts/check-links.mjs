@@ -30,6 +30,11 @@ for (const file of htmlFiles) {
   for (const anchor of html.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
     if (!/rel=["'][^"']*noreferrer[^"']*["']/i.test(anchor[0])) errors.push(`${file}: 새 창 링크에 rel=noreferrer가 없습니다.`);
   }
+  for (const panel of html.matchAll(/<section\b[^>]*data-summary-for="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)) {
+    const target=panel[1];
+    if(!html.includes(`id="${target}"`)) errors.push(`${file}: 데모에 대응하는 상세 분석 ${target}이 없습니다.`);
+    if(!panel[2].includes(`href="#${target}"`)) errors.push(`${file}: 데모와 자세히 보기의 분석 대상이 다릅니다 (${target}).`);
+  }
 }
 
 if (errors.length) {

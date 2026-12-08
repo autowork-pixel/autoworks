@@ -783,6 +783,24 @@ to {
 }
 
 /* The account form also uses .competitor; keep chart keys independent of its sizing. */
+#publicView.landing-v2 .demo-visibility{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:28px 0 16px}
+#publicView.landing-v2 .demo-visibility>div{min-width:0;border:1px solid #dce8df;border-radius:12px;background:#f2f8f3;padding:20px 22px}
+#publicView.landing-v2 .demo-visibility>div.empty{background:#fbf5ec;border-color:#f0e3d1}
+#publicView.landing-v2 .demo-visibility>div>span{display:block;font-size:14px;color:#61796b}
+#publicView.landing-v2 .demo-visibility strong{display:block;font-size:30px;line-height:1.35;font-weight:650;color:#23785d;margin:8px 0 12px;font-variant-numeric:tabular-nums}
+#publicView.landing-v2 .demo-visibility .empty strong{color:#a6763e}
+#publicView.landing-v2 .demo-visibility strong small{font-size:15px;font-weight:400}
+#publicView.landing-v2 .demo-visibility>div>small{display:block;color:#718175;font-size:12px;margin-top:10px}
+#publicView.landing-v2 .demo-slot-dots{display:flex;gap:5px}
+#publicView.landing-v2 .demo-slot-dots i{height:7px;flex:1;border-radius:3px;background:#dbe6dc}
+#publicView.landing-v2 .demo-slot-dots i.owned{background:#358e6c}
+#publicView.landing-v2 .demo-basis{font-size:12px;color:#718376;line-height:1.7;margin:15px 0}
+#publicView.landing-v2 .demo-chart-grid path{fill:none;stroke:#e7eee9}
+#publicView.landing-v2 .demo-chart-grid text,#publicView.landing-v2 .demo-chart-label text{fill:#718376;stroke:none;font-size:12px}
+#publicView.landing-v2 .demo-line.rival-b{stroke:#bb975d;stroke-width:2;animation-delay:.4s}
+#publicView.landing-v2 .demo-legend .rival-b:before{background:#bb975d}
+#publicView.landing-v2 #demo-ads .demo-bars>div{grid-template-columns:115px 1fr 50px}
+@media(max-width:760px){#publicView.landing-v2 .demo-visibility{gap:8px;margin:20px 0 12px}#publicView.landing-v2 .demo-visibility>div{padding:16px 14px}#publicView.landing-v2 .demo-visibility>div>span{font-size:13px}#publicView.landing-v2 .demo-visibility strong{font-size:27px}#publicView.landing-v2 #demo-ads .demo-bars>div{grid-template-columns:90px 1fr 45px}}
 #publicView.landing-v2 .chart-legend i {display:inline-block;flex:0 0 12px;width:12px;height:3px;min-width:12px;min-height:3px;padding:0;margin:0;border:0;border-radius:0;box-shadow:none;vertical-align:middle}
 
 #publicView.landing-v2 .demo-tabs{gap:5px;padding:13px}#publicView.landing-v2 .demo-tabs button{padding:12px 15px}#publicView.landing-v2 .demo-tabs strong{font-size:17px}#publicView.landing-v2 .demo-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:35px 0 24px}#publicView.landing-v2 .demo-feature-list article{min-height:185px;padding:24px;border:1px solid #dce8e1;background:#f7faf8;border-radius:15px}#publicView.landing-v2 .demo-feature-list strong{color:#1c6d50;font-size:19px}#publicView.landing-v2 .demo-feature-list p{font-size:15px;line-height:1.65;color:#60776b;margin:13px 0 0}@media(max-width:760px){#publicView.landing-v2 .demo-tabs{grid-template-columns:repeat(5,minmax(110px,1fr));overflow-x:auto}#publicView.landing-v2 .demo-tabs button{padding:12px 6px}#publicView.landing-v2 .demo-feature-list{grid-template-columns:1fr;gap:10px;margin:20px 0}#publicView.landing-v2 .demo-feature-list article{min-height:0;padding:16px}}
