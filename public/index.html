@@ -28,6 +28,21 @@
 @media(max-width:650px){.tf-report{padding:16px}.tf-report-grid{grid-template-columns:1fr}.tf-score{padding:17px;gap:10px}.tf-score strong{font-size:37px}.tf-breakdown{gap:10px}.tf-breakdown span,.tf-breakdown b{font-size:11px}}
 </style><style>
 .if-caption{font-size:12px;color:#71877f;margin:14px 0}.if-scroll{overflow:auto;border:1px solid #d9e6df;border-radius:14px;margin:18px 0 24px}.if-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;min-width:620px}.if-table th{background:#eff6f2;color:#557367;font-size:11px;padding:14px 16px;white-space:nowrap}.if-table td{padding:17px 16px;vertical-align:top;border-top:1px solid #e6eee9;line-height:1.6;color:#294f42}.if-table td:first-child{width:32%}.if-table td:nth-child(2){width:25%}.if-table strong{display:inline;font-size:14px;color:#173f31}.if-table small{display:block;font-size:11px;margin-top:5px;color:#688176}.if-rank{display:inline-block;color:#208563;font-weight:800;margin-right:9px}.if-url{display:block;color:#287d65;font-size:11px;overflow-wrap:anywhere;margin-top:5px}.if-badge{display:inline-block;border-radius:20px;background:#e2f3e9;color:#177851;font-size:11px;font-weight:700;padding:3px 10px}.if-check{background:#fff0d9;color:#966214}.if-table details{margin-top:10px;font-size:11px}.if-table summary{color:#28745a;cursor:pointer;font-weight:700}.if-table details p{background:#f5f8f6;border-radius:8px;padding:12px;line-height:1.9}.if-totals{display:flex;gap:12px;margin:22px 0}.if-totals span{flex:1;padding:16px;border-radius:12px;background:#f0f7f3;color:#5b786a;font-size:12px}.if-totals b{display:block;font-size:26px;color:#197659;margin-bottom:3px}
+</style><style>
+.header-signup{display:none}
+body:has(#publicView:not([hidden]))>.header{height:78px;display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(180px,1fr);padding:0 40px;gap:28px;background:rgba(255,255,255,.97);border-bottom:1px solid #e8efeb;z-index:30}
+body:has(#publicView:not([hidden]))>.header .brandline{justify-self:start}
+body:has(#publicView:not([hidden]))>.header .menu{display:none}
+body:has(#publicView:not([hidden]))>.header .brand{font-size:21px;font-weight:800;gap:11px;color:#153e32}
+body:has(#publicView:not([hidden]))>.header .logo{width:34px;height:34px;border-radius:11px;font-size:18px}
+body:has(#publicView:not([hidden]))>.header .public-categories{margin:0;justify-self:center;gap:34px;font-size:14px;color:#203c32}
+body:has(#publicView:not([hidden]))>.header .header-right{justify-self:end;display:flex;align-items:center;gap:18px}
+body:has(#publicView:not([hidden]))>.header .header-signup{display:block;border:0;background:none;padding:12px 0;color:#36564a;font-size:13px;font-weight:600;white-space:nowrap}
+body:has(#publicView:not([hidden]))>.header .login{border-radius:10px;min-width:82px;padding:12px 20px;font-size:14px;font-weight:700;background:#087d65;color:#fff;border:0;box-shadow:0 3px 8px #087d6510}
+body:has(#publicView:not([hidden]))>.header .login:hover{background:#086650}
+body:has(#publicView:not([hidden]))>.header .public-mega{top:calc(100% + 15px)}
+@media(max-width:1100px){body:has(#publicView:not([hidden]))>.header{padding:0 24px;gap:18px;grid-template-columns:auto 1fr auto}body:has(#publicView:not([hidden]))>.header .public-categories{gap:22px}body:has(#publicView:not([hidden]))>.header .public-categories>a:nth-child(2){display:none}}
+@media(max-width:760px){body:has(#publicView:not([hidden]))>.header{display:flex;flex-wrap:wrap;height:auto;min-height:72px;padding:16px 20px 0!important;gap:0!important}body:has(#publicView:not([hidden]))>.header .brand{font-size:19px}body:has(#publicView:not([hidden]))>.header .header-right{margin-left:auto;gap:14px}body:has(#publicView:not([hidden]))>.header .login{min-width:68px;padding:10px 16px}body:has(#publicView:not([hidden]))>.header .public-categories{order:3;width:100%;justify-content:space-between;gap:14px;margin:15px 0 0!important;border-top:1px solid #edf1ee;font-size:12px}body:has(#publicView:not([hidden]))>.header .public-categories>a:nth-child(2){display:block}body:has(#publicView:not([hidden]))>.header .public-categories>a,body:has(#publicView:not([hidden]))>.header .public-categories summary{padding:12px 0}body:has(#publicView:not([hidden]))>.header .public-mega{position:fixed;top:128px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 145px);overflow:auto}}
 </style></head>
 <body>
 <div class="promo" id="promo"><span><b>오토웍스</b> 매주 반복하는 마케팅 분석, 한 화면에서 시작하세요.</span><button id="closePromo" aria-label="닫기">×</button></div>
@@ -39,8 +54,8 @@
   <a href="#sample" data-demo-target="ads"><span class="nav-symbol blue">▥</span><span><b>광고 · 성과</b><small>광고비가 만든 결과를 살펴봐요</small></span></a>
   <a href="#sample" data-demo-target="content"><span class="nav-symbol lavender">✦</span><span><b>콘텐츠 · 협업</b><small>다음 콘텐츠와 협업 기회를 찾아요</small></span></a>
   <a class="nav-all" href="#reportPreviewTitle">전체 분석 예시 보기 <span aria-hidden="true">↗</span></a></div></details>
-  <a href="#sample">분석 둘러보기</a><a href="./pricing.html">요금제</a></nav><!-- public-navigation:end -->
- <div class="header-right"><a class="header-link" href="#subscriptionCard">구독·결제</a><a class="header-link" id="adminPortal" href="./admin.html" hidden>운영 관리</a><button class="login" id="loginButton">로그인</button></div>
+  <a href="#sample">분석 둘러보기</a><a href="#reportPreviewTitle">보고서 미리보기</a><a href="./pricing.html">요금제</a></nav><!-- public-navigation:end -->
+ <div class="header-right"><a class="header-link" href="#subscriptionCard">구독·결제</a><a class="header-link" id="adminPortal" href="./admin.html" hidden>운영 관리</a><button class="header-signup" id="headerSignup">회원가입</button><button class="login" id="loginButton">로그인</button></div>
 </header>
 <main class="wrap">
  <div class="report-experience"><button id="login" hidden></button><button id="logout" hidden></button><p id="notice" role="status" class="notice">브랜드 정보를 등록하고 웹에서 분석을 시작하세요.</p>
@@ -224,6 +239,7 @@ document.querySelectorAll("a[href=\"#subscriptionCard\"],a[href=\"#accountData\"
 function showAuth(){authModal.classList.add("open");document.getElementById("authClose").focus()}
 function hideAuth(){authModal.classList.remove("open")}
 document.getElementById("loginButton").addEventListener("click",showAuth);
+document.getElementById("headerSignup").addEventListener("click",showAuth);
 document.getElementById("authClose").addEventListener("click",hideAuth);
 authModal.addEventListener("click",e=>{if(e.target===authModal)hideAuth()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")hideAuth()});
