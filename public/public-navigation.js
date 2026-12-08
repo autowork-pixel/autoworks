@@ -28,5 +28,5 @@
   });
   // Cross-page category links open their corresponding demo, without changing member navigation.
   const demoTarget = new URLSearchParams(location.search).get('demo');
-  if(root && !root.hidden && ['search','ads','content'].includes(demoTarget)) document.getElementById(`demo-tab-${demoTarget}`)?.click();
+  if(root && !root.hidden && ['search','ads','content','creative','trend','influencer'].includes(demoTarget)) document.getElementById(`demo-tab-${demoTarget}`)?.click();
 })();
