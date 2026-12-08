@@ -833,3 +833,21 @@ to {
 .rv-detail{scroll-margin-top:85px}
 @media(max-width:650px){.rv-highlights{grid-template-columns:1fr!important}.rv-format-cards{grid-template-columns:1fr}.rv-format-cards button{padding:14px}.rv-candidate-metrics b{font-size:18px}}
 @media print{.report-motion-ready{opacity:1!important;transform:none!important;animation:none!important}.report-draw-line{stroke-dashoffset:0!important}}
+
+/* Animate the two report summaries on every tab visit, within the six-second cycle. */
+@media screen and (prefers-reduced-motion:no-preference){
+#publicView.landing-v2 [data-demo-panel="trend"]:not([hidden]) .tf-score strong{animation:demo-result-enter .8s .1s both}
+#publicView.landing-v2 [data-demo-panel="trend"]:not([hidden]) .tf-breakdown em{transform-origin:left;animation:demo-score-fill 1.4s .25s cubic-bezier(.2,.7,.2,1) both}
+#publicView.landing-v2 [data-demo-panel="trend"] .tf-breakdown>div:nth-child(2) em{animation-delay:.45s}
+#publicView.landing-v2 [data-demo-panel="trend"] .tf-breakdown>div:nth-child(3) em{animation-delay:.65s}
+#publicView.landing-v2 [data-demo-panel="trend"]:not([hidden]) .tf-tags span{animation:demo-result-enter .55s 1s both}
+#publicView.landing-v2 [data-demo-panel="trend"] .tf-tags span:nth-child(2){animation-delay:1.2s}
+#publicView.landing-v2 [data-demo-panel="trend"] .tf-tags span:nth-child(3){animation-delay:1.4s}
+#publicView.landing-v2 [data-demo-panel="influencer"]:not([hidden]) tbody tr{animation:demo-result-enter .65s var(--candidate-enter,.1s) both}
+#publicView.landing-v2 [data-demo-panel="influencer"]:not([hidden]) tbody td{animation:demo-candidate-review 6s var(--candidate-review,0s) both}
+#publicView.landing-v2 [data-demo-panel="influencer"] tbody tr:nth-child(2){--candidate-enter:.35s;--candidate-review:1.4s}
+#publicView.landing-v2 [data-demo-panel="influencer"] tbody tr:nth-child(3){--candidate-enter:.6s;--candidate-review:2.8s}
+@keyframes demo-result-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes demo-score-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes demo-candidate-review{0%,8%,32%,100%{background-color:transparent}14%,25%{background-color:#eaf6ef}}
+}
