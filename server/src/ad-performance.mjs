@@ -48,6 +48,8 @@ export function normalizeAdPerformanceRow(row) {
     date: optionalText(row.date, "date", 10),
     currency: optionalText(row.currency, "currency", 8),
     impressions, clicks, cost, conversions, revenue,
+    videoStarts: optionalMetric(row.videoStarts, "videoStarts"),
+    video3sViews: optionalMetric(row.video3sViews, "video3sViews"),
     ctr: ratio(clicks, impressions, 100),
     cpc: ratio(cost, clicks),
     cvr: ratio(conversions, clicks, 100),
