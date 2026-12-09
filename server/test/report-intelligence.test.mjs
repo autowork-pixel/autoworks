@@ -124,7 +124,7 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   const panel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-seo"'));
   assert.ok(panel.indexOf('kpis')<panel.indexOf('display-efficiency'));
   assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('display-next'));
-  assert.match(panel,/전주 대비/);
+  assert.match(panel,/지난주/);
   assert.doesNotMatch(panel,/Google Ads|네이버 GFA|카카오모먼트/);
   const incomplete=renderDetailedReport({...model,displayRows:model.displayRows.map(row=>({...row,revenue:null}))});
   assert.match(incomplete,/일부 성과만 확인된 상태/);
@@ -133,4 +133,21 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   assert.doesNotMatch(panel,/어느 범위까지 믿을 수 있나요|다른 대상의 실행 제안 보기/);
   const missing=renderDetailedReport({...model,previousDisplayRows:[]});
   assert.match(missing,/전주 비교 불가/);
+});
+
+test("두 주 메타 예시는 원본 주간 합계와 동일하고 효율·규모 변화를 구분한다",()=> {
+ const model=createSampleModel(),sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
+ assert.equal(sum(model.previousDisplayRows,'cost'),1536649);
+ assert.equal(sum(model.displayRows,'cost'),745064);
+ assert.equal(sum(model.previousDisplayRows,'revenue'),1450340);
+ assert.equal(sum(model.displayRows,'revenue'),1216320);
+ assert.equal(sum(model.previousDisplayRows,'conversions'),62);
+ assert.equal(sum(model.displayRows,'conversions'),55);
+ const h=renderDetailedReport(model),p=h.slice(h.indexOf('id="panel-display"'),h.indexOf('id="panel-seo"'));
+ assert.match(p,/2026-11-24 ~ 2026-11-30 → 2026-12-01 ~ 2026-12-07/);
+ assert.match(p,/지난주 1,536,649원 · -51.5%/);
+ assert.match(p,/\+68.9%p/);
+ assert.match(p,/효율은 좋아졌지만 매출 총액은 줄었어요/);
+ assert.match(p,/26개에서 12개/);
+ assert.match(p,/목표 200%에는 아직 못 미쳐요/);
 });
