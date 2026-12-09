@@ -33,13 +33,14 @@ export function createSampleModel() {
   const authenticity=[{name:"가상 크리에이터 A",platform:"youtube",followers:50000,medianViews:42000,assessment:makeAssessment("youtube",false),advertising:{count:5,checked:3,rebound:1,pending:1,unknown:1}},{name:"가상 크리에이터 B",platform:"instagram",followers:50000,medianViews:42000,assessment:makeAssessment("instagram",true),advertising:{count:4,checked:2,rebound:0,pending:1,unknown:1}}];
   const searchMonthly=[{keyword:"우리 브랜드",pc:1240,mobile:5720,total:6960},{keyword:"경쟁 브랜드 A",pc:1820,mobile:8410,total:10230},{keyword:"경쟁 브랜드 B",pc:2140,mobile:9960,total:12100},{keyword:"우리 브랜드 주력 제품",pc:420,mobile:2180,total:2600}];
   const searchDaily=[],activity=[];
-  const brands=["우리 브랜드","경쟁 브랜드 A","경쟁 브랜드 B","경쟁 브랜드 C"];
+  const brands=["우리 브랜드","경쟁 브랜드 A","경쟁 브랜드 B","경쟁 브랜드 C","우리 브랜드 주력 제품"];
   // Explicit fictional weekly scenarios; never use these as customer observations.
   const weeklyTotals=[
     [1890,2030,1975,2160,2080,2275,2460,2300,2520,2490,2670,2580,2720,2640,2810,2730,2600,2780,2650,2840],
     [2940,2820,3100,3010,3190,3090,3300,3140,3030,3250,3180,3360,3220,3420,3310,3190,3380,3290,3510,3438],
     [3360,3550,3420,3690,3580,3460,3740,3890,3710,3520,3790,3950,3820,4110,4230,4020,3890,4140,4020,3915],
-    [2600,2820,2770,2690,2920,3100,2950,3160,3070,3210,3040,3290,3180,3370,3260,3430,3350,3520,3410,3560]
+    [2600,2820,2770,2690,2920,3100,2950,3160,3070,3210,3040,3290,3180,3370,3260,3430,3350,3520,3410,3560],
+    [560,585,570,610,605,645,680,655,715,700,745,725,780,760,815,790,770,825,810,875]
   ];
   // The final week agrees with the public landing example, including each daily value.
   const lastWeek=[[393,373,399,450,427,387,411],[473,507,465,480,518,504,491],[553,571,525,546,594,555,571]];
@@ -53,7 +54,7 @@ export function createSampleModel() {
     const start=new Date("2026-07-13T00:00:00Z");start.setUTCDate(start.getUTCDate()+week*7);
     for(let b=0;b<brands.length;b++)for(let day=0;day<7;day++){
       const date=new Date(start);date.setUTCDate(date.getUTCDate()+day);
-      searchDaily.push({brand:brands[b],date:date.toISOString().slice(0,10),value:weeklyDays[b][week][day],basis:"월간량 배분 추정 예시",unit:"추정 검색 건",source:"가상 일별 데이터"});
+      searchDaily.push({brand:brands[b],...(b===4?{type:"sku"}:{}),date:date.toISOString().slice(0,10),value:weeklyDays[b][week][day],basis:"월간량 배분 추정 예시",unit:"추정 검색 건",source:"가상 일별 데이터"});
     }
     const mentions=90+week*9+(week%3)*18;
     const instagram=Math.round(mentions*(.25+(week%3)*.02)),youtube=Math.round(mentions*.16),x=Math.round(mentions*.09),threads=Math.round(mentions*.12);
