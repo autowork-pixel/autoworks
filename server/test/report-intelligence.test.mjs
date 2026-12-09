@@ -79,7 +79,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.equal((html.match(/role="tabpanel"/g)||[]).length,10);
   assert.match(html,/검색어별 상세/);
   assert.match(html,/광고세트/);
-  assert.match(html,/검색량 × 브랜드 적합성/);
+  assert.doesNotMatch(html,/검색량 × 브랜드 적합성/);
   assert.match(html,/검색 영역별 점유/);
   assert.match(html,/날짜별 광고비와 매출/);
   assert.match(html,/소재를 선택해 자세히 보기/);
