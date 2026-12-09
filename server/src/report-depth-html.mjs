@@ -52,15 +52,14 @@ function adDepth(model) {
   }).join('');
 }
 
-function creativeDepth(model) {
+function creativeDepth(model,part='summary') {
   const data=analyzeCreativeLearning(model.displayRows||[],model.displayPolicy||{}),groups=[
     ['목표 충족·관심 지표 점검',c=>c.decision==='목표 충족'&&['A','B','D'].includes(c.code),'구매 성과를 보호하면서 한 가지 변수만 바꿔 시험하세요.'],
     ['목표 미달·소재 보강',c=>c.decision==='개선 검토'&&['A','B','D'].includes(c.code),'첫 장면과 클릭 메시지를 원본에서 확인하고 수정 실험을 준비하세요.'],
     ['소재 밖의 구매 과정 점검',c=>c.decision==='개선 검토'&&['C','E'].includes(c.code),'타깃·지면 또는 상품 페이지·가격·재고·추적부터 확인하세요.'],
     ['판단 보류',c=>['목표 확인 필요','매출 미집계','표본 부족','학습 중 · 판단 보류'].includes(c.decision)||c.code==='U','목표와 원본 분모를 확보하기 전에 중단·확대를 권하지 않습니다.']
   ];
-  return block('구매 성과와 관심 지표를 함께 읽는 방법',table(['검토 유형','해당 소재','우선 행동'],groups.map(([label,test,action])=>[label,data.creatives.filter(test).length+'개',action])))+
-    block('소재별로 확인할 원본과 분모',table(['소재 / 원본 ID','비교 범위','관찰 기간','영상 시작','3초 유지율','노출 / 클릭','구매 / ROAS','실험에서 확인할 것'],data.creatives.map(c=>[c.name+' / '+c.adId,c.basis.join(' · '),c.dates.length?c.dates[0]+' ~ '+c.dates.at(-1):'날짜 미제공',n(c.starts),pct(c.hook),n(c.metrics.impressions)+' / '+n(c.metrics.clicks),n(c.metrics.conversions)+' / '+pct(c.metrics.roas),c.action]),{fold:true,title:'전체 소재의 진단 근거'}));
+  return part==='evidence'?block('소재별로 확인할 원본과 분모',table(['소재 / 원본 ID','비교 범위','관찰 기간','영상 시작','3초 유지율','노출 / 클릭','구매 / ROAS','실험에서 확인할 것'],data.creatives.map(c=>[c.name+' / '+c.adId,c.basis.join(' · '),c.dates.length?c.dates[0]+' ~ '+c.dates.at(-1):'날짜 미제공',n(c.starts),pct(c.hook),n(c.metrics.impressions)+' / '+n(c.metrics.clicks),n(c.metrics.conversions)+' / '+pct(c.metrics.roas),c.action]),{fold:true,title:'전체 소재의 진단 근거'})):block('구매 성과와 관심 지표를 함께 읽는 방법',table(['검토 유형','해당 소재','우선 행동'],groups.map(([label,test,action])=>[label,data.creatives.filter(test).length+'개',action])));
 }
 
 function searchDepth(model) {
@@ -117,10 +116,10 @@ function authenticityDepth(model) {
   return block('진정도 판정에서 무엇을 확인했나요?',table(['계정','플랫폼','판정','게시물 표본','댓글 표본','주요 의심 신호','직접 확인'],(model.authenticity||[]).map(row=>[row.name,row.platform,row.assessment?.verdict||'판정 불가',n(row.assessment?.sample?.posts),n(row.assessment?.sample?.comments),(row.assessment?.signals||[]).filter(s=>s.score>0).map(s=>s.text).join(' · ')||'수집 범위 내 별도 의심 신호 없음','원본 게시물·실제 질문·작성자 답글·제품 적합성']))+text('좋아요 숨김·댓글 미수집·표본 부족을 진성으로 해석하지 않습니다. 판정은 관찰 신호이며 가짜 팔로워 확정이나 매출 보장이 아닙니다.'));
 }
 
-export function reportDepthHtml(id,model) {
+export function reportDepthHtml(id,model,part='summary') {
   if(model.availability?.[id]===false)return '';
   const renderers={display:adDepth,creative:creativeDepth,search:searchDepth,trends:demandDepth,seo:visibilityDepth,influencers:candidateDepth,references:referenceDepth,adtrends:libraryDepth,production:productionDepth,authenticity:authenticityDepth};
-  return renderers[id]?'<div class="report-depth" data-depth-section="'+esc(id)+'">'+renderers[id](model)+'</div>':'';
+  return renderers[id]?'<div class="report-depth" data-depth-section="'+esc(id)+'">'+renderers[id](model,part)+'</div>':'';
 }
 
 export function depthExecutiveSummary(model) {
