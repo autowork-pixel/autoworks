@@ -76,13 +76,13 @@ test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성�
 });
 test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서로 상세 계층을 생성한다",()=>{
   const html=renderDetailedReport(createSampleModel());
-  assert.equal((html.match(/role="tabpanel"/g)||[]).length,10);
+  assert.equal((html.match(/role="tabpanel"/g)||[]).length,9);
   assert.match(html,/검색어별 상세/);
   assert.match(html,/광고세트/);
   assert.match(html,/검색량 × 브랜드 적합성/);
   assert.match(html,/검색 영역별 점유/);
-  assert.match(html,/일별 실적/);
-  assert.match(html,/소재별 성과 한눈에 보기/);
+  assert.match(html,/날짜별 광고비와 매출/);
+  assert.match(html,/이번에는 이 광고부터 확인하세요/);
   assert.match(html,/3초 시청률/);
   assert.match(html,/최근 14일/);
   assert.match(html,/가격비교/);
@@ -117,4 +117,18 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   assert.ok(panel.includes('최근 주에 확인된 브랜드 언급은 279건'));
   assert.doesNotMatch(html,/핵심 결론|완전한 7일의 같은 출처·단위·추정 기준만 비교합니다/);
   assert.ok(html.includes('비교 검색어−자사 검색량입니다.'));
+});
+
+ test("디스플레이는 성과·캠페인·실행 제안을 먼저 보여주고 원본은 접는다",()=> {
+  const model=createSampleModel(),html=renderDetailedReport(model);
+  const panel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-seo"'));
+  assert.ok(panel.indexOf('kpis')<panel.indexOf('display-efficiency'));
+  assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('display-next'));
+  assert.match(panel,/전주 대비/);
+  assert.match(panel,/일부 성과만 확인된 상태/);
+  assert.match(panel,/<details class="block display-raw">/);
+  assert.match(panel,/집계 기준과 누락된 데이터 확인/);
+  assert.doesNotMatch(panel,/어느 범위까지 믿을 수 있나요|다른 대상의 실행 제안 보기/);
+  const missing=renderDetailedReport({...model,previousDisplayRows:[]});
+  assert.match(missing,/전주 비교 불가/);
 });
