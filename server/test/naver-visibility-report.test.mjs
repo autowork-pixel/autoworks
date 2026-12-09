@@ -29,7 +29,7 @@ test('칸 지도와 개별 진단은 광고 미확인을 자연 노출로 바꾸
  const h=naverVisibilityReport([],{measurements:[{keyword:'제품',slots:[...slots,slots[0]],monthlyVolume:5000,fitness:90,fitnessReason:'제품형 일치'}]});
  assert.match(h,/자연 노출 1칸, 광고 1칸, 광고 여부 미확인 1칸/);
  assert.match(h,/광고 여부를 확인하지 못한 1칸은 자연 노출로 해석하지/);assert.match(h,/경쟁 &lt;브랜드&gt;/);assert.ok(!h.includes('data-seo-jump'));
- assert.ok(!h.includes('검색어별 첫 화면 점유'));assert.ok(!h.includes('검색량 × 브랜드 적합성'));assert.match(h,/이 검색어에서 함께 보이는 브랜드/);assert.match(h,/어떤 검색어부터 보강할까요/);
+ assert.ok(!h.includes('검색어별 첫 화면 점유'));assert.ok(!h.includes('검색량 × 브랜드 적합성'));assert.match(h,/이 검색어에서 함께 보이는 브랜드/);assert.ok(!h.includes('어떤 검색어부터 보강할까요'));
  assert.ok(!h.includes('경쟁 <브랜드>'));
 });
 
