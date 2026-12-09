@@ -22,8 +22,8 @@ export function latestAnalysisSources(reports, projectId, sections) {
     return stamp(b) - stamp(a);
   }).filter(row => {
     const choice = row.creativeVideoAnalysis ? {id:"creative"} : row.adImport ? {section:"display",id:"display"} : analysisChoices.find(item => item.tool === row.tool && (row.tool !== "weekly-ad" || ({"meta-ads":"meta","google-ads":"google","naver-searchad":"naver"}[row.provider] || "naver") === item.id));
-    if (!choice || (!selected.has(choice.section || choice.id)&&!(choice.id==="adtrends"&&selected.has("creative")))) return false;
-    const key = (row.creativeVideoAnalysis ? row.creativeVideoAnalysis.sourceKey+"|" : "")+row.tool + "|" + (row.provider || "") + (row.adImport ? "|" + (row.platformName || "") : "") + (row.tool === "ad-library" ? "|" + row.query + "|" + row.country : "");
+    if (!choice || (!selected.has(choice.section || choice.id)&&!(["adtrends","references"].includes(choice.id)&&selected.has("creative")))) return false;
+    const key = (row.creativeVideoAnalysis ? row.creativeVideoAnalysis.sourceKey+"|" : "")+row.tool + "|" + (row.provider || "") + (row.adImport ? "|" + (row.platformName || "") : "") + (["ad-library","content-reference"].includes(row.tool) ? "|" + row.query + "|" + row.country : "");
     if (seen.has(key)) return false;
     seen.add(key); return true;
   }).slice(0,12).map(row => row.id);

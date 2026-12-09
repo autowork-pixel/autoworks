@@ -29,7 +29,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
-      const sourceKey=report.tool+"|"+(report.provider||"")+(report.creativeVideoAnalysis?"|"+report.creativeVideoAnalysis.sourceKey:"")+(report.adImport?"|"+(report.platformName||""):"")+(report.tool==="ad-library"?"|"+report.query+"|"+report.country:"");
+      const sourceKey=report.tool+"|"+(report.provider||"")+(report.creativeVideoAnalysis?"|"+report.creativeVideoAnalysis.sourceKey:"")+(report.adImport?"|"+(report.platformName||""):"")+(["ad-library","content-reference"].includes(report.tool)?"|"+report.query+"|"+report.country:"");
       if(seen.has(sourceKey)) throw new ApiError("INVALID_INPUT","같은 분석·매체의 결과는 한 번에 한 개씩 선택해주세요.");
       seen.add(sourceKey);
       model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
@@ -54,7 +54,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         model.availability.authenticity=true;
       }
       if(report.tool==="content-reference"&&report.rows?.length) {
-        model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",title:row.title||row.videoTitle||"제목 미제공",sourceUrl:row.sourceUrl||row.videoUrl||null,days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;model.availability.adtrends=true;
+        model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",videoId:row.videoId||null,publishedAt:row.publishedAt||null,channelTitle:row.channelTitle||null,thumbnailUrl:row.thumbnailUrl||null,title:row.title||row.videoTitle||"제목 미제공",sourceUrl:row.sourceUrl||row.videoUrl||null,days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;model.availability.adtrends=true;
       }
       if(report.tool==="brand-search"&&Array.isArray(report.rows)) {
         for(const item of report.rows) {

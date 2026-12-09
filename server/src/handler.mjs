@@ -76,7 +76,7 @@ function bearer(request) {
 
 import { normalizeAdLibraryInput } from "./ad-library.mjs";
 
-export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, creativeVideoService, adReportService, adLibraryService, brandMentionService, detailedReportService, taskDispatcher, logger = console }) {
+export function createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, creativeVideoService, creativeTrendPlanService, adReportService, adLibraryService, brandMentionService, detailedReportService, taskDispatcher, logger = console }) {
   return async function handler(request, response) {
     const requestId = newRequestId();
     try {
@@ -222,6 +222,13 @@ export function createHandler({ verifyIdToken, repository, credentialService, co
       }
       const visibilityMatch = request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/naver-visibility-runs$/);
       if(request.method==="POST"&&visibilityMatch&&naverVisibilityService){if(!String(request.headers["content-type"]||"").toLowerCase().startsWith("application/json"))throw new ApiError("INVALID_INPUT","Content-Type은 application/json이어야 합니다.",415);let decoded;try{decoded=await verifyIdToken(bearer(request))}catch{throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401)}if(!decoded?.uid)throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401);const result=await naverVisibilityService.run({workspaceId:visibilityMatch[1],uid:decoded.uid,input:normalizeNaverVisibilityInput(await readJson(request))});return json(response,result.reused?200:201,{...result,requestId},requestId)}
+      const trendPlanMatch=request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/creative-trend-plan$/);
+      if(request.method==='POST'&&trendPlanMatch&&creativeTrendPlanService){
+        if(!String(request.headers['content-type']||'').toLowerCase().startsWith('application/json'))throw new ApiError('INVALID_INPUT','JSON 요청이 필요합니다.',415);
+        let decoded;try{decoded=await verifyIdToken(bearer(request));}catch{throw new ApiError('AUTH_REQUIRED','로그인을 확인해주세요.',401);}
+        if(!decoded?.uid)throw new ApiError('AUTH_REQUIRED','로그인을 확인해주세요.',401);
+        const result=await creativeTrendPlanService.plan({workspaceId:trendPlanMatch[1],uid:decoded.uid,input:await readJson(request)});return json(response,200,result,requestId);
+      }
       const videoMatch=request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/creative-video-runs$/);
       if(request.method==='POST'&&videoMatch&&creativeVideoService){if(!String(request.headers['content-type']||'').toLowerCase().startsWith('application/json'))throw new ApiError('INVALID_INPUT','Content-Type은 application/json이어야 합니다.',415);let decoded;try{decoded=await verifyIdToken(bearer(request));}catch{throw new ApiError('AUTH_REQUIRED','로그인을 다시 확인해주세요.',401);}if(!decoded?.uid)throw new ApiError('AUTH_REQUIRED','로그인을 다시 확인해주세요.',401);const result=await creativeVideoService.run({workspaceId:videoMatch[1],uid:decoded.uid,input:normalizeCreativeVideoInput(await readJson(request,3*1024*1024))});return json(response,result.reused?200:201,{...result,requestId},requestId);}
       const packMatch=request.url?.match(/^\/v1\/workspaces\/([A-Za-z0-9_-]{1,128})\/content-pack-runs$/);if(request.method==="POST"&&packMatch&&contentPackService){if(!String(request.headers["content-type"]||"").toLowerCase().startsWith("application/json"))throw new ApiError("INVALID_INPUT","Content-Type은 application/json이어야 합니다.",415);let decoded;try{decoded=await verifyIdToken(bearer(request))}catch{throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401)}if(!decoded?.uid)throw new ApiError("AUTH_REQUIRED","로그인을 다시 확인해주세요.",401);const result=await contentPackService.run({workspaceId:packMatch[1],uid:decoded.uid,input:normalizeContentPackInput(await readJson(request))});return json(response,result.reused?200:201,{...result,requestId},requestId)}
