@@ -125,9 +125,10 @@ function findTable(sheets) {
   const parsed = rows.slice(index + 1).map(row => {
     const get = key => row[mapping[key]] ?? "";
     const optional=key=>{const v=get(key);if(v==null||String(v).trim()==="")return null;const n=Number(String(v).replaceAll(",","").replace(/원$/,"").trim());if(!Number.isFinite(n)||n<0)throw new Error("광고 수치에 잘못된 값이 있어요.");return n;};
+    const required=key=>{const v=optional(key);if(v==null)throw new Error("노출·클릭·비용의 빈칸을 채워주세요.");return v;};
     const dateValue=get("date"),date=typeof dateValue==="number"||/^\d{5}(\.0+)?$/.test(String(dateValue))?new Date((Number(dateValue)-25569)*86400000).toISOString().slice(0,10):String(dateValue||"").slice(0,10);
     return { date,adId:String(get("adId")),accountId:String(get("accountId")),accountName:String(get("accountName")),currency:String(get("currency")||"KRW"),attributionWindow:String(get("attributionWindow")),conversionEventType:String(get("conversionEventType")),videoStarts:optional("videoStarts"),video3sViews:optional("video3sViews"),campaign: String(get("campaign") || "미분류"), group: String(get("group")), keyword: String(get("keyword")),
-      impr: optional("impr")??0, click: optional("click")??0, cost: optional("cost")??0,
+      impr: required("impr"), click: required("click"), cost: required("cost"),
       conv: optional("conv"), revenue: optional("revenue") };
   }).filter(row => row.impr || row.click || row.cost || row.conv || row.revenue);
   if (!parsed.length) throw new Error("분석할 광고 데이터 행이 없습니다.");
