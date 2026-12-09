@@ -59,7 +59,7 @@ function creativeDepth(model) {
     ['소재 밖의 구매 과정 점검',c=>c.decision==='개선 검토'&&['C','E'].includes(c.code),'타깃·지면 또는 상품 페이지·가격·재고·추적부터 확인하세요.'],
     ['판단 보류',c=>['목표 확인 필요','매출 미집계','표본 부족','학습 중 · 판단 보류'].includes(c.decision)||c.code==='U','목표와 원본 분모를 확보하기 전에 중단·확대를 권하지 않습니다.']
   ];
-  return block('구매 성과와 관심 지표를 함께 읽는 방법',table(['검토 유형','해당 소재','우선 행동'],groups.map(([label,test,action])=>[label,data.creatives.filter(test).length+'개',action]))+text('이 분류는 확정 원인이 아닙니다. 같은 계정·캠페인·통화·기여 기준의 수집된 숫자를 근거로 실험 순서를 정합니다.'))+
+  return block('구매 성과와 관심 지표를 함께 읽는 방법',table(['검토 유형','해당 소재','우선 행동'],groups.map(([label,test,action])=>[label,data.creatives.filter(test).length+'개',action])))+
     block('소재별로 확인할 원본과 분모',table(['소재 / 원본 ID','비교 범위','관찰 기간','영상 시작','3초 유지율','노출 / 클릭','구매 / ROAS','실험에서 확인할 것'],data.creatives.map(c=>[c.name+' / '+c.adId,c.basis.join(' · '),c.dates.length?c.dates[0]+' ~ '+c.dates.at(-1):'날짜 미제공',n(c.starts),pct(c.hook),n(c.metrics.impressions)+' / '+n(c.metrics.clicks),n(c.metrics.conversions)+' / '+pct(c.metrics.roas),c.action]),{fold:true,title:'전체 소재의 진단 근거'}));
 }
 
