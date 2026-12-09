@@ -72,14 +72,15 @@ test("재사용된 요청은 복호화나 공급자 호출을 다시 하지 않�
   assert.deepEqual(await service.run({workspaceId:"w",uid:"u",input}),expected);
 });
 
-test("브랜드 언급 결과는 종합 카드와 상세 탭에서 같은 수치로 연결된다",async()=>{
+test("브랜드 언급 결과는 상단 안내와 상세 탭에서 같은 수치로 연결된다",async()=>{
   const report={tool:"brand-mentions",query:"사브와",since:"2026-11-30T12:00:00Z",until:"2026-12-07T12:00:00Z",counts:{YouTube:1,Instagram:null},sources:{YouTube:"수집됨",Instagram:"수집 실패"},rows:[{platform:"YouTube",title:"사브와 후기",url:"https://www.youtube.com/watch?v=12345678901",publishedAt:"2026-12-06T12:00:00Z"}]};
   const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:"사브와",keywords:[]},reports:[report]})}});
   const html=await service.render({workspaceId:"w",uid:"u",input:normalizeDetailedReportRequest({projectId:"project-a",reportIds:["r"],sections:["mentions"]})});
   assert.match(html,/data-jump="mentions"/);
   assert.match(html,/id="panel-mentions"/);
-  assert.match(html,/유튜브<\/span><strong>1건/);
-  assert.match(html,/인스타그램<\/span><strong>미집계/);
+  assert.match(html,/브랜드 언급 1건/);
+  assert.match(html,/미집계/);
+  assert.doesNotMatch(html,/id="tab-summary"|id="panel-summary"/);
   assert.match(html,/watch\?v=12345678901/);
   assert.doesNotMatch(html,/선택 키워드 후보|확인한 0칸|디스플레이 광고비/);
 });
