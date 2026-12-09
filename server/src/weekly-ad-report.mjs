@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
+import { normalizeDisplayUpload } from "./display-upload.mjs";
 
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 const metrics = ["impr", "click", "cost", "conv", "revenue"];
@@ -51,6 +52,7 @@ export function normalizeWeeklyAdReport(body) {
   if (!analysis || !Number.isInteger(analysis.rowCount) || analysis.rowCount < 1 || analysis.rowCount > 10000) {
     throw new ApiError("INVALID_INPUT", "분석 행 수가 올바르지 않습니다.");
   }
+  if(body.adPlatform)return {projectId,idempotencyKey,sourceName,sheet,...normalizeDisplayUpload(body)};
   const rawRows = analysis.rawRows ? entries(analysis.rawRows, "rawRows", 10000) : null;
   if (rawRows && rawRows.length !== analysis.rowCount) throw new ApiError("INVALID_INPUT","원본 행 수와 분석 행 수가 다릅니다.");
   const recompute = rows => summary(Object.fromEntries(metrics.map(key=>[key,rows.reduce((sum,row)=>sum+row[key],0)])), "rawTotal");
@@ -71,6 +73,6 @@ export function normalizeWeeklyAdReport(body) {
 
 export function weeklyAdReportDigest(input) {
   return createHash("sha256").update(JSON.stringify({
-    projectId: input.projectId, sourceName: input.sourceName, sheet: input.sheet, analysis: input.analysis
+    projectId: input.projectId, sourceName: input.sourceName, sheet: input.sheet, analysis: input.analysis, ...(input.adPlatform?{adPlatform:input.adPlatform,platformName:input.platformName}:{})
   })).digest("hex");
 }
