@@ -32,7 +32,9 @@ test("기존 수집 원본의 임의 일반 키워드는 새 통합 보고서에
   assert.match(html, /사브와엘릭서/);
   assert.match(html, /사브와텍스처라이저/);
   assert.doesNotMatch(html, /헤어스프레이|14,150|<footer[\s>]/);
-  assert.match(html, /최근 30일 검색량/);
+  assert.match(html, /SKU 검색량 · 일별/);
+  assert.match(html, /SKU 검색량 · 주간 합계/);
+  assert.doesNotMatch(html, /최근 30일 검색량|다른 대상의 실행 제안 보기/);
 });
 
 test("국내 소재는 Apify로 제한하고 공식 API의 EU 범위를 검증한다", () => {
