@@ -2,8 +2,8 @@ import { metaReportExample } from "./meta-report-example.mjs";
 import { evaluateAuthenticity } from "../src/account-authenticity.mjs";
 export function createSampleModel() {
   const example=metaReportExample();
-  const displayRows=example.filter(row=>row.date>="2026-11-23");
-  const previousDisplayRows=example.filter(row=>row.date<"2026-11-23");
+  const displayRows=example.filter(row=>row.date>="2026-12-01");
+  const previousDisplayRows=example.filter(row=>row.date<"2026-12-01");
   const searchRows=[
     {campaign:"브랜드 검색",keyword:"우리 브랜드",impressions:50000,clicks:1500,cost:600000,conversions:100,revenue:3000000},
     {campaign:"브랜드 검색",keyword:"우리 브랜드 제품",impressions:25000,clicks:800,cost:360000,conversions:50,revenue:1500000},
