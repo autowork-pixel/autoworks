@@ -1,3 +1,4 @@
+import { importedDisplayRow } from "./display-upload.mjs";
 import {explicitKeywordScope,inKeywordScope} from "./report-keyword-policy.mjs";
 import { ApiError } from "./domain.mjs";
 import { renderDetailedReport } from "./report-html.mjs";
@@ -27,7 +28,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
-      const sourceKey=report.tool+"|"+(report.provider||"")+(report.tool==="ad-library"?"|"+report.query+"|"+report.country:"");
+      const sourceKey=report.tool+"|"+(report.provider||"")+(report.adImport?"|"+(report.platformName||""):"")+(report.tool==="ad-library"?"|"+report.query+"|"+report.country:"");
       if(seen.has(sourceKey)) throw new ApiError("INVALID_INPUT","같은 분석·매체의 결과는 한 번에 한 개씩 선택해주세요.");
       seen.add(sourceKey);
       model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
@@ -37,7 +38,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       }
       if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country})));model.availability.adtrends=true;}
       if(report.tool==="brand-mentions"&&Array.isArray(report.rows)){model.mentions={brand:report.query,since:report.since,until:report.until,sources:report.sources,counts:report.counts,rows:report.rows};model.availability.mentions=true;}
-      if(report.analysis?.rawRows?.length) {model.searchRows.push(...report.analysis.rawRows);model.availability.search=true;}
+      if(report.analysis?.rawRows?.length) {if(report.adImport){model.displayRows.push(...report.analysis.rawRows.map(importedDisplayRow));model.availability.display=true;}else{model.searchRows.push(...report.analysis.rawRows);model.availability.search=true;}}
       if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements);model.availability.seo=true;}
       if(report.tool==="naver-visibility"&&Array.isArray(report.rows)) {
         const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
