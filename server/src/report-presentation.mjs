@@ -1,3 +1,5 @@
+import { analyzeCreativeLearning } from './creative-learning.mjs';
+import { creativeTakeaway } from './report-takeaways.mjs';
 import { adCreativeKey } from "./ad-report-scope.mjs";
 import { aggregateMetrics, divide } from './report-intelligence.mjs';
 
@@ -21,7 +23,7 @@ export function metricCoverage(rows) {
 
 function sourceLink(value,label){try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||[...url.searchParams.keys()].some(key=>/access.?token|secret|api.?key|authorization/i.test(key)))return '';return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';}catch{return '';}}
 function creativeImage(value,label){try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||!/(^|\.)(fbcdn\.net|fbsbx\.com)$/.test(url.hostname)||[...url.searchParams.keys()].some(key=>/access.?token|secret|api.?key|authorization/i.test(key)))return '';return '<img src="'+esc(url.href)+'" alt="'+esc(label)+' 소재 미리보기" loading="lazy" referrerpolicy="no-referrer">';}catch{return '';}}
-export function creativeExplorer(rows, recommendations, namespace = '', {sample=false} = {}) {
+export function creativeExplorer(rows, recommendations, namespace = '', {sample=false,selectedSummary=false,policy={},introHtml=''} = {}) {
   const key=index=>esc((namespace ? namespace.replace(/[^a-zA-Z0-9_-]/g,'')+'-' : '')+index);
   const groups = new Map();
   for (const row of rows) {
@@ -33,6 +35,9 @@ export function creativeExplorer(rows, recommendations, namespace = '', {sample=
   const creatives = [...groups.values()].slice(0,sample?4:Infinity);
   const examples=[['실제 사용 장면','직접 써봤어요','제품을 쓰는 모습을 먼저 보여준 소재가 구매로 가장 많이 이어졌어요.','첫 장면은 유지하고 사용 장소만 바꾼 새 버전을 하나 추가하세요.','새 버전도 구매당 비용과 구매 수가 유지되는지 비교하세요.','#dceee4'],['제품 소개 영상','이런 불편 있나요?','제품 설명은 전달됐지만 구매 효율은 목표에 못 미쳤어요.','제품 설명부터 시작하지 말고 고객이 겪는 불편을 첫 3초에 보여주세요.','첫 3초 시청률과 구매당 비용이 함께 좋아지는지 확인하세요.','#eee4d8'],['혜택 안내 영상','지금 필요한 이유','첫 화면에서 제품을 선택할 이유가 충분히 드러나지 않은 것 같아요.','가격만 강조하지 말고 누구에게 필요한 제품인지 한 문장으로 보여주세요.','새 문구의 클릭률과 구매 수를 기존 소재와 비교하세요.','#e5e0f2'],['고객 후기 영상','써보니 달랐어요','후기와 사용 장면을 함께 보여준 형식이 목표 효율을 넘었어요.','후기의 핵심 한 문장을 먼저 보여주고 다른 고객 상황으로 새 버전을 만드세요.','다음 주에도 ROAS와 구매당 비용이 유지되는지 확인하세요.','#dfe9f5']];
   const names = items => sample?'소재 '+String(creatives.indexOf(items)+1).padStart(2,'0')+' · '+examples[creatives.indexOf(items)][0]:items[0].adName || items[0].adId || '미분류 소재';
+  const learning=selectedSummary?analyzeCreativeLearning(rows,policy):null;
+  const diagnoses=new Map((learning?.creatives||[]).map(c=>[c.sourceKey,c]));
+  const summaries=selectedSummary?creatives.map((items,index)=>{const diagnosis=diagnoses.get(adCreativeKey(items[0]));const result=diagnosis?creativeTakeaway(diagnosis,learning.policy):{problem:'이 소재의 반응을 판단할 원본이 부족해요.',action:'소재 ID와 노출·클릭·영상 지표를 확인하세요.'};return '<header class="report-takeaway creative-selection-summary" data-creative-summary="'+key(index)+'"'+(index?' hidden':'')+'><p class="takeaway-eyebrow">소재별 반응</p><div class="takeaway-item"><p class="takeaway-target">'+esc(names(items))+'</p><h2>'+esc(result.problem)+'</h2><div class="takeaway-action"><span>먼저 이렇게 해보세요</span><p>'+esc(result.action)+'</p></div></div></header>';}).join(''):'';
   const labels = creatives.map((items, index) => {
     const m = aggregateMetrics(items);
     return '<button data-creative="' + key(index) + '" aria-controls="creative-detail-' + key(index) + '" aria-pressed="' + (index === 0) + '"><span class="creative-symbol" aria-hidden="true">' + ((sample?'<span class="creative-example-cover" style="background:'+examples[index][5]+'"><b>'+examples[index][1]+'</b><small>'+examples[index][0]+'</small><i>▶</i></span>':creativeImage(items[0].thumbnailUrl,names(items)))||'<span class="creative-placeholder" aria-hidden="true">▶<small>소재 '+(index+1)+'</small></span>') + '</span><strong>' + esc(names(items)) + '</strong><span>' + esc(items[0].campaignName || '캠페인 미분류') + '</span><small>구매 ' + number(m.conversions) + ' · ROAS ' + number(m.roas) + (m.roas == null ? '' : '%') + '</small></button>';
@@ -44,13 +49,14 @@ export function creativeExplorer(rows, recommendations, namespace = '', {sample=
     const currency = first.currency || '통화 미확인';
     const dates = items.map(row=>row.date).filter(Boolean).sort();
     const sourceKey = adCreativeKey(first);
-    const advice = sample?[{area:'소재 분석 예시',target:names(items),problem:examples[index][2],evidence:'광고비 '+number(m.cost)+'원 · 매출 '+number(m.revenue)+'원 · 구매 '+number(m.conversions)+'건 · ROAS '+number(m.roas)+'%',action:examples[index][3],check:examples[index][4]}]:recommendations.filter(row=>row.sourceKey===sourceKey && row.section==='display');
+    const advice = sample&&!selectedSummary?[{area:'소재 분석 예시',target:names(items),problem:examples[index][2],evidence:'광고비 '+number(m.cost)+'원 · 매출 '+number(m.revenue)+'원 · 구매 '+number(m.conversions)+'건 · ROAS '+number(m.roas)+'%',action:examples[index][3],check:examples[index][4]}]:recommendations.filter(row=>row.sourceKey===sourceKey && row.section==='display').map(row=>selectedSummary?{...row,target:names(items)}:row);
+    if(selectedSummary&&!advice.length){const c=diagnoses.get(sourceKey);if(c){const t=creativeTakeaway(c,learning.policy);advice.push({area:'선택한 소재 분석',target:names(items),problem:t.problem,evidence:'노출 '+number(m.impressions)+'회 · 클릭 '+number(m.clicks)+'회 · 구매 '+number(m.conversions)+'건 · ROAS '+number(m.roas)+'%',action:t.action,check:'같은 조건의 다음 기간 클릭률·3초 시청률·구매당 비용'});}}
     const windowValue=key=>items.every(row=>Number.isFinite(row[key]))?items.reduce((sum,row)=>sum+row[key],0):null;
     const attribution=items.some(row=>row.clickAttributedPurchases!=null||row.viewAttributedPurchases!=null)?'<h4>전환 기여 창별 원본</h4><p class="meta">7일 클릭: 구매 '+number(windowValue('clickAttributedPurchases'))+' · 매출 '+number(windowValue('clickAttributedRevenue'))+' '+esc(currency)+' / 1일 조회: 구매 '+number(windowValue('viewAttributedPurchases'))+' · 매출 '+number(windowValue('viewAttributedRevenue'))+' '+esc(currency)+'. 보고된 창별 값이며, 합해서 전체 구매·매출을 만들지 않습니다.</p>':'';
     const origin=sample?'':'<div class="creative-origin">'+creativeImage(first.thumbnailUrl,names(items))+sourceLink(first.previewUrl,'원본 게시물')+sourceLink(first.landingUrl,'랜딩 페이지')+'</div><p class="meta">조회 시점 상태 '+esc(first.status||'미제공')+' · 설정 시작 '+esc(first.scheduledStart||'미제공')+' · 설정 종료 '+esc(first.scheduledEnd||'미제공')+'</p>';
     return '<article class="creative-detail block" id="creative-detail-' + key(index) + '" tabindex="-1"><p class="action-area">' + esc(first.platform || '매체 미확인') + ' · ' + esc(first.attributionWindow || '기여기간 미확인') + '</p><h4>' + esc(names(items)) + '</h4>'+origin+attribution+'<p>' + esc(first.campaignName || '캠페인 미분류') + ' · ' + esc(first.adGroupName || '광고세트 미분류') + '</p><div class="creative-stats">' + [['광고비',number(m.cost)+' '+esc(currency)],['구매·전환',number(m.conversions)],['구매당 비용',number(m.cpa)+(m.cpa==null?'':' '+esc(currency))],['광고비 대비 매출',number(m.roas)+(m.roas==null?'':'%')],['클릭률',number(m.ctr)+(m.ctr==null?'':'%')],['3초 시청률',number(retention)+(retention==null?'':'%')]].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div><p class="meta">관찰일 '+esc(dates.length ? dates[0]+' – '+dates.at(-1) : '미기록')+' · 원본 '+items.length+'행</p>'+(advice.length?actionCards(advice):'<div class="interpret"><div><b>추가 확인이 필요해요</b><p>현재 규칙에서 구체적인 수정안을 뒷받침할 근거가 부족합니다. 캠페인 목표와 전환 추적을 함께 확인하세요.</p></div></div>')+'<p class="meta">소재 원본과 설정은 확보된 항목만 표시합니다. 이미지·링크는 시간이 지나면 만료될 수 있으며, 설정 일정은 관찰 기간의 실제 집행일과 다릅니다.</p></article>';
   }).join('');
-  return '<h3>소재를 선택해 자세히 보기</h3><p>'+(sample?'소재 4개 예시 · 소재명과 장면 설명은 이해를 돕기 위한 예시입니다.':'같은 이름이어도 매체·계정·캠페인·집계 기준이 다르면 따로 표시합니다.')+'</p><div class="creative-explorer"><div class="creative-list" aria-label="광고 소재 목록">'+labels+'</div><div>'+details+'</div></div>';
+  return '<div class="creative-response">'+summaries+introHtml+'<h3>소재를 선택해 자세히 보기</h3><p>'+(sample?'소재 4개 예시 · 소재명과 장면 설명은 이해를 돕기 위한 예시입니다.':'같은 이름이어도 매체·계정·캠페인·집계 기준이 다르면 따로 표시합니다.')+'</p><div class="creative-explorer"><div class="creative-list" aria-label="광고 소재 목록">'+labels+'</div><div>'+details+'</div></div></div>';
 }
 
 export const PRESENTATION_STYLE = `

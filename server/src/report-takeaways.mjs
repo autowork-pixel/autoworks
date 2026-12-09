@@ -37,15 +37,7 @@ function takeaway(id, model, recommendations) {
     if(!creative) return missing;
     if(id === 'creative') {
       const concern = learning.creatives.find(row => ['A','B','D'].includes(row.code) && !row.learning) || creative;
-      const findings={
-        A:'3초 시청률 '+number(concern.hook)+'%와 클릭률 '+number(concern.metrics.ctr)+'%가 진단 참고 기준보다 낮아요.',
-        B:'클릭률이 '+number(concern.metrics.ctr)+'%로 진단 참고 기준 '+number(learning.policy.ctrLow)+'%보다 낮아요.',
-        C:'같은 조건의 소재보다 1,000회 노출 비용이 높은 편이에요.',
-        D:'영상 시작 100회 중 3초까지 본 사람이 '+number(concern.hook)+'명 정도예요.',
-        E:'클릭률과 노출 비용에서 진단 참고 기준의 경고 신호는 확인되지 않았어요.',
-        U:'소재 반응을 판단할 노출·영상·비교 수치가 부족해요.'
-      };
-      return {target:concern.name,problem:concern.learning?'아직 학습 중이라 소재 성과 판단을 보류해야 해요.':findings[concern.code],action:concern.learning?'학습이 끝난 뒤 같은 기간의 수치로 다시 비교하세요.':concern.action};
+      return creativeTakeaway(concern,learning.policy);
     }
     if(creative.decision === '개선 검토') return {target:creative.name,problem:'광고비 대비 매출이 '+number(creative.metrics.roas)+'%로 설정한 목표 '+number(model.displayPolicy.targetRoas)+'%에 못 미쳐요.',action:'이 소재의 구매당 비용과 제품 마진을 먼저 비교하세요. 소재별 반응 탭에서 첫 장면과 클릭률을 확인하고 수정안을 시험하세요.'};
     return {target:creative.name,problem:creative.decision === '목표 충족'?'설정한 ROAS 목표를 충족한 소재가 있어요.':creative.decision+' 상태라 성과를 더 확인해야 해요.',action:creative.decision === '목표 충족'?'같은 조건의 다른 소재와 구매당 비용을 비교하세요. 바로 예산을 늘리기 전에 다음 기간에도 성과가 유지되는지 확인하세요.':'목표 ROAS, 전환 추적과 집계 기간을 확인한 뒤 구매 성과를 다시 비교하세요.'};
@@ -78,4 +70,24 @@ export function reportTakeaway(id, title, model, recommendations) {
   const rows = id === 'summary' ? [...new Set(recommendations.filter(row => model.selected.includes(row.section) && model.availability?.[row.section] !== false).map(row => row.section))].slice(0,3).map(section => takeaway(section,model,recommendations)) : [takeaway(id,model,recommendations)];
   if(!rows.length) rows.push({problem:'선택한 분석의 결론을 내리려면 원본 확인이 먼저예요.',action:'각 탭에서 미집계 항목을 확인하고 필요한 데이터를 연결하세요.'});
   return '<header class="report-takeaway"><p class="takeaway-eyebrow">'+esc(title)+'</p>'+rows.map(row=>'<div class="takeaway-item">'+(row.target?'<p class="takeaway-target">'+esc(row.target)+'</p>':'')+'<h2>'+esc(row.problem)+'</h2><div class="takeaway-action"><span>먼저 이렇게 해보세요</span><p>'+esc(row.action)+'</p></div></div>').join('')+'</header>';
+}
+
+export function creativeTakeaway(concern,policy={}) {
+  const metrics=concern.metrics;
+  if(concern.learning)return {target:concern.name,problem:'아직 학습 중이라 소재 성과 판단을 보류해야 해요.',action:'학습이 끝난 뒤 같은 기간의 수치로 다시 비교하세요.'};
+  if(concern.decision==='표본 부족')return {target:concern.name,problem:'노출 '+number(metrics.impressions)+'회로 진단 참고 표본 '+number(policy.minimumImpressions)+'회에 못 미쳐요.',action:'같은 집계 기준의 노출·클릭·구매 표본을 더 확보한 뒤 소재를 평가하세요.'};
+  if(concern.code==='E') {
+    const observed='클릭률 '+number(metrics.ctr)+'% · ROAS '+number(metrics.roas)+'%';
+    if(concern.decision==='목표 충족')return {target:concern.name,problem:observed+'로 설정한 목표 '+number(policy.targetRoas)+'%를 충족했어요.',action:'현재 소재를 유지하면서 다음 기간의 구매당 비용과 구매 수를 비교하세요. 새 버전은 한 가지 변수만 바꿔 시험하세요.'};
+    if(concern.decision==='개선 검토')return {target:concern.name,problem:observed+'로 목표 '+number(policy.targetRoas)+'%에는 못 미쳐요. 클릭 이후의 구매 과정도 확인하세요.',action:'클릭률·노출 비용의 경고 신호는 없어 상품 페이지·가격·재고·구매 추적을 먼저 점검하세요. 같은 조건에서 구매당 비용이 개선되는지 확인하세요.'};
+    return {target:concern.name,problem:'클릭률은 '+number(metrics.ctr)+'%예요. '+(concern.decision==='매출 미집계'?'매출 원본이 없어 구매 효율은 판단할 수 없어요.':'ROAS 목표를 설정해야 구매 효율을 평가할 수 있어요.'),action:concern.decision==='매출 미집계'?'구매 이벤트·매출 추적과 기여 기준을 연결한 뒤 성과를 다시 확인하세요.':'제품 마진을 기준으로 목표 ROAS를 정하고 같은 기간의 구매 성과와 비교하세요.'};
+  }
+  const findings={
+    A:'3초 시청률 '+number(concern.hook)+'%와 클릭률 '+number(metrics.ctr)+'%가 진단 참고 기준보다 낮아요.',
+    B:'클릭률이 '+number(metrics.ctr)+'%로 진단 참고 기준 '+number(policy.ctrLow)+'%보다 낮아요.',
+    C:'1,000회 노출 비용이 '+number(metrics.cpm)+' '+(concern.basis[1]||'통화 미확인')+'로 같은 조건의 소재 중앙값 '+number(concern.cpmMedian)+'보다 높아요.',
+    D:'영상 시작 100회 중 3초까지 본 사람이 '+number(concern.hook)+'명 정도예요.',
+    U:'소재 반응을 판단할 노출·영상·비교 수치가 부족해요.'
+  };
+  return {target:concern.name,problem:findings[concern.code],action:concern.action};
 }
