@@ -13,7 +13,7 @@ export function createSampleModel() {
     {campaign:"일반 키워드",keyword:"제품 사용 순서",impressions:2400,clicks:8,cost:8000,conversions:0,revenue:0},
     {campaign:"집계 확인",keyword:"우리 브랜드 제품명",impressions:1200,clicks:30,cost:0,conversions:12,revenue:360000}
   ];
-  const visibility=[["제품 추천",3100,95,3,"주력 제품군과 직접 연결"],["생활용품 관리",5200,90,2,"일상 관리 관심과 연결"],["휴대용 제품",1200,85,4,"제품 사용 상황과 연결"],["관련 소모품",14000,25,0,"검색 수요는 높지만 제품형이 다름"]].map(([keyword,monthlyVolume,fitness,count,fitnessReason])=>({
+  const visibility=[["연관키워드 1",3100,95,3,"주력 제품군과 직접 연결"],["연관키워드 2",5200,90,2,"일상 관리 관심과 연결"],["연관키워드 3",1200,85,4,"제품 사용 상황과 연결"]].map(([keyword,monthlyVolume,fitness,count,fitnessReason])=>({
     keyword,monthlyVolume,fitness,fitnessReason,capturedAt:"2026-11-30T09:00:00+09:00",device:"PC",slots:Array.from({length:20},(_,i)=>({id:String(i+1),surface:i<6?"가격비교":i<10?"플러스스토어":i<15?"클립":i<19?"인플루언서 탭":"블로그",brand:[0,1,6,7].slice(0,count).includes(i)?"우리 브랜드":["경쟁 브랜드 A","경쟁 브랜드 B","기타 브랜드"][i%3],title:[0,1,6,7].slice(0,count).includes(i)?"우리 브랜드 관련 가상 노출":"기타 가상 노출",owned:[0,1,6,7].slice(0,count).includes(i),ad:i<2}))
   }));
   const platforms=["YouTube","Instagram","X","Threads"];
