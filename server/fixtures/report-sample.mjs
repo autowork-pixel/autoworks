@@ -1,17 +1,9 @@
-import { creativeScopeHash } from "../src/ad-report-scope.mjs";
+import { metaReportExample } from "./meta-report-example.mjs";
 import { evaluateAuthenticity } from "../src/account-authenticity.mjs";
 export function createSampleModel() {
-  const displayRows=[];
-  for(const [providerIndex,platform] of ["meta-ads","google-ads","naver-gfa"].entries()) {
-    for(let campaign=0;campaign<2;campaign++)for(let creative=0;creative<3;creative++)for(let day=0;day<7;day++) {
-      const cost=12000+providerIndex*3000+campaign*3500+creative*1500+day*800;
-      const conversions=2+((day+creative+campaign)%5);
-      displayRows.push({platform,accountId:platform+"-sample",accountName:platform+" 가상 광고계정",campaignId:"campaign-"+campaign,campaignName:campaign?"재방문 캠페인":"신규 고객 캠페인",adGroupId:"group-"+campaign,adGroupName:campaign?"방문자 30일":"일상 관심 고객",adId:"creative-"+campaign+"-"+creative,adName:["제품 소개 카드","제품 사용 장면","사용 전후 비교"][creative],date:"2026-11-"+String(23+day),currency:"KRW",attributionWindow:"샘플 구매 전환 기준",conversionEventType:"sample_purchase",impressions:Math.round(cost/[9000,12000,18000][creative]*1000),clicks:Math.round(cost/[9000,12000,18000][creative]*1000*[.008,.021,.016][creative]),videoStarts:providerIndex===0?200+day*5:null,video3sViews:providerIndex===0?Math.round((200+day*5)*(creative===0?.2:.6)):null,cost,conversions:providerIndex===2&&creative===1?null:conversions,revenue:providerIndex===2&&creative===1?null:conversions*(creative===0?6000:24000)});
-    }
-  }
-  // Fictional prior week is kept separate, never added to the current-period total.
-  const previousDisplayRows=displayRows.map(row=>{const prior=new Date(row.date+'T00:00:00Z');prior.setUTCDate(prior.getUTCDate()-7);const factor=row.adId.endsWith('-0')?.78:1.12;return {...row,date:prior.toISOString().slice(0,10),cost:Math.round(row.cost*factor),impressions:Math.round(row.impressions*factor*.9),clicks:Math.round(row.clicks*factor*1.1),conversions:row.conversions==null?null:Math.max(0,row.conversions-1),revenue:row.revenue==null?null:Math.round(row.revenue*(row.adId.endsWith('-0')?1.15:.82)),videoStarts:row.videoStarts==null?null:Math.round(row.videoStarts*.9),video3sViews:row.video3sViews==null?null:Math.round(row.video3sViews*.85)};});
-  for(const row of displayRows)if(row.adId.endsWith('-2')){const parent=row.adId.replace(/-2$/,'-0');row.adName='첫 장면 수정 [B-'+creativeScopeHash(row)+'-'+parent+'-2026-11-22]';}
+  const example=metaReportExample();
+  const displayRows=example.filter(row=>row.date>="2026-11-23");
+  const previousDisplayRows=example.filter(row=>row.date<"2026-11-23");
   const searchRows=[
     {campaign:"브랜드 검색",keyword:"우리 브랜드",impressions:50000,clicks:1500,cost:600000,conversions:100,revenue:3000000},
     {campaign:"브랜드 검색",keyword:"우리 브랜드 제품",impressions:25000,clicks:800,cost:360000,conversions:50,revenue:1500000},
