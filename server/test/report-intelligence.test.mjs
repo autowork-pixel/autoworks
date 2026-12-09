@@ -103,6 +103,18 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.ok(axisTicks.length>0);
   assert.ok(axisTicks.every(match=>!match[1].includes(".")&&match[0].includes('text-anchor="end"')));
   assert.match(html,/최근 게시물 3개의 댓글을 직접 읽고/);
-  assert.match(html,/지난 완전 주와 비교해 검색량/);
+  assert.match(html,/지난주와 비교해 검색량/);
   assert.match(html,/기획안의 장면 구성과 제품 표현을 검수/);
+});
+
+test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프의 수치를 해석한다",()=>{
+  const html=renderDetailedReport(createSampleModel());
+  const panel=html.slice(html.indexOf('id="panel-trends"'),html.indexOf('id="panel-display"'));
+  const daily=panel.indexOf('<h2>일별 수치</h2>'),weekly=panel.indexOf('<h3>주간 합계로 보는 긴 흐름</h3>'),channels=panel.indexOf('<h3>채널별 시장 언급');
+  assert.ok(daily>=0&&weekly>daily&&channels>weekly);
+  assert.equal((panel.match(/이 숫자의 의미/g)||[]).length,3);
+  assert.ok(panel.includes('주간 검색량은 2,650회에서 2,840회'));
+  assert.ok(panel.includes('최근 주에 확인된 브랜드 언급은 279건'));
+  assert.doesNotMatch(html,/핵심 결론|완전한 7일의 같은 출처·단위·추정 기준만 비교합니다/);
+  assert.ok(html.includes('비교 검색어−자사 검색량입니다.'));
 });
