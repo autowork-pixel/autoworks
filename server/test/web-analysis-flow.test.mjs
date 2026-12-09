@@ -31,5 +31,5 @@ test("저장된 결과 보기는 프로젝트·완료 상태·매체별 최신 �
 test("실제 네이버 검색 API 결과는 슬롯 점유율로 바꾸지 않고 웹에 표시한다",async()=>{
   const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:profile.brandName},profile:{...profile,keywordPolicy:"explicit"},reports:[{tool:"naver-visibility",capturedAt:"2026-12-06",rows:[{keyword:"사브와엘릭서",query:"사브와 사브와엘릭서",web:{rank:1,title:"공식 제품",url:profile.website},blog:{rank:null}}]}]})}});
   const html=await service.render({input:{sections:["seo"]}});
-  assert.match(html,/네이버 검색에서 공식 사이트가 보이나요/);assert.match(html,/사브와엘릭서/);assert.match(html,/1위 · 공식 제품/);assert.doesNotMatch(html,/<strong>100%|종합 점유<\/span><strong>100/);
+  assert.match(html,/검색했을 때 공식 페이지가 보이나요/);assert.match(html,/사브와엘릭서/);assert.match(html,/1위 · 공식 제품/);assert.doesNotMatch(html,/<strong>100%|종합 점유<\/span><strong>100/);
 });
