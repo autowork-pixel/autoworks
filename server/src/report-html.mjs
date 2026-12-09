@@ -132,17 +132,41 @@ function trendGraphNotes(model,daily,trends) {
 }
 
 
+
+function displayWeekAnalysis(scope,rows,previousRows,policy={}) {
+  const comparison=scope.comparison;
+  if(comparison.status!=='comparable')return '';
+  const changes=Object.fromEntries(comparison.metrics.map(row=>[row.key,row]));
+  const changeText=(key,label)=>{const c=changes[key];return c?.percent==null?'':label+'는 '+num(Math.abs(c.percent))+'% '+(c.percent>0?'늘었어요':c.percent<0?'줄었어요':'변화가 없어요');};
+  const volume=[changeText('cost','광고비'),changeText('revenue','광고 기여 매출'),changeText('conversions','구매 수')].filter(Boolean).join(', ')+'.';
+  const oldCreatives=new Set(previousRows.filter(row=>row.adId).map(adCreativeKey)).size;
+  const currentCreatives=new Set(rows.filter(row=>row.adId).map(adCreativeKey)).size;
+  let meaning=volume;
+  if(changes.roas?.delta!=null)meaning+=' 광고비 대비 매출은 '+num(Math.abs(changes.roas.delta))+'%p '+(changes.roas.delta>0?'높아졌어요.':changes.roas.delta<0?'낮아졌어요.':'차이가 없어요.');
+  if(changes.cpa?.percent!=null)meaning+=' 구매 한 건에 든 비용은 '+num(Math.abs(changes.cpa.percent))+'% '+(changes.cpa.percent>0?'늘었어요.':changes.cpa.percent<0?'줄었어요.':'차이가 없어요.');
+  if(Number.isFinite(policy.targetRoas)&&policy.targetRoas>0&&changes.roas?.current!=null&&changes.roas.current<policy.targetRoas)meaning+=' 다만 목표 '+pct(policy.targetRoas)+'에는 아직 못 미쳐요.';
+  if(oldCreatives&&currentCreatives)meaning+=' 집행 기록이 있는 소재는 '+oldCreatives+'개에서 '+currentCreatives+'개로 바뀌었어요.';
+  const hook=data=>data.length&&data.every(row=>Number.isFinite(row.videoStarts)&&Number.isFinite(row.video3sViews)&&row.videoStarts>=row.video3sViews)?divide(data.reduce((sum,row)=>sum+row.video3sViews,0),data.reduce((sum,row)=>sum+row.videoStarts,0),100):null;
+  const beforeHook=hook(previousRows),nowHook=hook(rows);
+  const response=[];
+  if(changes.ctr?.delta!=null)response.push('클릭률 '+pct(changes.ctr.previous)+' → '+pct(changes.ctr.current));
+  if(beforeHook!=null&&nowHook!=null)response.push('3초 시청률 '+pct(beforeHook)+' → '+pct(nowHook));
+  let action=changes.roas?.delta>0&&changes.revenue?.delta<0?'효율은 좋아졌지만 매출 총액은 줄었어요. 구매당 비용이 낮은 소재를 유지하면서, 줄어든 매출이 어느 캠페인에서 발생했는지 확인하세요.':changes.cpa?.delta>0?'구매 한 건에 쓰는 돈이 늘었어요. 비용이 큰 소재부터 클릭 이후 상품 페이지와 구매 추적을 점검하세요.':'효율이 유지되는 소재를 기준으로 새 버전을 하나씩 비교하세요. 매출과 구매당 비용을 함께 확인하세요.';
+  if(beforeHook!=null&&nowHook!=null&&nowHook<beforeHook)action+=' 3초 시청률도 낮아졌다면 첫 장면에 제품을 쓰는 상황을 먼저 보여주세요.';
+  return '<h3>지난주와 비교하면 무엇이 달라졌나요?</h3><p class="meta">'+esc(comparison.previous.since+' ~ '+comparison.previous.until+' → '+comparison.current.since+' ~ '+comparison.current.until)+'</p>'+note(meaning,action)+(response.length?'<p class="meta">'+esc(response.join(' · '))+'</p>':'');
+}
+
 function displayOverview(model) {
   const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{});
   if(!scopes.length)return '<h2>광고 성과를 확인할 원본이 없어요.</h2><p>광고비·구매·매출이 포함된 저장 결과를 연결해주세요.</p>';
   const provider=value=>({'meta-ads':'Meta 광고','google-ads':'Google Ads','naver-gfa':'네이버 GFA','kakao-moment':'카카오모먼트','x-ads':'X 광고','danggeun-ads':'당근마켓','other-ads':'기타 매체'})[value]||value||'매체 미확인';
-  return '<h2>쓴 광고비, 돌아온 매출, 다음에 바꿀 광고</h2>'+(model.isSample?'<p class="meta">제공된 Meta HTML의 성과 패턴을 익명화하고 수치를 재구성한 예시입니다.</p>':'')+scopes.sort((a,b)=>(a.platform==='meta-ads'?0:1)-(b.platform==='meta-ads'?0:1)).map(s=>{
+  return '<h2>쓴 광고비, 돌아온 매출, 다음에 바꿀 광고</h2>'+(model.isSample?'<p class="meta">제공된 두 주 Meta HTML의 수치를 비교한 익명 예시입니다.</p>':'')+scopes.sort((a,b)=>(a.platform==='meta-ads'?0:1)-(b.platform==='meta-ads'?0:1)).map(s=>{
     const same=row=>JSON.stringify([row.platform,row.accountId,row.currency||'통화 미확인',row.attributionWindow,row.conversionEventType])===JSON.stringify([s.platform,s.accountId,s.currency,s.attributionWindow,s.conversionEventType]);
-    const rows=(model.displayRows||[]).filter(same),learning=analyzeCreativeLearning(rows,model.displayPolicy||{});
+    const rows=(model.displayRows||[]).filter(same),previousRows=(model.previousDisplayRows||[]).filter(same),learning=analyzeCreativeLearning(rows,model.displayPolicy||{});
     const money=v=>v==null?'미집계':num(v)+(s.currency==='KRW'?'원':' '+esc(s.currency));
     const measured=key=>s.metrics.coverage[key]?.complete?s.metrics[key]:null;
     const value=(key,v)=>v==null?'미집계':key==='roas'?pct(v):key==='conversions'?num(v)+'건':money(v);
-    const delta=key=>{const change=s.comparison.status==='comparable'?s.comparison.metrics.find(row=>row.key===key):null;return change?.delta==null?'전주 비교 불가':change.percent==null?'전주 '+value(key,change.previous):'전주 대비 '+(change.percent>0?'+':'')+num(change.percent)+'%';};
+    const delta=key=>{const change=s.comparison.status==='comparable'?s.comparison.metrics.find(row=>row.key===key):null;if(change?.delta==null)return '전주 비교 불가';const movement=key==='roas'?(change.delta>0?'+':'')+num(change.delta)+'%p':change.percent==null?'변화율 산출 불가':(change.percent>0?'+':'')+num(change.percent)+'%';return '지난주 '+value(key,change.previous)+' · '+movement;};
     const cards=[['cost','광고비'],['revenue','광고 기여 매출'],['roas','광고비 대비 매출'],['conversions','구매·전환'],['cpa','구매당 비용']].map(([key,label])=>'<div><span>'+label+'</span><strong>'+value(key,['roas','cpa'].includes(key)?s.metrics[key]:measured(key))+'</strong><small>'+esc(delta(key))+'</small></div>').join('');
     const alerts=[];
     if(s.audit.duplicateRows)alerts.push('같은 날짜·소재가 반복된 '+s.audit.duplicateRows+'행을 먼저 확인하세요. 확인 전에는 합계로 예산을 판단하지 마세요.');
@@ -157,7 +181,7 @@ function displayOverview(model) {
     const daily=s.period.days?'<h3>날짜별 광고비와 매출</h3>'+lines([{label:'광고비',labels:s.daily.map(r=>r.date.slice(5)),values:s.daily.map(r=>r.metrics.coverage.cost.complete?r.metrics.cost:null)},{label:'광고 기여 매출',labels:s.daily.map(r=>r.date.slice(5)),values:s.daily.map(r=>r.metrics.coverage.revenue.complete?r.metrics.revenue:null)}])+note('같은 계정의 일별 광고비와 광고 기여 매출이에요. 두 선이 벌어진 날은 아래 일별 표로 구매 수도 함께 확인하세요.','비용은 늘었는데 매출이 따라오지 않은 날의 소재·상품 페이지·구매 추적을 확인하세요. 하루 수치만으로 광고를 중단하지 마세요.'):'';
     const details='<details class="block display-raw"><summary>캠페인·광고세트·소재·일별 상세 수치</summary>'+creativeTable(rows)+adTable(s.daily.map(r=>({label:r.date,metrics:r.metrics})),s.currency)+(s.previousOnlyCampaigns.length?'<h4>이전 기간에만 확인된 캠페인</h4>'+table(['캠페인','이전 광고비','확인할 일'],s.previousOnlyCampaigns.map(c=>[c.name,money(c.metrics.cost),'종료·중단 또는 현재 수집 누락 여부'])):'')+'</details>';
     const method='<details class="block"><summary>집계 기준과 누락된 데이터 확인</summary><p>'+esc(s.accountName+' · '+s.currency+' · '+(s.attributionWindow||'기여 기준 미확인')+' · '+(s.conversionEventType||'구매 이벤트 미확인'))+'</p>'+table(['지표','계산 기준'],[['광고비 대비 매출','광고 기여 매출 ÷ 광고비 × 100'],['구매당 비용','광고비 ÷ 구매·전환'],['전주 비교',s.comparison.status==='comparable'?s.comparison.previous.since+' ~ '+s.comparison.previous.until+' → '+s.comparison.current.since+' ~ '+s.comparison.current.until:s.comparison.reason]])+'<p class="meta">매체별 매출에는 전환 기여가 중복될 수 있어 합쳐서 실제 총매출로 보지 않아요. 누락된 지표는 미집계로 남겨요.</p></details>';
-    return '<section class="display-report-scope"><div class="display-scope-title"><h3>'+esc(rows[0]?.platformName||provider(s.platform))+'</h3><span>'+esc(s.accountName)+' · '+esc(s.period.since||'날짜 미확인')+' – '+esc(s.period.until||'')+'</span></div><div class="kpis">'+cards+'</div>'+(alerts.length?'<div class="display-data-alert">'+alerts.map(a=>'<p>'+esc(a)+'</p>').join('')+'</div>':'')+campaigns+actions+daily+details+method+'</section>';
+    return '<section class="display-report-scope"><div class="display-scope-title"><h3>'+esc(rows[0]?.platformName||provider(s.platform))+'</h3><span>'+esc(s.accountName)+' · '+esc(s.period.since||'날짜 미확인')+' – '+esc(s.period.until||'')+'</span></div><div class="kpis">'+cards+'</div>'+(alerts.length?'<div class="display-data-alert">'+alerts.map(a=>'<p>'+esc(a)+'</p>').join('')+'</div>':'')+displayWeekAnalysis(s,rows,previousRows,model.displayPolicy)+campaigns+actions+daily+details+method+'</section>';
   }).join('')+'<style>.display-report-scope{margin:30px 0 50px}.display-scope-title{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}.display-scope-title span{font-size:13px;color:#71877a}.display-data-alert{background:#fff4e5;border-left:3px solid #c39b59;padding:8px 18px;border-radius:8px}.display-data-alert p{margin:6px 0}.display-efficiency{background:#f1f7f3;padding:18px;border-radius:18px}.display-efficiency-row{display:grid;grid-template-columns:1.3fr 1.4fr 80px 90px;align-items:center;gap:15px;margin:18px 0}.display-efficiency-row small{display:block;font-size:12px;color:#71877a}.display-efficiency-row>span{font-size:12px}.display-efficiency-bar{height:18px;background:#e0eae5;border-radius:8px;overflow:hidden}.display-efficiency-bar i{display:block;height:100%;background:#388e74;border-radius:8px}.display-next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.display-next article{padding:22px;background:#eff4fa;border-radius:16px}.display-next article>span{font-size:12px;color:#547ca6;font-weight:700}.display-next h4{margin:10px 0;overflow-wrap:anywhere}.display-mini{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}.display-next small{color:#71877a}.display-next p{font-size:15px}@media(max-width:800px){.display-next{grid-template-columns:1fr}.display-efficiency-row{grid-template-columns:1fr 70px}.display-efficiency-bar{grid-column:1}.display-efficiency-row>span{grid-column:2}}</style>';
 }
 
