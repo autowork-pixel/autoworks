@@ -1,8 +1,9 @@
 const aliases = {
-  campaign: ["캠페인", "캠페인명"], group: ["광고그룹", "광고그룹명"], keyword: ["검색어", "키워드"],
-  impr: ["노출수", "노출"], click: ["클릭수", "클릭"], cost: ["총비용", "광고비", "비용"],
-  conv: ["총 전환수", "전환수", "구매완료 전환수"],
-  revenue: ["총 전환매출액(원)", "전환매출액", "매출액", "구매완료 전환매출액(원)"]
+  campaign: ["캠페인", "캠페인명", "Campaign name"], group: ["광고그룹", "광고그룹명", "광고세트", "광고세트명", "Ad set name"], keyword: ["검색어", "키워드", "소재명", "광고 이름", "Ad name"],
+  date:["날짜","일자","Day","Date"],adId:["소재ID","광고ID","Ad ID"],accountId:["계정ID","Account ID"],accountName:["계정명","Account name"],currency:["통화","Currency"],attributionWindow:["기여 기준","Attribution window"],conversionEventType:["구매 이벤트","Conversion event"],videoStarts:["영상 시작","동영상 재생","Video plays"],video3sViews:["3초 시청","3초 시청수","3-second video plays"],
+  impr: ["노출수", "노출", "Impressions"], click: ["클릭수", "클릭", "Clicks"], cost: ["총비용", "광고비", "비용", "Amount spent"],
+  conv: ["총 전환수", "전환수", "구매완료 전환수", "구매", "Purchases"],
+  revenue: ["총 전환매출액(원)", "전환매출액", "매출액", "구매완료 전환매출액(원)", "매출", "Purchase conversion value"]
 };
 const normalize = value => String(value ?? "").replace(/\s+/g, "").toLowerCase();
 const number = value => Number(String(value ?? "").replaceAll(",", "").replaceAll("%", "").trim()) || 0;
@@ -15,6 +16,7 @@ const optionalPercent = value => value == null ? "미제공" : percent(value);
 const apiBase = String(window.AUTOWORKS_API_BASE || "").replace(/\/$/, "");
 const accountState = { user: null, workspaceId: null };
 const providerLabels = { "meta-ads": "Meta Ads", "google-ads": "Google Ads", "kakao-moment": "카카오모먼트", "naver-searchad": "네이버 검색광고" };
+const excelPlatform=document.getElementById("excel-platform"),otherPlatform=document.getElementById("other-platform");
 const sourceType = document.getElementById("source-type"), excelSource = document.getElementById("excel-source"), apiPeriod = document.getElementById("api-period");
 const account = document.createElement("div"), loginButton = document.createElement("button"), projectSelect = document.createElement("select"), historySelect = document.createElement("select"), saveButton = document.createElement("button"), saveStatus = document.createElement("p");
 account.className = "card account-card";
@@ -122,16 +124,18 @@ function findTable(sheets) {
   const { name, rows, index, mapping } = best;
   const parsed = rows.slice(index + 1).map(row => {
     const get = key => row[mapping[key]] ?? "";
-    return { campaign: String(get("campaign") || "미분류"), group: String(get("group")), keyword: String(get("keyword")),
-      impr: number(get("impr")), click: number(get("click")), cost: number(get("cost")),
-      conv: "conv" in mapping ? number(get("conv")) : null, revenue: "revenue" in mapping ? number(get("revenue")) : null };
-  }).filter(row => row.impr || row.click || row.cost);
+    const optional=key=>{const v=get(key);if(v==null||String(v).trim()==="")return null;const n=Number(String(v).replaceAll(",","").replace(/원$/,"").trim());if(!Number.isFinite(n)||n<0)throw new Error("광고 수치에 잘못된 값이 있어요.");return n;};
+    const dateValue=get("date"),date=typeof dateValue==="number"||/^\d{5}(\.0+)?$/.test(String(dateValue))?new Date((Number(dateValue)-25569)*86400000).toISOString().slice(0,10):String(dateValue||"").slice(0,10);
+    return { date,adId:String(get("adId")),accountId:String(get("accountId")),accountName:String(get("accountName")),currency:String(get("currency")||"KRW"),attributionWindow:String(get("attributionWindow")),conversionEventType:String(get("conversionEventType")),videoStarts:optional("videoStarts"),video3sViews:optional("video3sViews"),campaign: String(get("campaign") || "미분류"), group: String(get("group")), keyword: String(get("keyword")),
+      impr: optional("impr")??0, click: optional("click")??0, cost: optional("cost")??0,
+      conv: optional("conv"), revenue: optional("revenue") };
+  }).filter(row => row.impr || row.click || row.cost || row.conv || row.revenue);
   if (!parsed.length) throw new Error("분석할 광고 데이터 행이 없습니다.");
   return { sheet: name, rows: parsed };
 }
 
 function aggregate(rows) {
-  const sum = key => rows.some(row => row[key] != null) ? rows.reduce((total, row) => total + (row[key] ?? 0), 0) : null;
+  const sum = key => rows.every(row => row[key] != null) ? rows.reduce((total, row) => total + (row[key] ?? 0), 0) : null;
   const result = Object.fromEntries(["impr", "click", "cost", "conv", "revenue"].map(key => [key, sum(key)]));
   result.ctr = result.impr > 0 && result.click != null ? result.click / result.impr * 100 : null;
   result.cpc = result.click > 0 && result.cost != null ? result.cost / result.click : null;
@@ -239,6 +243,8 @@ sourceType.addEventListener("change", () => {
   if (!excel) setDefaultPeriod();
   resetAnalysis();
 });
+excelPlatform.addEventListener("change",()=>{otherPlatform.closest("label").hidden=excelPlatform.value!=="other-ads";analysisGeneration++;resetAnalysis();});
+otherPlatform.addEventListener("input",()=>{analysisGeneration++;resetAnalysis();});
 document.getElementById("file").addEventListener("change", () => { analysisGeneration++; resetAnalysis(); });
 apiPeriod.addEventListener("input", () => { analysisGeneration++; resetAnalysis(); });
 document.getElementById("analyze").addEventListener("click", async () => {
@@ -259,10 +265,11 @@ document.getElementById("analyze").addEventListener("click", async () => {
   const requestUser = context.user, requestWorkspace = context.workspaceId, requestProject = context.projectId;
   try {
     if (provider === "excel") {
+      if(excelPlatform.value==="other-ads"&&!otherPlatform.value.trim())throw new Error("기타 매체명을 입력해주세요.");
       const { sheet, rows } = findTable(workbookSheets(await unzip(await file.arrayBuffer())));
       if (!analysisCurrent(context)) return;
       const analysis = analyze(rows);
-      latest = { generatedAt: new Date().toISOString(), source: file.name, sheet, analysis, analysisMode: "규칙 기반", sourceType: "excel" };
+      latest = { generatedAt: new Date().toISOString(), source: file.name, sheet, analysis, analysisMode: "규칙 기반", sourceType: "excel",adPlatform:excelPlatform.value==="search" ? null : excelPlatform.value,platformName:otherPlatform.value.trim() };
       render(file.name, sheet, analysis);
       status.textContent = `${integer(analysis.rowCount)}행 분석을 마쳤습니다. 결과는 이 브라우저에서만 볼 수 있습니다.`;
     } else {
@@ -323,7 +330,7 @@ saveButton.addEventListener("click", async () => {
     const response = await fetch(`${apiBase}/v1/workspaces/${encodeURIComponent(workspaceId)}/weekly-ad-reports`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${await user.getIdToken()}` },
       body: JSON.stringify({ projectId: selectedProject, sourceName: context.result.source, sheet: context.result.sheet,
-        analysis: context.result.analysis, idempotencyKey: crypto.randomUUID().replaceAll("-", "") })
+        analysis: context.result.analysis,...(context.result.adPlatform?{adPlatform:context.result.adPlatform,platformName:context.result.platformName}:{}), idempotencyKey: crypto.randomUUID().replaceAll("-", "") })
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -414,6 +421,7 @@ async function initAccount() {
     if (accountState.user && accountState.workspaceId && projectSelect.value) accountState.loadReports().catch(() => { saveStatus.textContent = "연결은 복구됐지만 저장 결과를 불러오지 못했습니다."; });
   });
 }
+sourceType.dispatchEvent(new Event("change"));
 initAccount().catch(() => { saveStatus.textContent = "계정 연결 화면을 준비하지 못했습니다."; });
 
 
