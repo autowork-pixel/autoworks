@@ -38,12 +38,12 @@ function lines(series) {
   const labels=first?first.labels.filter((_,i)=>i%4===0||i===first.labels.length-1).map(label=>{const i=first.labels.indexOf(label);return '<text x="'+(left+i*plotWidth/Math.max(1,first.labels.length-1))+'" y="220" text-anchor="middle">'+esc(label)+"</text>";}).join(""):"";
   return '<div class="line-chart"><svg role="img" aria-label="기간별 추이. 정확한 수치는 아래 표에서 확인할 수 있습니다." viewBox="0 0 800 230">'+grid+paths+labels+'</svg><div class="legend">'+series.map((s,i)=>'<span><i style="background:'+colors[i%4]+'"></i>'+esc(s.label)+"</span>").join("")+"</div></div>";
 }
-function dailyComparison(rows,brand) {
+function dailyComparison(rows,brand,limit=4) {
   const reference=rows.find(row=>row.brand===brand)||rows[0];
   if(!reference)return {dates:[],series:[]};
   const comparable=rows.filter(row=>row.basis===reference.basis&&row.unit===reference.unit&&row.source===reference.source);
   const dates=[...new Set(comparable.map(row=>row.date))].sort().slice(-14);
-  const brands=[brand,...new Set(comparable.map(row=>row.brand).filter(name=>name!==brand))].filter(name=>comparable.some(row=>row.brand===name)).slice(0,4);
+  const brands=[brand,...new Set(comparable.map(row=>row.brand).filter(name=>name!==brand))].filter(name=>comparable.some(row=>row.brand===name)).slice(0,limit);
   return {dates,series:brands.map(name=>({label:name,labels:dates.map(date=>date.slice(5)),values:dates.map(date=>comparable.find(row=>row.brand===name&&row.date===date)?.value??null)}))};
 }
 function adTable(rows,currency="KRW") { const money=value=>currency==="KRW"?won(value):(value==null?"미집계":num(value)+" "+currency); return table(["항목","비용","매출","ROAS","전환","CPA","노출","CPM","클릭","CTR","CPC"],rows.map(row=>{const m=row.metrics||row;return[row.label||row.date||row.keyword,money(m.cost),money(m.revenue)+(m.coverage?.revenue?.complete===false?" (확인된 부분합)":""),pct(m.roas),num(m.conversions),money(m.cpa),num(m.impressions),money(m.cpm),num(m.clicks),pct(m.ctr),money(m.cpc)];})); }
@@ -84,10 +84,28 @@ function marketMentionStack(activity,isSample=false) {
   if(previous&&known.length===5&&channels.every(([key])=>valid(previous.channels[key]))){const old=channels.reduce((sum,[key])=>sum+previous.channels[key],0),change=total-old;mentionMeaning+=' 앞선 주보다 '+num(Math.abs(change))+'건 '+(change>0?'늘었어요.':change<0?'줄었어요.':'차이가 없어요.');}
   const mentionAction=top?top[1]+'의 원본 게시물을 열어 고객이 자주 묻는 내용을 확인하세요. 언급이 적은 채널은 고객이 실제로 이용하는 곳인지 살펴보고, 맞는 채널에 사용 후기나 짧은 사용 영상을 추가해보세요.':'먼저 채널별 수집 상태를 확인하고 원본을 연결하세요. 미수집을 언급 0건으로 판단하지 마세요.';
   const observed=rows.some(r=>channels.some(([key])=>valid(r.channels[key])));
-  return '<h3>채널별 시장 언급 · 주차별 누적 막대</h3><p class="meta">인스타그램 · 유튜브 · X · 스레드 · 네이버 블로그에서 브랜드가 언급된 공개 콘텐츠 수입니다. 막대의 각 색은 채널별 건수이며, 전체 높이는 확인된 채널의 합계입니다.</p>'+
+  return '<h3>채널별 시장 언급 · 주차별 누적 막대</h3>'+
     (observed?'<div class="line-chart" style="padding:20px;background:#f1f7f2;border-radius:18px"><svg viewBox="0 0 800 275" role="img" aria-label="주차별 브랜드 언급을 인스타그램, 유튜브, X, 스레드, 블로그로 나눈 누적 막대그래프">'+grid+bars+'</svg><div class="legend">'+channels.map(([,label,color])=>'<span><i style="background:'+color+'"></i>'+label+'</span>').join('')+'</div></div>':'<p>채널별 언급 원본이 없습니다. 합계만 있는 값은 채널별로 나누어 추정하지 않습니다.</p>')+
     note(mentionMeaning,mentionAction)+table(["주차",...channels.map(([,label])=>label),"확인된 언급 합계","자사 발행"],rows.slice(-6).map(r=>{const count=channels.filter(([key])=>valid(r.channels[key]));return [r.week,...channels.map(([key])=>num(valid(r.channels[key])?r.channels[key]:null)),count.length?num(count.reduce((n,[key])=>n+r.channels[key],0))+(count.length<5?" (일부 채널)":''):"미집계",num(r.published)];}))+
-    '<p class="meta">'+(isSample?'채널별 건수는 화면 설명을 위한 가상 데이터입니다. ':'')+'미연결·미수집 채널은 0건으로 처리하지 않습니다. 자사 발행은 브랜드가 직접 올린 콘텐츠이며 시장 언급 누적 막대에 더하지 않습니다.</p>';
+    '';
+}
+
+
+function skuSearchComparison(model,period) {
+  const monthly=model.searchMonthly||[];
+  const names=new Set(monthly.filter(row=>row.keyword!==model.brand&&(row.type==='sku'||row.sku||row.productLine||row.keyword?.startsWith(model.brand+' '))).map(row=>row.keyword));
+  for(const row of model.searchDaily||[])if(row.type==='sku'||row.sku||row.productLine)names.add(row.brand);
+  if(!names.size)return '';
+  const rows=(model.searchDaily||[]).filter(row=>row.brand===model.brand||names.has(row.brand));
+  const daily=dailyComparison(rows,model.brand,Infinity);
+  const skuSeries=daily.series.filter(row=>names.has(row.label));
+  let body='';
+  if(skuSeries.length){
+    if(period==='daily')body=lines(daily.series)+table(['날짜',...daily.series.map(row=>row.label)],daily.dates.map((date,i)=>[date,...daily.series.map(row=>num(row.values[i]))]));
+    else {const series=weeklySearchSeries(rows);body=lines(series.map(row=>({label:row.brand,labels:row.weeks.map(w=>w.week.slice(5)),values:row.weeks.map(w=>w.value)})))+table(['주차',...series.map(row=>row.brand)],(series[0]?.weeks||[]).map(w=>[w.week,...series.map(row=>num(row.weeks.find(item=>item.week===w.week)?.value))]));}
+  } else body='<p class="meta">SKU의 '+(period==='daily'?'일별':'주간')+' 검색량은 미집계예요. 확인된 최근 30일 검색량으로 비교해보세요.</p>';
+  const comparison=monthly.filter(row=>row.keyword===model.brand||names.has(row.keyword));
+  return '<section class="sku-comparison"><h4>SKU 검색어 비교 · '+(period==='daily'?'일별':'주간')+'</h4>'+body+(comparison.length?'<h5>최근 30일 검색량</h5>'+table(['검색어','PC','모바일','합계'],comparison.map(row=>[row.keyword,num(row.pc),num(row.mobile),num(row.total)])):'')+'</section>';
 }
 
 function trendGraphNotes(model,daily,trends) {
@@ -135,7 +153,7 @@ export function renderDetailedReport(model) {
   }).join("");
   put("influencers","인플루언서 후보",'<h2>선택한 브랜드와 검색어에 맞는 후보</h2><p>브랜드 '+esc(model.brand)+' · 선택 키워드 '+esc((model.keywords||[]).join(", "))+'</p><div class="platform-filters"><button data-platform="all">전체</button>'+["YouTube","Instagram","X","Threads"].map(p=>'<button data-platform="'+p+'">'+p+"</button>").join("")+'</div><div class="table-wrap"><table><thead><tr>'+["플랫폼","채널·원본 URL","팔로워·구독자","최근 평균 조회","평균 반응도","계정 진정성","선정 이유","공개 이메일·연락","협업 기록"].map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+candidateRows+'</tbody></table></div>'+note("팔로워 수만으로 순위를 정하지 않아요. 선택 키워드가 공개 소개나 최근 콘텐츠에서 확인되는지를 먼저 봅니다.","후보의 원본 계정·최근 게시물을 확인하고, 실제 비용·협업 가능 여부는 별도 확인하세요. 공개 데이터에 없는 연락처는 추정하지 않아요.")+'<p class="meta">평균 조회·반응도·진정성·이메일은 실제 수집된 항목만 표시합니다.</p>');
   put("authenticity","계정 진정도",'<h2>반응의 질과 협업 가능성을 함께 봐요</h2>'+(model.authenticity||[]).map(row=>{const a=row.assessment,e=row.economics||estimateCollaboration({...row,verdict:a.verdict,fandom:a.fandom,references:model.references});return '<article class="block"><h3>'+esc(row.name)+' · '+esc(row.platform)+'</h3><div class="kpis"><div><span>평가 / 최종 적합도</span><strong>'+esc(a.verdict)+'</strong><small>'+esc(a.fit)+'</small></div><div><span>의심 점수</span><strong>'+num(a.score)+'</strong><small>확정 판정이 아닌 관찰 신호 합산</small></div><div><span>평소 조회 중앙값</span><strong>'+num(row.medianViews)+'</strong></div></div>'+table(["대표 포맷","유효 게시물","상위 평균 조회","상위 평균 반응도","댓글 표본"],[[a.sample.format,a.sample.posts,num(a.avgViews),pct(a.avgEngagement==null?null:a.avgEngagement*100),a.sample.comments]])+table(["점수","판단 근거"],a.signals.map(s=>[s.score,s.text]))+'<h4>광고와 검색 반등</h4>'+table(["광고 게시물","판단 가능","검색 반등","대기","판단 불가"],[[row.advertising.count,row.advertising.checked,row.advertising.rebound,row.advertising.pending,row.advertising.unknown]])+'<h4>협업 경제성 참고</h4>'+table(["항목","결과","계산 기준"],[["PPL 예상 조회",num(e.ppl.expectedViews),"평소 조회 중앙값 × 진정도 보정"],["PPL 참고 비용",won(e.ppl.referenceCost),"예상 조회 × 조회당 "+e.ppl.targetCpv+"원"],["공구 보수 / 기준 / 낙관",[e.groupBuy.low,e.groupBuy.base,e.groupBuy.high].map(won).join(" / "),e.groupBuy.status],["팬덤 구매력",e.fandom.level,e.fandom.verified?"YouTube 기준 규칙":"Instagram 미검증 참고"],["시청자 적합도",e.audience.level,e.audience.reason]])+note("진정도, 팬덤 신호, 콘텐츠 적합도는 서로 다른 판단이에요. 높은 조회수 자체를 부정 신호로 단정하지 않아요.","점수와 별개로 직접 확인할 신호를 살피고, 공구는 같은 플랫폼의 실제 기준 사례를 등록한 뒤 추산하세요.")+"</article>";}).join("")+'<p class="meta">진정도·PPL·공구 추산의 근거와 누락된 기준 사례를 함께 확인하세요.</p>');
-  put("trends","브랜드 검색량 추이",'<h2>일별 수치</h2><p>최근 14일 · 브랜드와 경쟁사의 일별 검색량</p>'+(daily.series.length?lines(daily.series)+graphNotes.daily+table(["날짜",...daily.series.map(s=>s.label)],daily.dates.map((date,i)=>[date,...daily.series.map(s=>num(s.values[i]))])):'<p>비교할 일별 원본이 없습니다.</p>')+'<h3>주간 합계로 보는 긴 흐름</h3>'+lines(trends.map(s=>({label:s.brand,labels:s.weeks.map(w=>w.week.slice(5)),values:s.weeks.map(w=>w.value)})))+graphNotes.weekly+'<h3>전체 주차 실적</h3>'+table(["주차",...trends.map(t=>t.brand)],(trends[0]?.weeks||[]).map(w=>[w.week,...trends.map(t=>num(t.weeks.find(x=>x.week===w.week)?.value))]))+marketMentionStack(model.activity,model.isSample));
+  put("trends","브랜드 검색량 추이",'<h2>일별 수치</h2><p>최근 14일 · 브랜드와 경쟁사의 일별 검색량</p>'+(daily.series.length?lines(daily.series)+graphNotes.daily+table(["날짜",...daily.series.map(s=>s.label)],daily.dates.map((date,i)=>[date,...daily.series.map(s=>num(s.values[i]))])):'<p>비교할 일별 원본이 없습니다.</p>')+skuSearchComparison(model,'daily')+'<h3>주간 합계로 보는 긴 흐름</h3>'+lines(trends.map(s=>({label:s.brand,labels:s.weeks.map(w=>w.week.slice(5)),values:s.weeks.map(w=>w.value)})))+graphNotes.weekly+'<h3>전체 주차 실적</h3>'+table(["주차",...trends.map(t=>t.brand)],(trends[0]?.weeks||[]).map(w=>[w.week,...trends.map(t=>num(t.weeks.find(x=>x.week===w.week)?.value))]))+skuSearchComparison(model,'weekly')+marketMentionStack(model.activity,model.isSample));
 
   put("references","협업 콘텐츠",'<h2>협업 콘텐츠의 반응까지 살펴봐요</h2><p>조회수와 좋아요·댓글·공유를 함께 봅니다. 댓글 유형은 수집 가능 범위와 분류 근거가 있을 때만 표시해요.</p>'+table(["플랫폼","콘텐츠","게시 후","조회","좋아요","댓글","공유·재게시","질문 댓글","구매 관심","추가 확인","적용 아이디어"],(model.referencesContent||[]).map(row=>[row.platform,row.title,row.days+"일",num(row.views),num(row.likes),num(row.comments),num(row.shares),num(row.commentSignals?.questions),num(row.commentSignals?.purchaseIntent),num(row.commentSignals?.needsReview),row.idea]))+note("반응은 게시 시점과 함께 읽어야 해요. 질문·구매 관심 댓글은 분류 기준과 표본을 확인한 뒤 해석합니다.","질문이 많은 주제로 다음 콘텐츠를 만들고, 공유가 늘어난 콘텐츠의 형식을 비교해보세요.")+'<p class="meta">수집된 공개 지표와 게시 시점을 기준으로 비교합니다.</p>');
   put("mentions","브랜드 언급 콘텐츠",brandMentionReport(model.mentions));
