@@ -55,7 +55,9 @@ export function createSampleModel() {
       const date=new Date(start);date.setUTCDate(date.getUTCDate()+day);
       searchDaily.push({brand:brands[b],date:date.toISOString().slice(0,10),value:weeklyDays[b][week][day],basis:"월간량 배분 추정 예시",unit:"추정 검색 건",source:"가상 일별 데이터"});
     }
-    activity.push({week:start.toISOString().slice(5,10),mentions:90+week*9+(week%3)*18,published:5+(week*7)%34});
+    const mentions=90+week*9+(week%3)*18;
+    const instagram=Math.round(mentions*(.25+(week%3)*.02)),youtube=Math.round(mentions*.16),x=Math.round(mentions*.09),threads=Math.round(mentions*.12);
+    activity.push({week:start.toISOString().slice(5,10),mentions,mentionsByChannel:{instagram,youtube,x,threads,blog:mentions-instagram-youtube-x-threads},published:5+(week*7)%34});
   }
   return {isSample:true,brand:"우리 브랜드",period:"2026.11.23 – 11.29",generatedAt:"2026.11.30",selected:["display","search","seo","influencers","authenticity","trends","references","production","adtrends"],keywords:["생활용품 관리","제품 추천"],adLibraryRows,displayRows,previousDisplayRows,displayPolicy:{targetRoas:200},searchRows,searchPolicy:{minimumClicks:20,minimumConversions:3,targetCpa:9000,targetRoas:300},visibility,candidates,authenticity,searchDaily,searchMonthly,activity,
     sourceSnapshots:[{tool:"가상 디스플레이 광고",provider:"Meta·Google·GFA 예시",records:displayRows.length},{tool:"가상 검색광고",provider:"검색어 예시",records:searchRows.length},{tool:"가상 검색 점유",provider:"PC 슬롯 예시",records:visibility.length},{tool:"가상 후보",provider:"공개 계정 예시",records:candidates.length},{tool:"가상 검색량",provider:"일별 추정 예시",records:searchDaily.length}],
