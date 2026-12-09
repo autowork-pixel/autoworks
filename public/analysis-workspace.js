@@ -1,5 +1,5 @@
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261207-mentions1";
+import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261209-display-upload";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 
@@ -72,6 +72,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
         if (!project) throw new Error("아직 저장된 분석이 없습니다. 연결할 항목을 확인하고 첫 분석을 실행해주세요.");
         await refreshReports();if(!valid())return;
         const selected = sections().length ? sections() : withProduction(analysisChoices.map(item => item.section || item.id));
+        if(reports.some(row=>row.projectId===project.id&&row.adImport&&row.status==="ready"))selected.push("display");
         const ids = latestAnalysisSources(reports, project.id, selected);
         if (!ids.length) throw new Error("선택한 항목에 저장된 결과가 없습니다. 새 분석을 실행해주세요.");
         await render(ids, selected); if (valid()) status.textContent = "저장된 최신 원본으로 분석했습니다. 새로 수집한 결과와 구분해 각 탭의 수집 날짜를 확인해주세요.";
