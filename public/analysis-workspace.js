@@ -1,6 +1,6 @@
-import { mountCreativeVideo } from './creative-video.js?v=20261209-video1';
+import { mountCreativeVideo } from './creative-video.js?v=20261209-flow2';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261209-video1";
+import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261209-flow2";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 

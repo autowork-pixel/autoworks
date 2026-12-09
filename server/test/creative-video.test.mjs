@@ -12,9 +12,9 @@ import {createHandler} from '../src/handler.mjs';
 import {frameTimes} from '../../public/creative-video.js';
 import {creativeVideoReport} from '../src/creative-video-report.mjs';
 const rows=Array.from({length:7},(_,i)=>({platform:'meta-ads',accountId:'a',currency:'KRW',attributionWindow:'7d',campaignId:'c',adGroupId:'g',adId:'ad',adName:'원본 소재',date:'2026-12-0'+(i+1),cost:100,impressions:1000,clicks:20,conversions:1,revenue:200}));
-const body=()=>({projectId:'p',sourceReportId:'source',sourceKey:adCreativeKey(rows[0]),idempotencyKey:'request-id-123456789',referenceReportIds:[],confirmSource:true,facts:'확인된 제품 정보',audience:'고객',callToAction:'상품 페이지 방문',video:{name:'test.mp4',duration:10,sha256:'a'.repeat(64),frames:frameTimes(10).map(time=>({time,image:'data:image/jpeg;base64,/9j/2Q=='}))}});
-const loaded=()=>({project:{brandName:'브랜드'},reports:[{tool:'weekly-ad',adPerformance:{rows}}]});
-const result=()=>({opening:'0초 제품이 보여요.',sequence:'대표 프레임으로 확인한 제품 소개 흐름',edits:[{observation:'제품만 보임',change:'사용 상황 먼저 제시',reason:'검증할 가설',frameIds:['f0'],referenceIds:[]}],ideas:[{title:'새 이야기',hook:'불편 상황',story:'사용 후 확인된 제품 정보와 CTA',frameIds:['f0'],referenceIds:[]}],experiment:{variable:'첫 장면',hold:'동일 타깃·예산·기간',measure:'3초 시청률과 구매당 비용'},limitations:'대표 프레임 사이 장면과 음성은 확인하지 못함'});
+const body=()=>({projectId:'p',sourceReportId:'source',sourceKey:adCreativeKey(rows[0]),idempotencyKey:'request-id-123456789',referenceReportIds:['library'],confirmSource:true,facts:'확인된 제품 정보',audience:'고객',callToAction:'상품 페이지 방문',video:{name:'test.mp4',duration:10,sha256:'a'.repeat(64),frames:frameTimes(10).map(time=>({time,image:'data:image/jpeg;base64,/9j/2Q=='}))}});
+const loaded=()=>({project:{brandName:'브랜드'},reports:[{tool:'weekly-ad',adPerformance:{rows}},{sourceReportId:'library',tool:'ad-library',rows:[{adId:'ref',title:'사용 과정',body:'제품 사용법을 보여주는 공개 광고',advertiser:'비교 브랜드'}]}]});
+const result=()=>({brandFit:'브랜드의 확인된 강점을 사용 상황으로 전달',trendInsight:'비교 표본의 사용 과정 표현을 적용',opening:'0초 제품이 보여요.',sequence:'대표 프레임으로 확인한 제품 소개 흐름',edits:[{observation:'제품만 보임',change:'사용 상황 먼저 제시',reason:'검증할 가설',performanceEvidence:'ROAS 200%, 구매 7건',frameIds:['f0'],referenceIds:['r0']}],ideas:[{title:'새 이야기',hook:'불편 상황',story:'사용 후 확인된 제품 정보와 CTA',brandReason:'확인된 강점 전달',trendReason:'사용 과정 표현 참고',frameIds:['f0'],referenceIds:['r0']}],experiment:{variable:'첫 장면',hold:'동일 타깃·예산·기간',measure:'3초 시청률과 구매당 비용'},limitations:'대표 프레임 사이 장면과 음성은 확인하지 못함'});
 test('대표 프레임 계획은 첫 3초와 전체 길이 끝을 포함하며 제한 수를 넘지 않는다',()=>{for(const duration of [1,2,3,10,180]){const t=frameTimes(duration);assert.equal(t[0],0);assert.ok(t.at(-1)>=duration-.1);assert.ok(t.length<=18);assert.ok(t.filter(v=>v<Math.min(3,duration)).length>=3);}});
 test('원격 프레임 URL·누락된 후반·중복 시간·초과 길이·미확인 연결을 거부한다',()=>{
  assert.ok(normalizeCreativeVideoInput(body()).creativeVideo.video.frames.length>3);
@@ -63,4 +63,26 @@ test('저장된 영상 분석만 열어도 원본 성과 스냅샷과 개선안�
  const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:'브랜드'},reports:[{tool:'content-pack',creativeVideoAnalysis:analysis}]})}});
  const html=await service.render({workspaceId:'w',uid:'u',input:normalizeDetailedReportRequest({projectId:'p',reportIds:['video'],sections:['creative']})});
  assert.match(html,/광고 소재 분석·개선/);assert.match(html,/사용 상황 먼저 제시/);assert.match(html,/원본 소재/);assert.doesNotMatch(html,/id="tab-adtrends"/);assert.doesNotMatch(html,/creative-selection-summary/);
+});
+
+const noAdBody=()=>{const b=body();b.mode='new';delete b.sourceReportId;delete b.sourceKey;delete b.video;return b;};
+const noAdLoaded=()=>({project:{brandName:'브랜드'},profile:{brandName:'브랜드',website:'https://brand.example',industry:'뷰티',subKeywords:['SKU1'],competitors:[{name:'경쟁 브랜드'}]},reports:[loaded().reports[1]]});
+test('기존 광고가 없으면 브랜드·트렌드만으로 신규 제작안을 만들고 성과·수정안을 만들지 않는다',async()=>{
+ const input=normalizeCreativeVideoInput(noAdBody()),context=creativeVideoContext(input,noAdLoaded());assert.equal(context.mode,'new');assert.equal(context.sourceRows.length,0);assert.equal(context.performance,null);assert.equal(context.brandContext.website,'https://brand.example');
+ const r=result();r.opening='기존 영상 미연결';r.sequence='신규 기획';r.edits=[];r.ideas[0].frameIds=[];let payload;
+ const output=await analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async(_url,options)=>{payload=JSON.parse(options.body);return{ok:true,json:async()=>({output_text:JSON.stringify(r)})};}});
+ assert.equal(payload.input[0].content.filter(r=>r.type==='input_image').length,0);assert.match(payload.instructions,/신규 소재만/);assert.equal(output.creativeVideoAnalysis.edits.length,0);assert.equal(output.creativeVideoAnalysis.video,null);
+ const html=creativeVideoReport(output.creativeVideoAnalysis);assert.match(html,/우리 브랜드에 맞는 이유/);assert.doesNotMatch(html,/기존 소재 수정/);
+ const bad={...r,edits:result().edits};await assert.rejects(analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async()=>({ok:true,json:async()=>({output_text:JSON.stringify(bad)})})}),e=>e.code==='PROVIDER_INVALID_RESPONSE');
+ const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:'브랜드'},reports:[{tool:'content-pack',creativeVideoAnalysis:output.creativeVideoAnalysis}]})}});
+ const report=await service.render({workspaceId:'w',uid:'u',input:normalizeDetailedReportRequest({projectId:'p',reportIds:['new'],sections:['creative']})});assert.ok(report.includes('우리 브랜드 + 트렌드'));assert.doesNotMatch(report,/추천 근거 · 기존 광고 성과/);
+});
+test('광고가 있어도 영상 없이 성과·브랜드·트렌드로 수정안과 신규안을 생성한다',async()=>{
+ const b=body();delete b.video;const input=normalizeCreativeVideoInput(b),context=creativeVideoContext(input,loaded()),r=result();r.edits[0].frameIds=[];r.ideas[0].frameIds=[];
+ const output=await analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async(_url,options)=>{const p=JSON.parse(options.body),facts=JSON.parse(p.input[0].content[0].text);assert.equal(facts.performance.cost,700);assert.match(p.instructions,/영상은 제공되지 않았다/);return{ok:true,json:async()=>({output_text:JSON.stringify(r)})};}});assert.equal(output.creativeVideoAnalysis.edits.length,1);assert.equal(output.creativeVideoAnalysis.ideas.length,1);
+});
+test('트렌드 원본이 없거나 비어 있으면 추천을 실행하지 않고, 없는 영상·비교 근거를 거부한다',async()=>{
+ const b=noAdBody();b.referenceReportIds=[];assert.throws(()=>normalizeCreativeVideoInput(b));
+ const input=normalizeCreativeVideoInput(noAdBody());assert.throws(()=>creativeVideoContext(input,{...noAdLoaded(),reports:[{tool:'ad-library',rows:[]}]}));
+ const context=creativeVideoContext(input,noAdLoaded()),r=result();r.edits=[];r.ideas[0].frameIds=['f0'];await assert.rejects(analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async()=>({ok:true,json:async()=>({output_text:JSON.stringify(r)})})}),e=>e.code==='PROVIDER_INVALID_RESPONSE');
 });
