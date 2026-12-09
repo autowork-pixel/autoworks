@@ -125,7 +125,9 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   assert.ok(panel.indexOf('kpis')<panel.indexOf('display-efficiency'));
   assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('display-next'));
   assert.match(panel,/전주 대비/);
-  assert.match(panel,/일부 성과만 확인된 상태/);
+  assert.doesNotMatch(panel,/Google Ads|네이버 GFA|카카오모먼트/);
+  const incomplete=renderDetailedReport({...model,displayRows:model.displayRows.map(row=>({...row,revenue:null}))});
+  assert.match(incomplete,/일부 성과만 확인된 상태/);
   assert.match(panel,/<details class="block display-raw">/);
   assert.match(panel,/집계 기준과 누락된 데이터 확인/);
   assert.doesNotMatch(panel,/어느 범위까지 믿을 수 있나요|다른 대상의 실행 제안 보기/);
