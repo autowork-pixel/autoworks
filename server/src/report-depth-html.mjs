@@ -76,7 +76,7 @@ function demandDepth(model) {
   const d=analyzeSearchDemand(model.searchDaily||[],model.searchMonthly||[],model.brand);
   return block('전주와 평소 수준을 함께 비교해요',table(['검색어','최근 완전 주','주간 검색량','전주 대비','직전 4주 평균','평소 대비','관찰 완전 / 불완전 주'],d.series.map(row=>[row.brand,row.current?.week||'비교 불가',n(row.current?.value),row.change?signed(row.change.percent,v=>pct(v)):'비교 불가',n(row.baseline),row.vsBaseline?signed(row.vsBaseline.percent,v=>pct(v)):'비교 불가',row.completeWeeks+' / '+row.incomplete])))+
     block('경쟁사와의 검색 격차가 좁혀졌나요?',kpis([['추적 검색어 내 자사 비중',pct(d.trackedShare),'전체 시장 점유율이 아닙니다.']])+table(['비교 검색어','이번 주 검색량 차이','전주 차이','격차 변화'],d.gaps.map(row=>[row.brand,signed(row.currentGap),signed(row.previousGap),row.previousGap==null?'비교 불가':signed(row.currentGap-row.previousGap)]))+text('비교 검색어−자사 검색량입니다.'))+
-    (d.monthly.length?block('브랜드·SKU별 검색 수요가 어디서 오나요?',table(['등록 검색어','최근 30일 PC','최근 30일 모바일','합계','모바일 비중'],d.monthly.map(row=>[row.keyword,n(row.pc),n(row.mobile),n(row.total),pct(row.mobileShare)]))+text('최근 30일 월간 조회와 주간 추정치를 같은 기간의 실제 검색 건수로 합산하지 않습니다.')):'');
+    (d.monthly.length?block('브랜드·SKU별 최근 30일 검색량',table(['등록 검색어','최근 30일 PC','최근 30일 모바일','합계','모바일 비중'],d.monthly.map(row=>[row.keyword,n(row.pc),n(row.mobile),n(row.total),pct(row.mobileShare)]))+text('최근 30일 월간 조회와 주간 추정치를 같은 기간의 실제 검색 건수로 합산하지 않습니다.')):'');
 }
 
 function opportunityChart(rows) {
