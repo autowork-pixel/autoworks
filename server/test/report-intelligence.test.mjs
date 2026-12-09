@@ -82,7 +82,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.match(html,/검색량 × 브랜드 적합성/);
   assert.match(html,/검색 영역별 점유/);
   assert.match(html,/날짜별 광고비와 매출/);
-  assert.match(html,/이번에는 이 광고부터 확인하세요/);
+  assert.match(html,/소재를 선택해 자세히 보기/);
   assert.match(html,/3초 시청률/);
   assert.match(html,/최근 14일/);
   assert.match(html,/가격비교/);
@@ -123,13 +123,13 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   const model=createSampleModel(),html=renderDetailedReport(model);
   const panel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-seo"'));
   assert.ok(panel.indexOf('kpis')<panel.indexOf('display-efficiency'));
-  assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('display-next'));
+  assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('creative-explorer'));
   assert.match(panel,/지난주/);
   assert.doesNotMatch(panel,/Google Ads|네이버 GFA|카카오모먼트/);
   const incomplete=renderDetailedReport({...model,displayRows:model.displayRows.map(row=>({...row,revenue:null}))});
   assert.match(incomplete,/일부 성과만 확인된 상태/);
   assert.match(panel,/<details class="block display-raw">/);
-  assert.match(panel,/집계 기준과 누락된 데이터 확인/);
+  assert.doesNotMatch(panel,/집계 기준과 누락된 데이터 확인/);
   assert.doesNotMatch(panel,/어느 범위까지 믿을 수 있나요|다른 대상의 실행 제안 보기/);
   const missing=renderDetailedReport({...model,previousDisplayRows:[]});
   assert.match(missing,/전주 비교 불가/);
@@ -150,4 +150,12 @@ test("두 주 메타 예시는 원본 주간 합계와 동일하고 효율·규�
  assert.match(p,/효율은 좋아졌지만 매출 총액은 줄었어요/);
  assert.match(p,/26개에서 12개/);
  assert.match(p,/목표 200%에는 아직 못 미쳐요/);
+});
+
+test("디스플레이·소재 탭의 카드와 우측 상세 패널은 고유 ID로 연결된다",()=>{
+ const html=renderDetailedReport(createSampleModel()),ids=[...html.matchAll(/id="(creative-detail-[^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.ok(ids.some(id=>id.startsWith('creative-detail-display-0-')));
+ for(const match of html.matchAll(/aria-controls="(creative-detail-[^"]+)"/g))assert.ok(ids.includes(match[1]));
+ assert.match(html,/button.closest\("\.creative-explorer"\)/);
 });
