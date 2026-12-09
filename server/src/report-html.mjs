@@ -93,7 +93,7 @@ function marketMentionStack(activity,isSample=false) {
 
 function skuSearchComparison(model,period) {
   const monthly=model.searchMonthly||[];
-  const names=new Set(monthly.filter(row=>row.keyword!==model.brand&&(row.type==='sku'||row.sku||row.productLine||row.keyword?.startsWith(model.brand+' '))).map(row=>row.keyword));
+  const names=new Set(monthly.filter(row=>row.keyword!==model.brand&&(row.type==='sku'||row.sku||row.productLine||row.keyword?.startsWith(model.brand))).map(row=>row.keyword));
   for(const row of model.searchDaily||[])if(row.type==='sku'||row.sku||row.productLine)names.add(row.brand);
   if(!names.size)return '';
   const rows=(model.searchDaily||[]).filter(row=>row.brand===model.brand||names.has(row.brand));
