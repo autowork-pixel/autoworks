@@ -49,11 +49,11 @@ for(const file of ['public/index.html','public/reports-next.html']) {
   const best=creatives.reduce((a,b)=>a.roas>b.roas?a:b);
   const adsBody=heading('PERFORMANCE INSIGHT','소재별 효율과 구매 수를 함께 봐야 해요.','동일 소재 3개 비교','blue')+`<div class="demo-number"><strong>${best.roas}<small>%</small></strong><span>${best.name} · 광고비 대비 매출</span></div><div class="demo-bars" role="img" aria-label="${creatives.map(c=>`${c.name} ROAS ${c.roas}%, 구매 ${c.purchases}건`).join(', ')}">${creatives.map(c=>`<div${c===best?' class="best"':''}><span>${c.name}</span><i><b style="--bar:${(c.roas/best.roas*100).toFixed(1)}%"></b></i><strong>${c.roas}%</strong></div>`).join('')}</div><p class="demo-basis">Meta 소재 예시 · 동일 기간의 관찰 수치 · 가상 데이터</p>`+action(`효율이 가장 높은 ‘${best.name}’의 구매는 ${best.purchases}건이에요. 비율만으로 예산을 늘리기보다 소재별 구매 수와 구매당 비용을 함께 확인하세요.`)+link('preview-ads','광고 성과 보고서 자세히 보기');
   html=html.replace(section(html,'demo-ads'),panel('ads','preview-ads',adsBody));
-  for(const [key,target] of [['creative','preview-ads'],['trend','preview-trend'],['influencer','preview-influencer']]) {
+  for(const [key,target] of [['creative','preview-creative'],['influencer','preview-influencer']]) {
     const block=section(html,`demo-${key}`);
-    if(!block.includes(`href="#${target}"`))throw new Error(`Incorrect detail destination for ${key}`);
+    if(!block.includes(`href="#${target}"`)&&!(key==='creative'&&block.includes('reports-sample.html#creative')))throw new Error(`Incorrect detail destination for ${key}`);
     if(!block.includes('data-summary-for='))html=html.replace(block,block.replace(`data-demo-panel="${key}"`,`data-demo-panel="${key}" data-summary-for="${target}"`));
   }
   writeFileSync(file,html);
-  console.log(`${file}: all six demo summaries mapped to their detailed previews.`);
+  console.log(`${file}: all five demo summaries mapped to their detailed previews.`);
 }

@@ -6,7 +6,7 @@ export const analysisChoices = [
   { id: "meta", title: "Meta 광고 성과", providers: ["meta-ads"], tool: "weekly-ad", section: "display" },
   { id: "google", title: "Google 광고 성과", providers: ["google-ads"], tool: "weekly-ad", section: "display" },
   { id: "naver", title: "네이버 검색광고", providers: ["naver-searchad"], tool: "weekly-ad", section: "search" },
-  { id: "adtrends", title: "광고 이미지·영상 트렌드", providers: ["apify"], tool: "ad-library" },
+  { id: "adtrends", title: "소재 개선을 위한 공개 광고 표본", providers: ["apify"], tool: "ad-library" },
   { id: "seo", title: "네이버 검색 노출", providers: ["naver-search"], tool: "naver-visibility" },
   { id: "influencers", title: "인플루언서 후보", providers: ["youtube"], tool: "influencer-candidate" },
   { id: "authenticity", title: "공식 SNS 계정 점검", providers: [], tool: "account-authenticity" },
@@ -16,13 +16,14 @@ export const analysisChoices = [
 export function analysisProject(projects, profile) { return projects.find(item => matchesProfileBrand(item.brandName || item.brand, profile)); }
 export function latestAnalysisSources(reports, projectId, sections) {
   const selected = new Set(sections), seen = new Set();
+  if(selected.has("display")||selected.has("adtrends"))selected.add("creative");
   return reports.filter(row => row.projectId === projectId && row.status === "ready").slice().sort((a,b) => {
     const stamp = row => row.createdAt?.toMillis?.() ?? (row.createdAt?.seconds ? row.createdAt.seconds * 1000 : Date.parse(row.capturedAt || row.createdAt || "") || 0);
     return stamp(b) - stamp(a);
   }).filter(row => {
-    const choice = row.adImport ? {section:"display",id:"display"} : analysisChoices.find(item => item.tool === row.tool && (row.tool !== "weekly-ad" || ({"meta-ads":"meta","google-ads":"google","naver-searchad":"naver"}[row.provider] || "naver") === item.id));
-    if (!choice || !selected.has(choice.section || choice.id)) return false;
-    const key = row.tool + "|" + (row.provider || "") + (row.adImport ? "|" + (row.platformName || "") : "") + (row.tool === "ad-library" ? "|" + row.query + "|" + row.country : "");
+    const choice = row.creativeVideoAnalysis ? {id:"creative"} : row.adImport ? {section:"display",id:"display"} : analysisChoices.find(item => item.tool === row.tool && (row.tool !== "weekly-ad" || ({"meta-ads":"meta","google-ads":"google","naver-searchad":"naver"}[row.provider] || "naver") === item.id));
+    if (!choice || (!selected.has(choice.section || choice.id)&&!(choice.id==="adtrends"&&selected.has("creative")))) return false;
+    const key = (row.creativeVideoAnalysis ? row.creativeVideoAnalysis.sourceKey+"|" : "")+row.tool + "|" + (row.provider || "") + (row.adImport ? "|" + (row.platformName || "") : "") + (row.tool === "ad-library" ? "|" + row.query + "|" + row.country : "");
     if (seen.has(key)) return false;
     seen.add(key); return true;
   }).slice(0,12).map(row => row.id);

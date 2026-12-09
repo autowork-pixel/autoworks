@@ -1,3 +1,4 @@
+import { createCreativeVideoService } from './creative-video-service.mjs';
 import { createCorsHandler } from "./cors-handler.mjs";
 import { createAccountDeletionHandler } from "./account-deletion-handler.mjs";
 import { createAccountDeletionRepository } from "./account-deletion-repository.mjs";
@@ -59,6 +60,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   const accountAuthenticityService = createAccountAuthenticityService({ repository: createAccountAuthenticityRepository({ database, serverTimestamp }), keyManager });
   const aiBlogService = createAiBlogService({ repository, keyManager, model: config.openAiModel });
   const naverVisibilityService = createNaverVisibilityService({ repository, keyManager });
+  const creativeVideoService = createCreativeVideoService({repository,keyManager,model:config.openAiModel});
   const contentPackService = createContentPackService({ repository, keyManager, model: config.openAiModel });
   const detailedReportService = createDetailedReportService({ repository });
   const adReportService = createAdReportService({ repository, keyManager });
@@ -73,7 +75,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   });
   const publicHandler = createCorsHandler({
     allowedOrigins: config.allowedOrigins,
-    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, adReportService, adLibraryService, brandMentionService, detailedReportService, taskDispatcher, logger })
+    handler: createHandler({ verifyIdToken, repository, credentialService, collabYouTubeService, collabInstagramService, contentReferenceService, influencerCandidateService, accountAuthenticityService, aiBlogService, naverVisibilityService, contentPackService, creativeVideoService, adReportService, adLibraryService, brandMentionService, detailedReportService, taskDispatcher, logger })
   });
   const contextLoader = createWorkerContextLoader({
     repository: createWorkerContextRepository({ database }), keyManager
