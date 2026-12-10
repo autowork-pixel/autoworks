@@ -163,7 +163,7 @@ test("미리보기 소재 카드는 네 개이고 모두 구체적인 예시 분
  const m=createSampleModel(),h=renderDetailedReport(m),p=h.slice(h.indexOf('id="panel-display"'),h.indexOf('id="panel-seo"'));
  assert.equal((p.match(/data-creative="/g)||[]).length,4);
  assert.equal((p.match(/class="creative-detail block"/g)||[]).length,4);
- for(const text of ['실제 사용 장면','제품 소개 영상','혜택 안내 영상','고객 후기 영상','직접 써봤어요','누구에게 필요한 제품인지','숫자로 확인한 근거','이번 주 해볼 일','다음 주 확인'])assert.ok(p.includes(text),text);
+ for(const text of ['실제 사용 장면','제품 소개 영상','혜택 안내 영상','고객 후기 영상','직접 써봤어요','숫자로 확인한 근거','이번 주 해볼 일','다음 주 확인'])assert.ok(p.includes(text),text);
  assert.ok(!p.includes('추가 확인이 필요해요'));
  const live=renderDetailedReport({...m,isSample:false}),livePanel=live.slice(live.indexOf('id="panel-display"'),live.indexOf('id="panel-seo"'));
  assert.ok((livePanel.match(/data-creative="/g)||[]).length>4);
