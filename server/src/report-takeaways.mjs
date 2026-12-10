@@ -7,7 +7,7 @@ const number = value => Number(value).toLocaleString('ko-KR',{maximumFractionDig
 
 function takeaway(id, model, recommendations) {
   const missing = {problem:'아직 이 분석의 결론을 낼 자료가 부족해요.',action:'분석 원본과 집계 기간을 연결한 뒤 다시 확인하세요.'};
-  if(model.availability?.[id] === false || (id === 'creative' && model.availability?.display === false)) return missing;
+  if(model.availability?.[id] === false) return missing;
   const advice = recommendations.filter(row => row.section === id);
   if(id==='display') {
     const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{}).sort((a,b)=>(b.metrics.cost||0)-(a.metrics.cost||0));
@@ -27,7 +27,7 @@ function takeaway(id, model, recommendations) {
     if(conflicts.length)return {problem:'ROAS와 구매당 비용 목표의 판정이 다른 검색어 '+conflicts.length+'개가 있어요.',action:'제품 마진과 객단가를 기준으로 목표를 정리하세요. 한 지표만 통과했다고 입찰가나 예산을 늘리지 마세요.'};
     if(!advice.length&&search.analysis.expansion.length)return {problem:'설정 목표와 최소 구매 표본을 충족한 검색어 '+search.analysis.expansion.length+'개를 확인했어요.',action:'전환 지연·검색 의도·상품 재고를 확인한 뒤 작은 범위에서 확대 시험을 하고 같은 기간의 구매당 비용을 다시 비교하세요.'};
   }
-  if(['display','creative','production'].includes(id)) {
+  if(['display','production'].includes(id)) {
     const learning = analyzeCreativeLearning(model.displayRows || [],model.displayPolicy || {});
     if(id === 'production') {
       const brief = learning.briefs[0];
@@ -35,11 +35,8 @@ function takeaway(id, model, recommendations) {
     }
     const creative = learning.creatives.find(row => row.decision === '개선 검토') || learning.creatives.find(row => row.learning) || learning.creatives[0];
     if(!creative) return missing;
-    if(id === 'creative') {
-      const concern = learning.creatives.find(row => ['A','B','D'].includes(row.code) && !row.learning) || creative;
-      return creativeTakeaway(concern,learning.policy);
-    }
-    if(creative.decision === '개선 검토') return {target:creative.name,problem:'광고비 대비 매출이 '+number(creative.metrics.roas)+'%로 설정한 목표 '+number(model.displayPolicy.targetRoas)+'%에 못 미쳐요.',action:'이 소재의 구매당 비용과 제품 마진을 먼저 비교하세요. 소재별 반응 탭에서 첫 장면과 클릭률을 확인하고 수정안을 시험하세요.'};
+
+    if(creative.decision === '개선 검토') return {target:creative.name,problem:'광고비 대비 매출이 '+number(creative.metrics.roas)+'%로 설정한 목표 '+number(model.displayPolicy.targetRoas)+'%에 못 미쳐요.',action:'이 소재의 구매당 비용과 제품 마진을 먼저 비교하세요. 아래 소재별 반응에서 첫 장면과 클릭률을 확인하고 수정안을 시험하세요.'};
     return {target:creative.name,problem:creative.decision === '목표 충족'?'설정한 ROAS 목표를 충족한 소재가 있어요.':creative.decision+' 상태라 성과를 더 확인해야 해요.',action:creative.decision === '목표 충족'?'같은 조건의 다른 소재와 구매당 비용을 비교하세요. 바로 예산을 늘리기 전에 다음 기간에도 성과가 유지되는지 확인하세요.':'목표 ROAS, 전환 추적과 집계 기간을 확인한 뒤 구매 성과를 다시 비교하세요.'};
   }
   if(id === 'mentions') {
@@ -48,7 +45,7 @@ function takeaway(id, model, recommendations) {
     const total = known.reduce((sum,key) => sum + result.counts[key],0);
     return {problem:known.length+'개 채널의 공개 검색 결과에서 브랜드 언급 '+number(total)+'건을 확인했어요.',action:'원본 글에서 제품 질문·구매 관심·고객 불편을 나눠보세요. 반복되는 질문부터 다음 콘텐츠에 반영하세요.'};
   }
-  if(id === 'adtrends') {
+  if(id === 'creative' || id === 'adtrends') {
     const rows = model.adLibraryRows || [], videos = (model.referencesContent || []).filter(row => ["YouTube","Instagram"].includes(row.platform));
     return rows.length || videos.length ? {problem:'공개 광고 '+rows.length+'개와 참고 콘텐츠 '+videos.length+'개를 비교할 수 있어요. 매출 성과는 확인되지 않았어요.',action:'원본에서 첫 장면·자막·제품 사용 장면을 확인하세요. 우리 제품에 맞는 표현 한 가지를 골라 새 소재로 시험하세요.'} : missing;
   }
