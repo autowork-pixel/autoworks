@@ -69,7 +69,7 @@ function takeaway(id, model, recommendations) {
 export function reportTakeaway(id, title, model, recommendations) {
   const rows = id === 'summary' ? [...new Set(recommendations.filter(row => model.selected.includes(row.section) && model.availability?.[row.section] !== false).map(row => row.section))].slice(0,3).map(section => takeaway(section,model,recommendations)) : [takeaway(id,model,recommendations)];
   if(!rows.length) rows.push({problem:'선택한 분석의 결론을 내리려면 원본 확인이 먼저예요.',action:'각 탭에서 미집계 항목을 확인하고 필요한 데이터를 연결하세요.'});
-  return '<header class="report-takeaway"><p class="takeaway-eyebrow">'+esc(title)+'</p>'+rows.map(row=>'<div class="takeaway-item">'+(row.target?'<p class="takeaway-target">'+esc(row.target)+'</p>':'')+'<h2>'+esc(row.problem)+'</h2><div class="takeaway-action"><span>먼저 이렇게 해보세요</span><p>'+esc(row.action)+'</p></div></div>').join('')+'</header>';
+  return '<header class="report-takeaway" data-focus-section="'+esc(id)+'"><p class="takeaway-eyebrow">'+esc(title)+'</p>'+rows.map(row=>'<div class="takeaway-item">'+(row.target?'<p class="takeaway-target">'+esc(row.target)+'</p>':'')+'<h2>'+esc(row.problem)+'</h2><div class="takeaway-action"><span>먼저 이렇게 해보세요</span><p>'+esc(row.action)+'</p></div></div>').join('')+'</header>';
 }
 
 export function creativeTakeaway(concern,policy={}) {
@@ -92,4 +92,3 @@ export function creativeTakeaway(concern,policy={}) {
   return {target:concern.name,problem:findings[concern.code],action:concern.action};
 }
 
-export function reportFocusSummary(id,model,recommendations){return takeaway(id,model,recommendations);}
