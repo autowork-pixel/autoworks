@@ -143,7 +143,7 @@ test("두 주 메타 예시는 원본 주간 합계와 동일하고 효율·규�
  assert.equal(sum(model.previousDisplayRows,'conversions'),62);
  assert.equal(sum(model.displayRows,'conversions'),55);
  const h=renderDetailedReport(model),p=h.slice(h.indexOf('id="panel-display"'),h.indexOf('id="panel-seo"'));
- assert.match(p,/2026-11-24 ~ 2026-11-30 → 2026-12-01 ~ 2026-12-07/);
+ assert.doesNotMatch(p,/제공된 두 주 Meta HTML|우리 브랜드 광고계정 ·|2026-11-24 ~ 2026-11-30 →|클릭률 1.5% →|소재 4개 예시|관찰일 |소재 원본과 설정은/);
  assert.match(p,/지난주 1,536,649원 · -51.5%/);
  assert.match(p,/\+68.9%p/);
  assert.match(p,/효율은 좋아졌지만 매출 총액은 줄었어요/);
