@@ -91,3 +91,5 @@ export function creativeTakeaway(concern,policy={}) {
   };
   return {target:concern.name,problem:findings[concern.code],action:concern.action};
 }
+
+export function reportFocusSummary(id,model,recommendations){return takeaway(id,model,recommendations);}
