@@ -46,7 +46,7 @@ function takeaway(id, model, recommendations) {
     return {problem:known.length+'개 채널의 공개 검색 결과에서 브랜드 언급 '+number(total)+'건을 확인했어요.',action:'원본 글에서 제품 질문·구매 관심·고객 불편을 나눠보세요. 반복되는 질문부터 다음 콘텐츠에 반영하세요.'};
   }
   if(id === 'creative' || id === 'adtrends') {
-    const rows = model.adLibraryRows || [], videos = (model.referencesContent || []).filter(row => ["YouTube","Instagram"].includes(row.platform));
+    const rows = model.adLibraryRows || [], videos = rows.length&&rows.every(row=>row.referenceOnly===true)?[]:(model.referencesContent || []).filter(row => ["YouTube","Instagram"].includes(row.platform));
     return rows.length || videos.length ? {problem:'공개 광고 '+rows.length+'개와 참고 콘텐츠 '+videos.length+'개를 비교할 수 있어요. 매출 성과는 확인되지 않았어요.',action:'원본에서 첫 장면·자막·제품 사용 장면을 확인하세요. 우리 제품에 맞는 표현 한 가지를 골라 새 소재로 시험하세요.'} : missing;
   }
   if(advice.length) {
