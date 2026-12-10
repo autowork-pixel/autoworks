@@ -75,8 +75,9 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     for(const report of comparisonReports)model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:'이전 기간 비교 원본',provider:report.provider,records:report.adPerformance.rows.length});
     for(const analysis of model.creativeVideoAnalyses)if(!model.displayRows.some(row=>adCreativeKey(row)===analysis.sourceKey))model.displayRows.push(...(analysis.sourceRows||[]));
     if(model.searchRows.length>10000||model.displayRows.length>10000||model.previousDisplayRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
-    model.availability.creative=model.availability.display||model.availability.adtrends||model.creativeVideoAnalyses.length>0;
-    model.availability.production=model.availability.display && model.displayRows.some(row=>Boolean(row.adId));
+    model.availability.display=model.availability.display||model.displayRows.length>0;
+    model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0;
+    model.availability.production=(model.availability.display && model.displayRows.some(row=>Boolean(row.adId)))||model.creativeVideoAnalyses.length>0;
     return renderDetailedReport(model);
   }};
 }
