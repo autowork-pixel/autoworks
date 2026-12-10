@@ -56,7 +56,7 @@ test('previous snapshots stay separate and owner repository receives all selecte
   let request;
   const service=createDetailedReportService({repository:{loadDetailedReportSources:async args=>{request=args;return {project:{brandName:'brand'},reports:[{tool:'weekly-ad',provider:'meta-ads',adPerformance:{rows:week(23)}},{tool:'weekly-ad',provider:'meta-ads',adPerformance:{rows:week(16)}}]};}}});
   const html=await service.render({workspaceId:'w',uid:'u',input:normalizeDetailedReportRequest({projectId:'p',reportIds:['now'],comparisonReportIds:['old'],sections:['display']})});
-  assert.deepEqual(request.reportIds,['now','old']);assert.match(html,/2026-11-16 ~ 2026-11-22/);assert.match(html,/700원/);
+  assert.deepEqual(request.reportIds,['now','old']);assert.match(html,/지난주 700원/);assert.match(html,/700원/);
   assert.throws(()=>normalizeDetailedReportRequest({projectId:'p',reportIds:['now'],comparisonReportIds:['now'],sections:['display']}));
 });
 test('automatic comparison uses matching existing periods and no additional data collection',()=>{
