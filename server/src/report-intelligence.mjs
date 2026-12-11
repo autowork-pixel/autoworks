@@ -110,7 +110,7 @@ export function rankCandidates(rows, { brand, keywords = [], contextKeywords = [
     const hosts = { YouTube:["youtube.com","www.youtube.com"], Instagram:["instagram.com","www.instagram.com"], X:["x.com","www.x.com","twitter.com","www.twitter.com"], Threads:["threads.net","www.threads.net","threads.com","www.threads.com"] };
     if (parsed.protocol !== "https:" || !hosts[row.platform].includes(parsed.hostname)) continue;
     parsed.search=""; parsed.hash="";
-    const key = row.platform + "|" + parsed.href.replace(/\/$/,"").toLowerCase();
+    const key = row.platform + "|" + (row.platform==="YouTube"&&parsed.pathname.startsWith("/channel/")?parsed.pathname:parsed.href.replace(/\/$/,"").toLowerCase());
     const followers = row.subscriberCount ?? row.followers ?? null;
     if (followers != null && (followers < subscriberMin || followers > subscriberMax)) continue;
     const evidence = [row.description || "", ...(row.recentPosts || []).map(post=>post.caption || post.title || "")].join(" ").toLowerCase();

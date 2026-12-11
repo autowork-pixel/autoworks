@@ -46,7 +46,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
         model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
       }
-      if(report.tool==="influencer-candidate"&&report.rows?.length) {model.candidates.push(...report.rows);model.candidateSearchPlan=report.searchPlan||null;model.availability.influencers=true;}
+      if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows);model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
       if(report.tool==="account-authenticity"&&report.result?.assessment) {
         const result=report.result;
         model.authenticity.push({name:result.accountUrl,platform:result.platform,followers:result.assessment.followers,medianViews:result.economics?.medianViews??null,

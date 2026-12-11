@@ -1,3 +1,4 @@
+import {loadRecommendationHistory,recommendationHistoryQuery,historySnapshot,excludeRecommended,recommendedAccounts} from './recommendation-history.mjs';
 import { assertBrandKeywordScope, explicitKeywordScope, inKeywordScope, parseReportProfile } from "./report-keyword-policy.mjs";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -461,6 +462,8 @@ export const repository = {
     });
   },
 
+  async loadInfluencerRecommendationHistory(args) {return loadRecommendationHistory({database,...args});},
+
   async reserveInfluencerCandidateRun({ workspaceId, uid, input }) {
     const workspace = database.doc(`workspaces/${workspaceId}`), project = workspace.collection("projects").doc(input.projectId), subscription = workspace.collection("subscriptions").doc("current"), access = workspace.collection("serverControls").doc("access"), control = database.doc("systemControls/automation"), credential = workspace.collection("providerCredentials").doc(input.platform&&input.platform!=="YouTube"?"apify":"youtube"), usage = workspace.collection("usage").doc(usagePeriod()), request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = influencerCandidateDigest(input);
@@ -489,16 +492,26 @@ export const repository = {
       const [runDoc, reservationDoc] = await Promise.all([transaction.get(run), transaction.get(reservation)]);
       if (!runDoc.exists || !reservationDoc.exists || runDoc.data().tool !== "influencer-candidate") throw new ApiError("INVALID_INPUT", "실행을 찾을 수 없습니다.", 404);
       if (runDoc.data().status !== "running" || reservationDoc.data().status !== "reserved") return { status: runDoc.data().status, reused: true };
+      let finalResult=result;
+      const project=workspace.collection('projects').doc(runDoc.data().projectId);
+      if(result&&Array.isArray(result.rows)){
+        const projectDoc=await transaction.get(project);
+        if(!projectDoc.exists)throw new ApiError('INVALID_INPUT','프로젝트를 찾을 수 없습니다.',404);
+        const history=historySnapshot(await transaction.get(recommendationHistoryQuery(workspace,runDoc.data().projectId)),{projectId:runDoc.data().projectId,platform:runDoc.data().inputSummary?.platform||'YouTube'});
+        const filtered=excludeRecommended(result.rows,history.accountKeys),accounts=recommendedAccounts(filtered.rows);
+        finalResult={...result,rows:filtered.rows,recommendedAccounts:accounts,recommendedAccountIds:accounts.map(a=>a.key),recommendationHistory:{windowDays:90,sourceReportCount:history.sourceReportCount,legacyReportCount:history.legacyReportCount,excludedCount:(result.recommendationHistory?.excludedCount||0)+filtered.excludedCount}};
+      }
       const usage = workspace.collection("usage").doc(reservationDoc.data().usagePeriod), usageDoc = await transaction.get(usage), current = usageDoc.data() || {}, runsReserved = Number(current.runsReserved || 0);
       if (!Number.isSafeInteger(runsReserved) || runsReserved < 1) throw new ApiError("USAGE_STATE_INVALID", "사용량 상태를 확인할 수 없습니다.", 503);
       const youtubeAttempt=providerCalled&&((runDoc.data().inputSummary?.platform||"YouTube")==="YouTube");
-      const succeeded = Boolean(result?.rows?.length), timestamp = FieldValue.serverTimestamp();
-      if (succeeded) transaction.set(workspace.collection("reports").doc(runId), { runId, projectId: runDoc.data().projectId, tool: "influencer-candidate", status: "ready", title: "인플루언서 후보", query: result.query, capturedAt: result.capturedAt, summary: `${result.rows.length}개 공개 채널 후보`, rows: result.rows, searchPlan:result.searchPlan||null, warnings:result.warnings||[], usage:result.usage||null, createdAt: timestamp });
-      transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1, succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded), apifyCalls:Number(current.apifyCalls||0)+(result?.usage?.apifyCalls||0), youtubeChannelSearchAttempts: Number(current.youtubeChannelSearchAttempts || 0) + Number(youtubeAttempt), youtubeCalls: Number(current.youtubeCalls || 0) + (result?.usage?.youtubeCalls ?? (youtubeAttempt ? 2 : 0)), youtubeQuotaUnits: Number(current.youtubeQuotaUnits || 0) + (result?.usage?.youtubeQuotaUnits ?? (youtubeAttempt ? 101 : 0)), updatedAt: timestamp }, { merge: true });
-      transaction.set(reservation, { status: "committed", actualRuns: 1, apifyCalls:result?.usage?.apifyCalls||0, youtubeChannelSearchAttempts: Number(youtubeAttempt), youtubeCalls: result?.usage?.youtubeCalls ?? (youtubeAttempt ? 2 : 0), youtubeQuotaUnits: result?.usage?.youtubeQuotaUnits ?? (youtubeAttempt ? 101 : 0), updatedAt: timestamp }, { merge: true });
-      transaction.set(run, { status: succeeded ? "succeeded" : "failed", resultReportId: succeeded ? runId : null, succeededItems: succeeded ? result.rows.length : 0, failedItems: succeeded ? 0 : 1, errorCode: succeeded ? null : errorCode || "PROVIDER_UNAVAILABLE", completedAt: timestamp, updatedAt: timestamp }, { merge: true });
+      const succeeded = Boolean(finalResult&&Array.isArray(finalResult.rows)), timestamp = FieldValue.serverTimestamp();
+      if(succeeded)transaction.update(project,{updatedAt:timestamp});
+      if (succeeded) transaction.set(workspace.collection("reports").doc(runId), { runId, projectId: runDoc.data().projectId, tool: "influencer-candidate", status: "ready", title: "인플루언서 후보", query: finalResult.query, capturedAt: finalResult.capturedAt, summary: `${finalResult.rows.length}개 공개 채널 후보`, rows: finalResult.rows, recommendationHistoryVersion:1, recommendedAccounts:finalResult.recommendedAccounts, recommendedAccountIds:finalResult.recommendedAccountIds, recommendationHistory:finalResult.recommendationHistory, searchPlan:finalResult.searchPlan||null, warnings:finalResult.warnings||[], usage:finalResult.usage||null, createdAt: timestamp });
+      transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1, succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded), apifyCalls:Number(current.apifyCalls||0)+(finalResult?.usage?.apifyCalls||0), youtubeChannelSearchAttempts: Number(current.youtubeChannelSearchAttempts || 0) + Number(youtubeAttempt), youtubeCalls: Number(current.youtubeCalls || 0) + (finalResult?.usage?.youtubeCalls ?? (youtubeAttempt ? 2 : 0)), youtubeQuotaUnits: Number(current.youtubeQuotaUnits || 0) + (finalResult?.usage?.youtubeQuotaUnits ?? (youtubeAttempt ? 101 : 0)), updatedAt: timestamp }, { merge: true });
+      transaction.set(reservation, { status: "committed", actualRuns: 1, apifyCalls:finalResult?.usage?.apifyCalls||0, youtubeChannelSearchAttempts: Number(youtubeAttempt), youtubeCalls: finalResult?.usage?.youtubeCalls ?? (youtubeAttempt ? 2 : 0), youtubeQuotaUnits: finalResult?.usage?.youtubeQuotaUnits ?? (youtubeAttempt ? 101 : 0), updatedAt: timestamp }, { merge: true });
+      transaction.set(run, { status: succeeded ? "succeeded" : "failed", resultReportId: succeeded ? runId : null, succeededItems: succeeded ? finalResult.rows.length : 0, failedItems: succeeded ? 0 : 1, errorCode: succeeded ? null : errorCode || "PROVIDER_UNAVAILABLE", completedAt: timestamp, updatedAt: timestamp }, { merge: true });
       transaction.set(workspace.collection("runRequests").doc(runDoc.data().requestDocumentId), { status: succeeded ? "succeeded" : "failed", updatedAt: timestamp }, { merge: true });
-      return { status: succeeded ? "succeeded" : "failed", reused: false };
+      return { status: succeeded ? "succeeded" : "failed", reused: false, ...(succeeded?{rows:finalResult.rows,recommendedAccounts:finalResult.recommendedAccounts,recommendedAccountIds:finalResult.recommendedAccountIds,recommendationHistory:finalResult.recommendationHistory}:{}) };
     });
   },
 
