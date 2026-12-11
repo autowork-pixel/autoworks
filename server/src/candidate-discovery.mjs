@@ -1,0 +1,64 @@
+import {ApiError} from './domain.mjs';
+import {evaluateAuthenticity,isAdPost} from './account-authenticity.mjs';
+const text=v=>String(v??'').slice(0,3000);
+const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+export const CANDIDATE_BATCH_SIZE=10;
+export function candidateSearchPlan(input){
+ const keywords=input.keywords||[],contexts=input.contextKeywords||[];
+ const sceneRules=[[/가글|구강|치약|입냄새/,'파우치 털기','직장인 아침루틴'],[/수면|코골이|숙면/,'부부 일상 브이로그','침실 루틴'],[/뷰티|스킨|화장|세럼|보습/,'스킨케어 루틴','파우치 털기'],[/청소|세제|생활용품/,'자취방 청소 루틴','살림템 사용 후기']];
+ const scenes=sceneRules.filter(([rule])=>keywords.some(k=>rule.test(k))).flatMap(([, ...terms])=>terms);
+ const queries=[...new Set([...contexts,...scenes,...keywords,...keywords.map(k=>k+' 사용 후기')])].slice(0,12);
+ return {brand:input.brand,keywords,queries,query:queries[(input.searchOffset||0)%queries.length],platform:input.platform||'YouTube',batchSize:10};
+}
+const shortDuration=value=>{const m=String(value||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return Boolean(m&&(Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0))<=180);};
+const mean=values=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null;
+function safeProfile(value,platform){try{const u=new URL(value),hosts={YouTube:['www.youtube.com','youtube.com'],Instagram:['www.instagram.com','instagram.com'],X:['x.com','www.x.com','twitter.com','www.twitter.com']};if(u.protocol!=='https:'||!hosts[platform]?.includes(u.hostname)||u.username||u.password||u.port)return null;const path=u.pathname.replace(/\/$/,'');if(platform==='YouTube'?!/^\/(?:channel\/[\w-]+|@[\w.-]+)$/.test(path):!/^\/[\w.]{1,30}$/.test(path)||/^\/(p|reel|explore|home|search|intent)$/i.test(path))return null;u.search='';u.hash='';return u.href;}catch{return null}}
+export function assessCandidate(row,input){
+ const recent=(row.recentPosts||[]).slice(0,10),comments=(row.commentSamples||[]).slice(0,100),valid=recent.filter(p=>number(p.views)>0);
+ const complete=valid.filter(p=>number(p.likes)!==null&&number(p.comments)!==null),views=complete.reduce((n,p)=>n+Number(p.views),0);
+ const er=views?complete.reduce((n,p)=>n+Number(p.likes)+Number(p.comments)+(row.platform==='X'?(number(p.shares)||0):0),0)/views*100:null;
+ const corpus=[row.description,...recent.map(p=>p.caption||p.title)].filter(Boolean).join(' '),keywords=[...new Set([...(input.keywords||[]),...(input.contextKeywords||[])])];
+ const matched=keywords.filter(k=>corpus.toLowerCase().includes(k.toLowerCase())),excluded=(input.excludeKeywords||[]).filter(k=>corpus.toLowerCase().includes(k.toLowerCase()));
+ const official=/(?:공식\s*(?:계정|채널|스토어)|official\s*(?:account|store)|쇼핑몰\s*공식)/i.test(row.description||'');
+ let authenticity=row.authenticity||null;
+ if(!authenticity){
+  if(row.platform==='X'){
+   const repeated=recent.length-new Set(recent.map(p=>text(p.caption).replace(/https?:\/\/\S+/g,'').trim())).size;
+   authenticity={verdict:'추가 확인',score:null,signals:[{score:0,text:recent.length+'개 게시물에서 동일 문구 '+repeated+'개 확인. X 전용 진정성 판정 기준은 검증 전입니다.'}],sample:{posts:recent.length,comments:comments.length,format:'X 게시물'}};
+  }else authenticity=evaluateAuthenticity({platform:row.platform==='YouTube'?'youtube':'instagram',followers:row.subscriberCount??row.followers,posts:recent.map(p=>({...p,views:number(p.views)||0,likes:number(p.likes),comments:number(p.comments)||0})),comments,ownerReplies:row.ownerReplies||0});
+ }
+ const emails=corpus.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[],publicEmail=emails[0]||null;
+ const status=excluded.length||official?'제외 검토':!matched.length?'관련성 확인':authenticity.verdict==='조회수 작업 의심'?'반응 확인':authenticity.verdict==='진성 소통'?'우선 검토':'추가 확인';
+ return {...row,channelUrl:safeProfile(row.channelUrl,row.platform),recentPosts:recent,commentSamples:comments,avgViews:mean(valid.map(p=>Number(p.views))),engagementPercent:er,engagementSample:complete.length,authenticity,matchedKeywords:matched,excludedKeywords:excluded,collaborationDecision:status,selectionReason:excluded.length?'제외 키워드 '+excluded.join(', ')+' 확인':official?'공식·판매 계정으로 보여 개인 창작자인지 확인하세요.':matched.length?'공개 소개·최근 콘텐츠에서 '+matched.join(', ')+' 확인':'검색 결과에 포함됐지만 최근 콘텐츠의 브랜드 관련성은 추가 확인이 필요해요.',publicEmail,publicEmailSource:publicEmail?row.channelUrl:null,contactStatus:publicEmail?'공개 소개·본문에서 이메일 확인':'공개 이메일 미확인 · 원본 프로필 확인',advertising:{count:recent.filter(isAdPost).length,checkedPosts:recent.length},coverage:{posts:recent.length,comments:comments.length},collaborationIdea:matched.length?'최근 '+matched[0]+' 콘텐츠의 형식에 제품 사용 장면을 자연스럽게 연결해보세요.':'최근 게시물에서 제품이 자연스럽게 등장할 생활 장면을 먼저 확인하세요.'};
+}
+async function candidatePool(rows,process){let cursor=0;await Promise.all(Array.from({length:Math.min(3,rows.length)},async()=>{while(cursor<rows.length){const row=rows[cursor++];await process(row);}}));}
+async function json(url,options,fetchImpl){let r;try{r=await fetchImpl(url,{...options,redirect:'error',signal:options.signal||AbortSignal.timeout(125000)})}catch{throw new ApiError('PROVIDER_UNAVAILABLE','공개 계정 자료를 가져오지 못했습니다.',503)}if(!r.ok)throw new ApiError([401,403].includes(r.status)?'PROVIDER_AUTH_FAILED':r.status===429?'PROVIDER_RATE_LIMIT':'PROVIDER_UNAVAILABLE','계정 수집 제공자 응답을 확인해주세요.',r.status===429?429:502);try{return await r.json()}catch{throw new ApiError('PROVIDER_INVALID_RESPONSE','계정 응답 형식이 올바르지 않습니다.',502)}}
+export async function collectCandidateBatch({input,apiKey,apifyToken,fetchImpl=fetch,now=()=>new Date()}){
+ const deadline=Date.now()+210000;const signal=()=>{if(Date.now()>=deadline)throw new ApiError('PROVIDER_UNAVAILABLE','실행 시간 내 일부 표본을 확보하지 못했습니다.',503);return AbortSignal.timeout(Math.min(125000,Math.max(1,deadline-Date.now())));};
+ const plan=candidateSearchPlan(input),capturedAt=now().toISOString(),usage={youtubeCalls:0,youtubeQuotaUnits:0,apifyCalls:0},warnings=[];
+ const yt=async(resource,params)=>{usage.youtubeCalls++;usage.youtubeQuotaUnits+=resource==='search'?100:1;return json(new URL('https://www.googleapis.com/youtube/v3/'+resource+'?'+new URLSearchParams(params)),{signal:signal(),headers:{accept:'application/json','x-goog-api-key':apiKey}},fetchImpl)};
+ const ap=async(actor,body)=>{usage.apifyCalls++;const r=await json('https://api.apify.com/v2/acts/'+actor+'/run-sync-get-dataset-items?timeout=120&memory=1024&maxTotalChargeUsd=0.5',{signal:signal(),method:'POST',headers:{authorization:'Bearer '+apifyToken,'content-type':'application/json'},body:JSON.stringify(body)},fetchImpl);if(!Array.isArray(r))throw new ApiError('PROVIDER_INVALID_RESPONSE','계정 목록 응답이 올바르지 않습니다.',502);return r.filter(r=>r&&!r.error).slice(0,10)};
+ let rows=[];
+ const eligible=r=>{const n=r.subscriberCount??r.followers;return n!=null&&n>=input.subscriberMin&&n<=input.subscriberMax};
+ if(plan.platform==='YouTube'){
+  if(!apiKey)throw new ApiError('PROVIDER_CREDENTIAL_REQUIRED','YouTube API 연결이 필요합니다.',409);
+  const search=await yt('search',{part:'snippet',type:'video',maxResults:'10',q:plan.query,regionCode:'KR',relevanceLanguage:'ko',safeSearch:'moderate'}),ids=[...new Set((search.items||[]).map(r=>r.snippet?.channelId||r.id?.channelId).filter(id=>/^[\w-]{1,128}$/.test(id||'')))].slice(0,10);
+  if(ids.length){const channels=await yt('channels',{part:'snippet,statistics,contentDetails',id:ids.join(',')});rows=(channels.items||[]).filter(c=>ids.includes(c.id)).map(c=>({platform:'YouTube',channelId:c.id,channelTitle:text(c.snippet?.title),description:text(c.snippet?.description),channelUrl:'https://www.youtube.com/channel/'+encodeURIComponent(c.id),subscriberCount:c.statistics?.hiddenSubscriberCount?null:number(c.statistics?.subscriberCount),thumbnailUrl:c.snippet?.thumbnails?.medium?.url||null,uploads:c.contentDetails?.relatedPlaylists?.uploads||null,capturedAt})).filter(eligible).slice(0,10);
+   await candidatePool(rows,async row=>{try{if(!row.uploads)return;const playlist=await yt('playlistItems',{part:'contentDetails',playlistId:row.uploads,maxResults:'10'}),videoIds=(playlist.items||[]).map(r=>r.contentDetails?.videoId).filter(id=>/^[\w-]{11}$/.test(id||'')).slice(0,10);if(!videoIds.length)return;const videos=await yt('videos',{part:'snippet,statistics,contentDetails',id:videoIds.join(',')});row.recentPosts=(videos.items||[]).slice(0,10).map(v=>({title:text(v.snippet?.title),caption:text(v.snippet?.description),date:v.snippet?.publishedAt||null,url:'https://www.youtube.com/watch?v='+v.id,views:number(v.statistics?.viewCount),likes:number(v.statistics?.likeCount),comments:number(v.statistics?.commentCount),isShort:shortDuration(v.contentDetails?.duration)}));const first=videoIds[0];try{const comments=await yt('commentThreads',{part:'snippet',videoId:first,maxResults:'20',textFormat:'plainText',order:'relevance'});row.commentSamples=(comments.items||[]).filter(c=>c.snippet?.topLevelComment?.snippet?.authorChannelId?.value!==row.channelId).map(c=>({text:text(c.snippet?.topLevelComment?.snippet?.textOriginal)}));}catch{warnings.push(row.channelTitle+': 댓글 표본 미수집')}}catch{warnings.push(row.channelTitle+': 최근 영상 일부 미수집')}delete row.uploads;});
+  }
+ }else{
+  if(!apifyToken)throw new ApiError('PROVIDER_CREDENTIAL_REQUIRED','Apify 연결이 필요합니다.',409);
+  if(plan.platform==='Instagram'){
+   const results=await ap('apify~instagram-search-scraper',{search:plan.query,searchType:'user',searchLimit:10}),handles=[...new Set(results.map(r=>r.username).filter(v=>/^[\w.]{1,30}$/.test(v||'')))].slice(0,10);
+   if(handles.length){const profiles=await ap('apify~instagram-profile-scraper',{usernames:handles});rows=profiles.filter(p=>handles.includes(p.username)&&!p.private&&!p.isPrivate).map(p=>({platform:'Instagram',handle:p.username,channelTitle:text(p.fullName||p.username),description:text(p.biography),channelUrl:'https://www.instagram.com/'+p.username+'/',subscriberCount:number(p.followersCount),capturedAt})).filter(eligible).slice(0,10);
+    await candidatePool(rows,async row=>{try{const posts=await ap('apify~instagram-reel-scraper',{username:[row.handle],resultsLimit:10});row.recentPosts=posts.filter(p=>!p.ownerUsername||p.ownerUsername.toLowerCase()===row.handle.toLowerCase()).map(p=>({caption:text(p.caption),url:text(p.url),date:p.timestamp||null,views:number(p.videoPlayCount??p.videoViewCount),likes:number(p.likesCount),comments:number(p.commentsCount),isShort:true,sponsored:p.isSponsored===true||p.paidPartnership===true}));row.commentSamples=posts.flatMap(p=>(p.latestComments||[]).map(c=>({text:text(c.text)}))).slice(0,100);}catch{warnings.push(row.channelTitle+': 릴스 표본 미수집')}});
+   }
+  }else{
+   const tweets=await ap('apidojo~tweet-scraper',{searchTerms:[plan.query],maxItems:10,sort:'Latest',tweetLanguage:'ko'}),authors=new Map();for(const t of tweets){const a=t.author||{};if(/^[\w]{1,15}$/.test(a.userName||'')&&!authors.has(a.userName.toLowerCase()))authors.set(a.userName.toLowerCase(),a)}
+   rows=[...authors.values()].map(a=>({platform:'X',handle:a.userName,channelTitle:text(a.name||a.userName),description:text(a.description),channelUrl:'https://x.com/'+a.userName,subscriberCount:number(a.followers),capturedAt})).filter(eligible).slice(0,10);
+   await candidatePool(rows,async row=>{try{const posts=await ap('apidojo~tweet-scraper',{searchTerms:['from:'+row.handle],maxItems:10,sort:'Latest'});row.recentPosts=posts.filter(p=>(p.author?.userName||'').toLowerCase()===row.handle.toLowerCase()).map(p=>({caption:text(p.text),url:text(p.url),date:p.createdAt||null,views:number(p.viewCount),likes:number(p.likeCount),comments:number(p.replyCount),shares:number(p.retweetCount)}));}catch{warnings.push(row.channelTitle+': 게시물 표본 미수집')}});
+  }
+ }
+ rows=rows.map(r=>assessCandidate({...r,discoveryQuery:plan.query},{...input,contextKeywords:[...(input.contextKeywords||[]),plan.query]})).filter(r=>r.channelUrl);const unique=new Map(rows.map(r=>[r.channelUrl.toLowerCase().replace(/\/$/,''),r]));
+ return {query:plan.query,searchPlan:plan,capturedAt,rows:[...unique.values()].slice(0,10),usage,warnings,collectionSummary:'검색 10건 이내 · 중복·범위 제외 후 실제 확보한 계정만 표시'};
+}

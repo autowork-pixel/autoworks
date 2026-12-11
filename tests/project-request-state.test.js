@@ -53,7 +53,7 @@ test("influencer-candidates.js 이전 조건·프로젝트 요청은 현재 후�
   assert.match(source, /function requestCurrent\(context\)/);
   assert.match(source, /el\.candidateForm\.addEventListener\("input",\(\)=>\{requestGeneration\+\+;requestKey=null;render\(\);update\(\)\}\)/);
   assert.match(source, /const context=\{generation:\+\+requestGeneration,user,workspaceId,projectId:el\.project\.value,fingerprint:formFingerprint\(\)\}/);
-  assert.match(source, /if\(!requestCurrent\(context\)\)return;render\(body\.rows\)/);
+  assert.match(source, /if\(!requestCurrent\(context\)\)return;render\(body\.rows,body\.capturedAt\)/);
   assert.match(source, /finally\{if\(requestCurrent\(context\)\)update\(\)\}/);
   assert.match(source, /const currentGeneration=\+\+historyGeneration/);
   assert.match(source, /currentGeneration!==historyGeneration/);

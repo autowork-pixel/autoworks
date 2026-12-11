@@ -9,6 +9,10 @@ function takeaway(id, model, recommendations) {
   const missing = {problem:'아직 이 분석의 결론을 낼 자료가 부족해요.',action:'분석 원본과 집계 기간을 연결한 뒤 다시 확인하세요.'};
   if(model.availability?.[id] === false) return missing;
   const advice = recommendations.filter(row => row.section === id);
+  if(id==='influencers') {
+    const rows=model.candidates||[],ready=rows.filter(r=>r.collaborationDecision==='우선 검토');
+    return {problem:ready.length?'브랜드와 관련된 콘텐츠를 만들고 반응도 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 진정성 근거를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
+  }
   if(id==='display') {
     const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{}).sort((a,b)=>(b.metrics.cost||0)-(a.metrics.cost||0));
     const duplicate=scopes.find(row=>row.audit.duplicateRows>0);

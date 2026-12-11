@@ -29,7 +29,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
-      const sourceKey=report.tool+"|"+(report.provider||"")+(report.creativeVideoAnalysis?"|"+report.creativeVideoAnalysis.sourceKey:"")+(report.adImport?"|"+(report.platformName||""):"")+(["ad-library","content-reference"].includes(report.tool)?"|"+report.query+"|"+report.country:"");
+      const sourceKey=report.tool+"|"+(report.provider||"")+(report.tool==="influencer-candidate"?"|"+(report.searchPlan?.platform||report.rows?.[0]?.platform||"YouTube"):"")+(report.creativeVideoAnalysis?"|"+report.creativeVideoAnalysis.sourceKey:"")+(report.adImport?"|"+(report.platformName||""):"")+(["ad-library","content-reference"].includes(report.tool)?"|"+report.query+"|"+report.country:"");
       if(seen.has(sourceKey)) throw new ApiError("INVALID_INPUT","같은 분석·매체의 결과는 한 번에 한 개씩 선택해주세요.");
       seen.add(sourceKey);
       model.sourceSnapshots.push({sourceReportId:report.sourceReportId||null,tool:report.tool||"분석 결과",provider:report.provider||"",records:report.adPerformance?.rows?.length??report.analysis?.rawRows?.length??report.surfaceMeasurements?.length??report.rows?.length??report.searchDaily?.length??0});
@@ -46,7 +46,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
         model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
       }
-      if(report.tool==="influencer-candidate"&&report.rows?.length) {model.candidates.push(...report.rows);model.availability.influencers=true;}
+      if(report.tool==="influencer-candidate"&&report.rows?.length) {model.candidates.push(...report.rows);model.candidateSearchPlan=report.searchPlan||null;model.availability.influencers=true;}
       if(report.tool==="account-authenticity"&&report.result?.assessment) {
         const result=report.result;
         model.authenticity.push({name:result.accountUrl,platform:result.platform,followers:result.assessment.followers,medianViews:result.economics?.medianViews??null,

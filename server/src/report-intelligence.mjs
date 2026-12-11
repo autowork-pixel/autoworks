@@ -101,7 +101,7 @@ export function analyzeVisibility(measurements) {
     thresholds:{volume:1000,fitness:70,description:"초기 분석 기준 · 운영 설정으로 변경 가능"},
     warning:"측정된 영역의 슬롯 점유입니다. 전체 네이버 트래픽 점유율과 구분합니다." };
 }
-export function rankCandidates(rows, { brand, keywords = [], subscriberMin = 0, subscriberMax = Infinity }) {
+export function rankCandidates(rows, { brand, keywords = [], contextKeywords = [], subscriberMin = 0, subscriberMax = Infinity }) {
   const unique = new Map();
   for (const row of rows) {
     const url = row.channelUrl || row.url;
@@ -114,15 +114,17 @@ export function rankCandidates(rows, { brand, keywords = [], subscriberMin = 0, 
     const followers = row.subscriberCount ?? row.followers ?? null;
     if (followers != null && (followers < subscriberMin || followers > subscriberMax)) continue;
     const evidence = [row.description || "", ...(row.recentPosts || []).map(post=>post.caption || post.title || "")].join(" ").toLowerCase();
-    const matched = keywords.filter(keyword=>evidence.includes(keyword.toLowerCase()));
-    const relevance = keywords.length ? matched.length / keywords.length : 0;
+    const terms=[...new Set([...keywords,...contextKeywords,...(row.discoveryQuery?[row.discoveryQuery]:[])])];
+    const matched = terms.filter(keyword=>evidence.includes(keyword.toLowerCase()));
+    const relevance = terms.length ? matched.length / terms.length : 0;
     const candidate = { ...row, channelUrl:parsed.href, brand, selectedKeywords:keywords, matchedKeywords:matched, relevance,
-      selectionReason:matched.length ? "공개 소개·최근 게시물에서 " + matched.join(", ") + " 확인" : "선택 키워드와의 직접 연결 근거 추가 확인",
+      selectionReason:row.collaborationDecision&&row.selectionReason?row.selectionReason:matched.length ? "공개 소개·최근 게시물에서 " + matched.join(", ") + " 확인" : "선택 키워드와의 직접 연결 근거 추가 확인",
       contactStatus:row.contactStatus || "공개 연락 방법 확인 필요", costStatus:"협업 비용 미확인",
       collectionStatus:row.capturedAt ? "수집됨" : "수집 시각 미확인" };
     if (!unique.has(key) || candidate.relevance > unique.get(key).relevance) unique.set(key,candidate);
   }
-  return [...unique.values()].sort((a,b)=>b.relevance-a.relevance || (b.subscriberCount || b.followers || 0)-(a.subscriberCount || a.followers || 0));
+  const stage={"우선 검토":0,"추가 확인":1,"관련성 확인":2,"반응 확인":3,"제외 검토":4};
+  return [...unique.values()].sort((a,b)=>(stage[a.collaborationDecision]??1)-(stage[b.collaborationDecision]??1)||b.relevance-a.relevance || (b.subscriberCount || b.followers || 0)-(a.subscriberCount || a.followers || 0));
 }
 export function weeklySearchSeries(rows) {
   const byGroup = groupBy(rows, row => JSON.stringify([row.brand,row.basis,row.unit,row.source]));
