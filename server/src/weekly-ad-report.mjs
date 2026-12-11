@@ -1,3 +1,5 @@
+import {normalizeSearchRow} from './search-ad-analysis.mjs';
+import {aggregateMetrics} from './report-intelligence.mjs';
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 import { normalizeDisplayUpload } from "./display-upload.mjs";
@@ -26,10 +28,16 @@ function summary(value, name) {
   result.roas = result.cost > 0 ? result.revenue / result.cost * 100 : 0;
   return result;
 }
-function entries(value, name, maximum) {
+function entries(value, name, maximum, raw=false) {
   if (!Array.isArray(value) || value.length > maximum) throw new ApiError("INVALID_INPUT", `${name} 개수가 올바르지 않습니다.`);
   return value.map((item, index) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new ApiError("INVALID_INPUT", `${name}[${index}] 형식이 올바르지 않습니다.`);
+    if(raw){
+      for(const key of ['campaign','group','keyword','name','date','since','until','platform','accountId','currency','attributionWindow','conversionEventType','adType','bidType','device','sku','product','placement','brand','campaignId','adGroupId','granularity'])if(item[key]!=null&&item[key]!=='')label(String(item[key]),key,key==='keyword'||key==='name'?80:160);
+      for(const key of [...metrics,'impressions','clicks','conversions','rev'])if(item[key]!=null)metric(item[key],key);
+      const r=normalizeSearchRow(item);if(r.cost==null||r.clicks==null||r.impressions==null)throw new ApiError('INVALID_INPUT','원본의 비용·노출·클릭을 확인해주세요.');
+      return {...r,name:r.keyword||r.campaign,impr:r.impressions,click:r.clicks,conv:r.conversions};
+    }
     return ({
     name: label(item.keyword || item.name || item.campaign, `${name}[${index}]`, 80),
     campaign: item.campaign ? label(item.campaign, "campaign", 80) : "",
@@ -53,9 +61,9 @@ export function normalizeWeeklyAdReport(body) {
     throw new ApiError("INVALID_INPUT", "분석 행 수가 올바르지 않습니다.");
   }
   if(body.adPlatform)return {projectId,idempotencyKey,sourceName,sheet,...normalizeDisplayUpload(body)};
-  const rawRows = analysis.rawRows ? entries(analysis.rawRows, "rawRows", 10000) : null;
+  const rawRows = analysis.rawRows ? entries(analysis.rawRows, "rawRows", 10000,true) : null;
   if (rawRows && rawRows.length !== analysis.rowCount) throw new ApiError("INVALID_INPUT","원본 행 수와 분석 행 수가 다릅니다.");
-  const recompute = rows => summary(Object.fromEntries(metrics.map(key=>[key,rows.reduce((sum,row)=>sum+row[key],0)])), "rawTotal");
+  const recompute = rows => {const m=aggregateMetrics(rows.map(normalizeSearchRow));return {impr:m.coverage.impressions.complete?m.impressions:null,click:m.coverage.clicks.complete?m.clicks:null,cost:m.coverage.cost.complete?m.cost:null,conv:m.coverage.conversions.complete?m.conversions:null,revenue:m.coverage.revenue.complete?m.revenue:null,ctr:m.ctr,cpc:m.cpc,cvr:m.cvr,roas:m.roas};};
   const groups = new Map();
   for (const row of rawRows || []) {
     const campaign=row.campaign || "미분류";
@@ -66,8 +74,8 @@ export function normalizeWeeklyAdReport(body) {
     projectId, idempotencyKey, sourceName, sheet,
     analysis: { rowCount: analysis.rowCount, total: rawRows ? recompute(rawRows) : summary(analysis.total, "total"),
       campaigns: rawRows ? [...groups].map(([name,rows])=>({name,campaign:name,...recompute(rows)})).sort((a,b)=>b.cost-a.cost).slice(0,20) : entries(analysis.campaigns, "campaigns", 20),
-      waste: entries(analysis.waste, "waste", 30),
-      winners: entries(analysis.winners, "winners", 20), ...(rawRows ? { rawRows } : {}) }
+      waste: entries(analysis.waste, "waste", 30,Boolean(rawRows)),
+      winners: entries(analysis.winners, "winners", 20,Boolean(rawRows)), ...(rawRows ? { rawRows } : {}) }
   };
 }
 

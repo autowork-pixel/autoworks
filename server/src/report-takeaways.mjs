@@ -1,3 +1,4 @@
+import {searchAdTakeaway} from './search-ad-analysis.mjs';
 import { analyzeAdDepth, analyzeSearchDepth } from "./report-depth.mjs";
 import { analyzeCreativeLearning } from './creative-learning.mjs';
 
@@ -25,13 +26,7 @@ function takeaway(id, model, recommendations) {
     const conflict=scopes.find(row=>row.decision.label==='목표 상충');
     if(conflict)return {target:conflict.accountName,problem:'ROAS와 구매당 비용 목표가 서로 다른 결론을 내고 있어요.',action:conflict.decision.reason};
   }
-  if(id==='search') {
-    const search=analyzeSearchDepth(model.searchRows||[],model.searchPolicy||{});
-    if(search.zeroCostRevenue.length)return {problem:'비용 0원에 매출이 기록된 검색어 '+search.zeroCostRevenue.length+'개가 있어요.',action:'브랜드검색 과금 방식과 비용 누락을 먼저 확인하세요. 해당 검색어는 ROAS로 확대하지 말고 나머지 검색어를 별도로 검토하세요.'};
-    const conflicts=search.analysis.keywords.filter(row=>row.decision==='목표 상충');
-    if(conflicts.length)return {problem:'ROAS와 구매당 비용 목표의 판정이 다른 검색어 '+conflicts.length+'개가 있어요.',action:'제품 마진과 객단가를 기준으로 목표를 정리하세요. 한 지표만 통과했다고 입찰가나 예산을 늘리지 마세요.'};
-    if(!advice.length&&search.analysis.expansion.length)return {problem:'설정 목표와 최소 구매 표본을 충족한 검색어 '+search.analysis.expansion.length+'개를 확인했어요.',action:'전환 지연·검색 의도·상품 재고를 확인한 뒤 작은 범위에서 확대 시험을 하고 같은 기간의 구매당 비용을 다시 비교하세요.'};
-  }
+  if(id==='search')return searchAdTakeaway(model);
   if(['display','production'].includes(id)) {
     const learning = analyzeCreativeLearning(model.displayRows || [],model.displayPolicy || {});
     if(id === 'production') {

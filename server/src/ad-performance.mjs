@@ -56,7 +56,7 @@ export function normalizeAdPerformanceRow(row) {
     cvr: ratio(conversions, clicks, 100),
     roas: ratio(revenue, cost, 100),
     attributionWindow: optionalText(row.attributionWindow, "attributionWindow", 80),
-    ...Object.fromEntries(['accountName','status','scheduledStart','scheduledEnd','conversionEventType','metadataStatus','learningStatus'].filter(key=>row[key]!=null).map(key=>[key,optionalText(row[key],key,160)])),
+    ...Object.fromEntries(['accountName','status','scheduledStart','scheduledEnd','conversionEventType','metadataStatus','learningStatus','campaignType'].filter(key=>row[key]!=null).map(key=>[key,optionalText(row[key],key,160)])),
     ...Object.fromEntries(['thumbnailUrl','previewUrl','landingUrl'].filter(key=>row[key]!=null).map(key=>{let url;try{url=new URL(row[key]);}catch{throw new ApiError('INVALID_PROVIDER_RESPONSE','소재 원본 URL을 확인해주세요.');}if(url.protocol!=='https:'||url.username||url.password||url.port||[...url.searchParams.keys()].some(name=>/access.?token|api.?key|secret|authorization/i.test(name)))throw new ApiError('INVALID_PROVIDER_RESPONSE','소재 원본 URL을 확인해주세요.');return [key,url.href];}))
   };
 }

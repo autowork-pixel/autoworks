@@ -3,7 +3,7 @@ export function previousAdSources(reports,currentIds,projectId) {
   const selected=new Set(currentIds),output=[];
   for(const id of currentIds) {
     const current=reports.find(row=>row.id===id);
-    if(!current||!['weekly-ad','ad-performance'].includes(current.tool)||current.provider==='naver-searchad')continue;
+    if(!current||!['weekly-ad','ad-performance'].includes(current.tool))continue;
     const start=Date.parse(current.since),end=Date.parse(current.until);
     if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)continue;
     const length=end-start+86400000,priorEnd=start-86400000,priorStart=start-length;

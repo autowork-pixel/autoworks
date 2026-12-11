@@ -68,7 +68,7 @@ async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(
     url.searchParams.set("id",campaign.nccCampaignId);url.searchParams.set("fields",JSON.stringify(["impCnt","clkCnt","salesAmt","ccnt"]));
     url.searchParams.set("timeRange",JSON.stringify({since:input.since,until:input.until}));url.searchParams.set("timeIncrement","1");
     const payload = await providerJson(url,{headers:naverAdHeaders(credentials,"/stats")},fetchImpl);
-    rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,since:input.since,until:input.until}));
+    rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:input.since,until:input.until}));
   }
   return rows;
 }

@@ -1,5 +1,6 @@
 const aliases = {
   campaign: ["캠페인", "캠페인명", "Campaign name"], group: ["광고그룹", "광고그룹명", "광고세트", "광고세트명", "Ad set name"], keyword: ["검색어", "키워드", "소재명", "광고 이름", "Ad name"],
+  platform:['매체','광고매체','채널'],adType:['캠페인유형','광고유형'],bidType:['입찰유형'],device:['기기','디바이스','PC/MO'],sku:['광고집행 상품명','상품명','SKU'],placement:['광고 노출 지면','노출지면','지면'],brand:['브랜드'],since:['시작일','기간 시작'],until:['종료일','기간 종료'],conv14:['총 주문수(14일)'],revenue14:['총 전환매출액(14일)'],
   date:["날짜","일자","Day","Date"],adId:["소재ID","광고ID","Ad ID"],accountId:["계정ID","Account ID"],accountName:["계정명","Account name"],currency:["통화","Currency"],attributionWindow:["기여 기준","Attribution window"],conversionEventType:["구매 이벤트","Conversion event"],videoStarts:["영상 시작","동영상 재생","Video plays"],video3sViews:["3초 시청","3초 시청수","3-second video plays"],
   impr: ["노출수", "노출", "Impressions"], click: ["클릭수", "클릭", "Clicks"], cost: ["총비용", "광고비", "비용", "Amount spent"],
   conv: ["총 전환수", "전환수", "구매완료 전환수", "구매", "Purchases"],
@@ -127,9 +128,9 @@ function findTable(sheets) {
     const optional=key=>{const v=get(key);if(v==null||String(v).trim()==="")return null;const n=Number(String(v).replaceAll(",","").replace(/원$/,"").trim());if(!Number.isFinite(n)||n<0)throw new Error("광고 수치에 잘못된 값이 있어요.");return n;};
     const required=key=>{const v=optional(key);if(v==null)throw new Error("노출·클릭·비용의 빈칸을 채워주세요.");return v;};
     const dateValue=get("date"),date=typeof dateValue==="number"||/^\d{5}(\.0+)?$/.test(String(dateValue))?new Date((Number(dateValue)-25569)*86400000).toISOString().slice(0,10):String(dateValue||"").slice(0,10);
-    return { date,adId:String(get("adId")),accountId:String(get("accountId")),accountName:String(get("accountName")),currency:String(get("currency")||"KRW"),attributionWindow:String(get("attributionWindow")),conversionEventType:String(get("conversionEventType")),videoStarts:optional("videoStarts"),video3sViews:optional("video3sViews"),campaign: String(get("campaign") || "미분류"), group: String(get("group")), keyword: String(get("keyword")),
+    return {platform:String(get('platform')||(mapping.conv14!==undefined||mapping.revenue14!==undefined?'coupang-search':'')),adType:String(get('adType')),bidType:String(get('bidType')),device:String(get('device')),sku:String(get('sku')),placement:String(get('placement')),brand:String(get('brand')),since:String(get('since')),until:String(get('until')), date,adId:String(get("adId")),accountId:String(get("accountId")),accountName:String(get("accountName")),currency:String(get("currency")||"KRW"),attributionWindow:String(get("attributionWindow")||((mapping.conv14!==undefined||mapping.revenue14!==undefined)?"클릭 후 14일":"")),conversionEventType:String(get("conversionEventType")),videoStarts:optional("videoStarts"),video3sViews:optional("video3sViews"),campaign: String(get("campaign") || "미분류"), group: String(get("group")), keyword: String(get("keyword")),
       impr: required("impr"), click: required("click"), cost: required("cost"),
-      conv: optional("conv"), revenue: optional("revenue") };
+      conv: optional(mapping.conv14!==undefined?"conv14":"conv"), revenue: optional(mapping.revenue14!==undefined?"revenue14":"revenue") };
   }).filter(row => row.impr || row.click || row.cost || row.conv || row.revenue);
   if (!parsed.length) throw new Error("분석할 광고 데이터 행이 없습니다.");
   return { sheet: name, rows: parsed };

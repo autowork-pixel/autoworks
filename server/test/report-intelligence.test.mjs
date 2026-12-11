@@ -77,7 +77,7 @@ test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성�
 test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서로 상세 계층을 생성한다",()=>{
   const html=renderDetailedReport(createSampleModel());
   assert.equal((html.match(/role="tabpanel"/g)||[]).length,9);
-  assert.match(html,/검색어별 상세/);
+  assert.match(html,/검색어별로 무엇을 조정할까요/);
   assert.match(html,/광고세트/);
   assert.doesNotMatch(html,/검색량 × 브랜드 적합성/);
   assert.match(html,/검색 영역별 점유/);
@@ -89,7 +89,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서
   assert.match(html,/플러스스토어/);
   assert.match(html,/인플루언서 탭/);
   assert.match(html,/구매 관심/);
-  assert.match(html,/검색어별 전체 성과/);
+  assert.match(html,/data-search-scope/);
   assert.match(html,/전체 주차 실적/);
   assert.match(html,/data-focus-section="trends"/);
   assert.doesNotMatch(html,/report-weekly-focus|focus-copy/);

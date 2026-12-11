@@ -5,15 +5,30 @@ export function createSampleModel() {
   const example=metaReportExample();
   const displayRows=example.filter(row=>row.date>="2026-12-01");
   const previousDisplayRows=example.filter(row=>row.date<"2026-12-01");
-  const searchRows=[
-    {campaign:"브랜드 검색",keyword:"우리 브랜드",impressions:50000,clicks:1500,cost:600000,conversions:100,revenue:3000000},
-    {campaign:"브랜드 검색",keyword:"우리 브랜드 제품",impressions:25000,clicks:800,cost:360000,conversions:50,revenue:1500000},
-    {campaign:"일반 키워드",keyword:"제품 추천",impressions:40000,clicks:500,cost:650000,conversions:30,revenue:900000},
-    {campaign:"일반 키워드",keyword:"생활용품 관리",impressions:18000,clicks:130,cost:169000,conversions:0,revenue:0},
-    {campaign:"일반 키워드",keyword:"휴대용 제품",impressions:5000,clicks:90,cost:72000,conversions:9,revenue:270000},
-    {campaign:"일반 키워드",keyword:"제품 사용 순서",impressions:2400,clicks:8,cost:8000,conversions:0,revenue:0},
-    {campaign:"집계 확인",keyword:"우리 브랜드 제품명",impressions:1200,clicks:30,cost:0,conversions:12,revenue:360000}
+  const searchSeeds=[
+    {campaign:'브랜드 키워드_MO',adType:'파워링크',keyword:'우리 브랜드',impressions:50000,clicks:1500,cost:600000,conversions:100,revenue:3000000},
+    {campaign:'브랜드 키워드_MO',adType:'파워링크',keyword:'우리 브랜드 제품',impressions:25000,clicks:800,cost:360000,conversions:50,revenue:1500000},
+    {campaign:'일반 키워드_MO',adType:'파워링크',keyword:'제품 추천',impressions:40000,clicks:500,cost:650000,conversions:30,revenue:900000,sku:'주력 상품'},
+    {campaign:'일반 키워드_MO',adType:'파워링크',keyword:'생활용품 관리',impressions:18000,clicks:130,cost:169000,conversions:0,revenue:0},
+    {campaign:'일반 키워드_MO',adType:'파워링크',keyword:'휴대용 제품',impressions:5000,clicks:90,cost:72000,conversions:9,revenue:270000},
+    {campaign:'일반 키워드_MO',adType:'파워링크',keyword:'제품 사용 순서',impressions:2400,clicks:8,cost:8000,conversions:0,revenue:0},
+    {campaign:'일반 키워드_MO',adType:'파워링크',keyword:'청소도구 추천',impressions:20000,clicks:500,cost:200000,conversions:40,revenue:1600000},
+    {campaign:'일반 키워드_PC',adType:'파워링크',keyword:'제품 추천',impressions:8000,clicks:80,cost:160000,conversions:4,revenue:160000},
+    {campaign:'일반 확장_MO',adType:'파워링크',keyword:'제품 추천',impressions:6500,clicks:50,cost:80000,conversions:2,revenue:80000},
+    {campaign:'브랜드검색',adType:'브랜드검색',keyword:'우리 브랜드 제품명',impressions:1200,clicks:30,cost:0,conversions:12,revenue:360000},
+    {platform:'coupang-search',campaign:'상품 검색',adType:'매출최적화(CPC)',keyword:'생활용품 추천',sku:'주력 상품',placement:'검색 결과',impressions:12000,clicks:200,cost:100000,conversions:4,revenue:200000},
+    {platform:'coupang-search',campaign:'상품 검색',adType:'매출최적화(CPC)',keyword:null,sku:'리필 상품',placement:'비검색 지면',impressions:60000,clicks:1200,cost:120000,conversions:2,revenue:100000},
+    {platform:'coupang-search',campaign:'상품 검색',adType:'매출최적화(CPC)',keyword:'욕실 청소 도구',sku:'기획 세트',placement:'검색 결과',impressions:18000,clicks:400,cost:200000,conversions:30,revenue:2000000},
+    {platform:'coupang-search',campaign:'신규 고객 도달',adType:'신규구매확보(CPM)',bidType:'CPM',keyword:null,impressions:80000,clicks:200,cost:100000,conversions:null,revenue:350000}
   ];
+  const spread=(value,day)=>value==null?null:Math.floor(value/7)+(day<value%7?1:0);
+  const weeklySearchRows=(before=false)=>searchSeeds.flatMap((r,i)=>Array.from({length:7},(_,day)=>{
+    const platform=r.platform||'naver-searchad',since=before?'2026-11-16':'2026-11-23',until=before?'2026-11-22':'2026-11-29';
+    const values=Object.fromEntries(['impressions','clicks','cost','conversions','revenue'].map(key=>{let value=r[key];if(before&&value!=null)value=Math.round(value*(key==='cost'?.95:key==='revenue'?(i===7?.65:.9):.9));return[key,spread(value,day)];}));
+    return {...r,...values,platform,accountId:platform==='naver-searchad'?'우리 브랜드 네이버 계정':'우리 브랜드 쿠팡 계정',currency:'KRW',attributionWindow:platform==='coupang-search'?'클릭 후 14일':'클릭 후 7일',conversionEventType:'구매',group:'광고그룹 '+String(i%3+1).padStart(2,'0'),date:new Date(Date.parse(since)+day*86400000).toISOString().slice(0,10),since,until};
+  }));
+  const searchRows=weeklySearchRows(),previousSearchRows=weeklySearchRows(true);
+  const searchKeywordSuggestions=[{keyword:'생활용품 보관 방법',pc:320,mobile:1580,competition:'중간'},{keyword:'욕실 관리 도구',pc:140,mobile:960,competition:'낮음'},{keyword:'청소 루틴 용품',pc:80,mobile:420,competition:'중간'}];
   const visibility=[["연관키워드 1",3100,95,3,"주력 제품군과 직접 연결"],["연관키워드 2",5200,90,2,"일상 관리 관심과 연결"],["연관키워드 3",1200,85,4,"제품 사용 상황과 연결"]].map(([keyword,monthlyVolume,fitness,count,fitnessReason],keywordIndex)=>({
     keyword,monthlyVolume,fitness,fitnessReason,capturedAt:"2026-11-30T09:00:00+09:00",device:"PC",slots:Array.from({length:20},(_,i)=>({id:String(i+1),surface:i<6?"가격비교":i<10?"플러스스토어":i<15?"클립":i<19?"인플루언서 탭":"블로그",brand:[[0,1,6],[10,11],[0,6,15,19]][keywordIndex].includes(i)?"우리 브랜드":["경쟁 브랜드 A","경쟁 브랜드 B","기타 브랜드"][i%3],title:[[0,1,6],[10,11],[0,6,15,19]][keywordIndex].includes(i)?"우리 브랜드 관련 가상 노출":"기타 가상 노출",owned:[[0,1,6],[10,11],[0,6,15,19]][keywordIndex].includes(i),ad:i<2}))
   }));
@@ -58,7 +73,7 @@ export function createSampleModel() {
     const instagram=Math.round(mentions*(.25+(week%3)*.02)),youtube=Math.round(mentions*.16),x=Math.round(mentions*.09),threads=Math.round(mentions*.12);
     activity.push({week:start.toISOString().slice(5,10),mentions,mentionsByChannel:{instagram,youtube,x,threads,blog:mentions-instagram-youtube-x-threads},published:5+(week*7)%34});
   }
-  return {isSample:true,brand:"우리 브랜드",period:"2026.11.23 – 11.29",generatedAt:"2026.11.30",selected:["display","search","seo","influencers","authenticity","trends","references","production","adtrends"],keywords:["생활용품 관리","제품 추천"],adLibraryRows,displayRows,previousDisplayRows,displayPolicy:{targetRoas:200},searchRows,searchPolicy:{minimumClicks:20,minimumConversions:3,targetCpa:9000,targetRoas:300},visibility,candidates,authenticity,searchDaily,searchMonthly,activity,
+  return {isSample:true,brand:"우리 브랜드",period:"2026.11.23 – 11.29",generatedAt:"2026.11.30",selected:["display","search","seo","influencers","authenticity","trends","references","production","adtrends"],keywords:["생활용품 관리","제품 추천"],adLibraryRows,displayRows,previousDisplayRows,displayPolicy:{targetRoas:200},searchRows,previousSearchRows,searchKeywordSuggestions,searchPolicy:{minimumClicks:20,minimumConversions:3,targetCpa:9000,targetRoas:300},visibility,candidates,authenticity,searchDaily,searchMonthly,activity,
     sourceSnapshots:[{tool:"가상 디스플레이 광고",provider:"Meta·Google·GFA 예시",records:displayRows.length},{tool:"가상 검색광고",provider:"검색어 예시",records:searchRows.length},{tool:"가상 검색 점유",provider:"PC 슬롯 예시",records:visibility.length},{tool:"가상 후보",provider:"공개 계정 예시",records:candidates.length},{tool:"가상 검색량",provider:"일별 추정 예시",records:searchDaily.length}],
     references:null,
     referencesContent:[{platform:"YouTube",title:"출근 전 루틴 가상 영상",days:5,views:42000,likes:1260,comments:84,shares:52,commentSignals:{questions:24,purchaseIntent:16,needsReview:9},reaction:"좋아요 1,260 · 댓글 84 · 공유 52",reason:"선택 키워드와 사용 장면이 연결됨",idea:"제품 표시사항을 확인하는 사용 장면 구성"},{platform:"Instagram",title:"외출 준비 가상 릴스",days:3,views:28400,likes:852,comments:57,shares:31,commentSignals:{questions:14,purchaseIntent:8,needsReview:6},reaction:"좋아요 852 · 댓글 57 · 공유 31",reason:"휴대 상황과 관련",idea:"누끼 이미지와 휴대 장면 결합"},{platform:"Threads",title:"생활용품 질문 가상 게시물",days:2,views:13800,likes:null,comments:28,shares:12,commentSignals:{questions:12,purchaseIntent:3,needsReview:5},reaction:"댓글 28 · 재게시 12",reason:"제품 선택 질문이 나타남",idea:"자주 묻는 질문 카드뉴스"}]};
