@@ -47,7 +47,11 @@ function takeaway(id, model, recommendations) {
   }
   if(id === 'creative' || id === 'adtrends') {
     const rows = model.adLibraryRows || [], videos = rows.length&&rows.every(row=>row.referenceOnly===true)?[]:(model.referencesContent || []).filter(row => ["YouTube","Instagram"].includes(row.platform));
-    return rows.length || videos.length ? {problem:'공개 광고 '+rows.length+'개와 참고 콘텐츠 '+videos.length+'개를 비교할 수 있어요. 매출 성과는 확인되지 않았어요.',action:'원본에서 첫 장면·자막·제품 사용 장면을 확인하세요. 우리 제품에 맞는 표현 한 가지를 골라 새 소재로 시험하세요.'} : missing;
+    if(!rows.length&&!videos.length)return {problem:'다음 소재에 참고할 광고 사례를 모아보세요.',action:'우리 제품과 비슷한 카테고리의 광고 원본을 연결하면 표현 방식과 새 소재 아이디어를 정리해드려요.'};
+    const subjects=[rows.length?(rows.every(row=>row.referenceOnly===true)?'뷰티 광고 ':'광고 ')+rows.length+'개':'',videos.length?'참고 콘텐츠 '+videos.length+'개':''].filter(Boolean);
+    const text=rows.map(row=>[row.format,row.title,row.hook,row.observation].filter(Boolean).join(' ')).join(' ');
+    const angles=[/고민|불편/.test(text)?'고객의 고민':null,/사은품|증정/.test(text)?'사은품':null,/가격 비교|비용 비교/.test(text)?'가격 비교':null].filter(Boolean);
+    return {problem:subjects.join('와 ')+'에서 다음 소재에 참고할 표현을 찾아봤어요.',action:angles.length?(angles.length>1?angles.slice(0,-1).join(', ')+' 및 '+angles.at(-1):angles[0])+'를 강조한 사례가 있어요. 우리 제품의 구매 이유가 가장 잘 드러나는 방식 하나를 골라 새 광고를 만들어보세요.':'아래 광고의 문구와 구성을 살펴보세요. 우리 제품의 구매 이유가 가장 잘 드러나는 표현 하나를 골라 새 광고를 만들어보세요.'};
   }
   if(advice.length) {
     const selected = id === 'trends' ? advice.find(row => row.target === model.brand) || advice[0]
