@@ -4,7 +4,7 @@ import { importedDisplayRow } from "./display-upload.mjs";
 import {explicitKeywordScope,inKeywordScope} from "./report-keyword-policy.mjs";
 import { ApiError } from "./domain.mjs";
 import { renderDetailedReport } from "./report-html.mjs";
-const sections = new Set(["display","search","seo","influencers","authenticity","trends","mentions","references","production","adtrends","creative"]);
+const sections = new Set(["display","search","seo","influencers","trends","mentions","references","production","adtrends","creative"]);
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 export function normalizeDetailedReportRequest(body) {
   if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 12 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
@@ -26,7 +26,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     const scoped=profile?.keywordPolicy==="explicit" && String(project.brandName).replace(/\s+/g,"").toLowerCase()===String(profile.brandName).replace(/\s+/g,"").toLowerCase();
     const scope=scoped?explicitKeywordScope(profile):null;
     const model={isSample:false,brand:project.brandName,keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
-      displayPolicy: {...(input.targetRoas != null ? {targetRoas:input.targetRoas} : {}),...(input.targetCpa!=null?{targetCpa:input.targetCpa,targetCpaCurrency:"KRW"}:{})},previousDisplayRows:comparisonReports.filter(r=>r.provider!=="naver-searchad"&&r.adPerformance?.rows).flatMap(r=>r.adPerformance.rows),previousSearchRows:comparisonReports.flatMap(r=>r.provider==="naver-searchad"?(r.adPerformance?.rows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})):!r.adImport?(r.analysis?.rawRows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName})):[]),displayRows:[],creativeVideoAnalyses:[],searchPolicy:{...(input.targetRoas!=null?{targetRoas:input.targetRoas}:{}),...(input.targetCpa!=null?{targetCpa:input.targetCpa}:{})},searchRows:[],searchKeywordSuggestions:[],visibility:[],visibilitySearchRows:[],candidates:[],authenticity:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
+      displayPolicy: {...(input.targetRoas != null ? {targetRoas:input.targetRoas} : {}),...(input.targetCpa!=null?{targetCpa:input.targetCpa,targetCpaCurrency:"KRW"}:{})},previousDisplayRows:comparisonReports.filter(r=>r.provider!=="naver-searchad"&&r.adPerformance?.rows).flatMap(r=>r.adPerformance.rows),previousSearchRows:comparisonReports.flatMap(r=>r.provider==="naver-searchad"?(r.adPerformance?.rows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})):!r.adImport?(r.analysis?.rawRows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName})):[]),displayRows:[],creativeVideoAnalyses:[],searchPolicy:{...(input.targetRoas!=null?{targetRoas:input.targetRoas}:{}),...(input.targetCpa!=null?{targetCpa:input.targetCpa}:{})},searchRows:[],searchKeywordSuggestions:[],visibility:[],visibilitySearchRows:[],candidates:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
     for(const report of reports) {
@@ -49,12 +49,6 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
       }
       if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows);model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
-      if(report.tool==="account-authenticity"&&report.result?.assessment) {
-        const result=report.result;
-        model.authenticity.push({name:result.accountUrl,platform:result.platform,followers:result.assessment.followers,medianViews:result.economics?.medianViews??null,
-          assessment:result.assessment,economics:result.economics,advertising:{...result.advertising,pending:result.advertising.pending??0,unknown:result.advertising.unknown??0}});
-        model.availability.authenticity=true;
-      }
       if(report.tool==="content-reference"&&report.rows?.length) {
         model.referencesContent.push(...report.rows.map(row=>({platform:row.platform||"YouTube",videoId:row.videoId||null,publishedAt:row.publishedAt||null,channelTitle:row.channelTitle||null,thumbnailUrl:row.thumbnailUrl||null,title:row.title||row.videoTitle||"제목 미제공",sourceUrl:row.sourceUrl||row.videoUrl||null,days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;model.availability.adtrends=true;
       }

@@ -112,13 +112,9 @@ function productionDepth(model) {
   return followup+block('기획안을 실제 검증 가능한 실험으로 만들어요',table(['기획안','원본 소재 / ID','바꿀 변수','대조 소재','다음 확인','제작 전 필수'],a.briefs.map(row=>[row.id,row.source.name+' / '+row.source.adId,row.source.code==='B'?'구매 이유를 전하는 첫 문구':'첫 3초의 상황 제시',row.comparators.map(c=>c.name+' / '+c.adId).join(' · '),row.nextCheck,'제품 사실·허용 표현·타깃·같은 집계 기간·예산·종료 조건']))+text('기획안 ID를 새 소재 이름에 남겨 같은 기간·같은 기여 기준의 성과를 대조하세요. 이 보고서가 광고 중단·증액·발행을 실행하지는 않습니다.'));
 }
 
-function authenticityDepth(model) {
-  return block('진정도 판정에서 무엇을 확인했나요?',table(['계정','플랫폼','판정','게시물 표본','댓글 표본','주요 의심 신호','직접 확인'],(model.authenticity||[]).map(row=>[row.name,row.platform,row.assessment?.verdict||'판정 불가',n(row.assessment?.sample?.posts),n(row.assessment?.sample?.comments),(row.assessment?.signals||[]).filter(s=>s.score>0).map(s=>s.text).join(' · ')||'수집 범위 내 별도 의심 신호 없음','원본 게시물·실제 질문·작성자 답글·제품 적합성']))+text('좋아요 숨김·댓글 미수집·표본 부족을 진성으로 해석하지 않습니다. 판정은 관찰 신호이며 가짜 팔로워 확정이나 매출 보장이 아닙니다.'));
-}
-
 export function reportDepthHtml(id,model,part='summary') {
   if(model.availability?.[id]===false)return '';
-  const renderers={display:adDepth,creative:creativeDepth,search:searchDepth,trends:demandDepth,seo:visibilityDepth,influencers:candidateDepth,references:referenceDepth,adtrends:libraryDepth,production:productionDepth,authenticity:authenticityDepth};
+  const renderers={display:adDepth,creative:creativeDepth,search:searchDepth,trends:demandDepth,seo:visibilityDepth,influencers:candidateDepth,references:referenceDepth,adtrends:libraryDepth,production:productionDepth};
   return renderers[id]?'<div class="report-depth" data-depth-section="'+esc(id)+'">'+renderers[id](model,part)+'</div>':'';
 }
 

@@ -6,13 +6,12 @@ import { normalizeAdReportInput } from "../src/ad-report.mjs";
 import { normalizeAdLibraryInput } from "../src/ad-library.mjs";
 import { normalizeNaverVisibilityInput } from "../src/naver-search-visibility.mjs";
 import { normalizeInfluencerCandidateInput } from "../src/influencer-candidate.mjs";
-import { normalizeAuthenticityInput } from "../src/account-authenticity.mjs";
 import { normalizeContentReferenceInput } from "../src/content-reference.mjs";
 import { createDetailedReportService } from "../src/detailed-report-service.mjs";
 const profile={brandName:"사브와",website:"https://savwaprofessional.com/",industry:"헤어",subKeywords:["사브와엘릭서"],competitors:[{name:"다슈"}],snsInstagram:"https://www.instagram.com/savwapro/"};
 const options={profile,projectId:"project-a",keyword:"사브와엘릭서",since:"2026-12-01",until:"2026-12-05",idempotencyKey:"web-analysis-request-001"};
 test("웹 분석 버튼의 모든 수집 요청은 기존 서버 입력 검증을 통과한다",()=>{
-  for(const [id,normalize] of [["trends",normalizeBrandSearchInput],["meta",normalizeAdReportInput],["google",normalizeAdReportInput],["naver",normalizeAdReportInput],["adtrends",normalizeAdLibraryInput],["seo",normalizeNaverVisibilityInput],["influencers",normalizeInfluencerCandidateInput],["authenticity",normalizeAuthenticityInput],["references",normalizeContentReferenceInput]]){
+  for(const [id,normalize] of [["trends",normalizeBrandSearchInput],["meta",normalizeAdReportInput],["google",normalizeAdReportInput],["naver",normalizeAdReportInput],["adtrends",normalizeAdLibraryInput],["seo",normalizeNaverVisibilityInput],["influencers",normalizeInfluencerCandidateInput],["references",normalizeContentReferenceInput]]){
     const job=buildAnalysisJob(id,options);assert.doesNotThrow(()=>normalize(job.body),id);
   }
   assert.deepEqual(normalizeBrandSearchInput(buildAnalysisJob("trends",options).body).keywords,["사브와","다슈","사브와엘릭서"]);

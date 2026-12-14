@@ -2,7 +2,7 @@ import {searchAdTakeaway} from './search-ad-analysis.mjs';
 import { analyzeAdDepth, analyzeSearchDepth } from "./report-depth.mjs";
 import { analyzeCreativeLearning } from './creative-learning.mjs';
 
-export const REPORT_SECTION_ORDER = ['trends','display','seo','creative','influencers','search','authenticity','mentions','references','production'];
+export const REPORT_SECTION_ORDER = ['trends','display','seo','creative','influencers','search','mentions','references','production'];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number = value => Number(value).toLocaleString('ko-KR',{maximumFractionDigits:1});
 
@@ -13,7 +13,7 @@ function takeaway(id, model, recommendations) {
   if(id==='influencers') {
     const rows=model.candidates||[],ready=rows.filter(r=>r.collaborationDecision==='우선 검토');
     if(!rows.length&&model.candidateRecommendationHistory)return {problem:'이번 탐색에서 새로 추천할 계정을 확보하지 못했어요.',action:'최근 90일 추천된 '+(model.candidateRecommendationHistory.excludedCount||0)+'명을 제외했어요. 이전 계정으로 채우지 않고 다음 파생 검색어로 탐색해보세요.'};
-    return {problem:ready.length?'브랜드와 관련된 콘텐츠를 만들고 반응도 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 진정성 근거를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
+    return {problem:ready.length?'브랜드와 관련된 콘텐츠를 만들고 반응도 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 최근 콘텐츠를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
   }
   if(id==='display') {
     const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{}).sort((a,b)=>(b.metrics.cost||0)-(a.metrics.cost||0));
@@ -54,8 +54,7 @@ function takeaway(id, model, recommendations) {
     return {problem:subjects.join('와 ')+'에서 다음 소재에 참고할 표현을 찾아봤어요.',action:angles.length?(angles.length>1?angles.slice(0,-1).join(', ')+' 및 '+angles.at(-1):angles[0])+'를 강조한 사례가 있어요. 우리 제품의 구매 이유가 가장 잘 드러나는 방식 하나를 골라 새 광고를 만들어보세요.':'아래 광고의 문구와 구성을 살펴보세요. 우리 제품의 구매 이유가 가장 잘 드러나는 표현 하나를 골라 새 광고를 만들어보세요.'};
   }
   if(advice.length) {
-    const selected = id === 'trends' ? advice.find(row => row.target === model.brand) || advice[0]
-      : id === 'authenticity' ? advice.find(row => row.problem.includes('반응을 더 확인')) || advice[0] : advice[0];
+    const selected = id === 'trends' ? advice.find(row => row.target === model.brand) || advice[0] : advice[0];
     return selected;
   }
   const defaults = {

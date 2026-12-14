@@ -1,6 +1,6 @@
 import { mountCreativeVideo } from './creative-video.js?v=20261209-context3';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261211-creators";
+import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261214-retired";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 
@@ -65,7 +65,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     async function refreshReports() {
       const result = await sdk.getDocs(sdk.query(sdk.collection(db,"workspaces",captured.workspaceId,"reports"),sdk.orderBy("createdAt","desc"),sdk.limit(50)));
       if (!valid()) return [];
-      reports = result.docs.map(doc => ({ id: doc.id, ...doc.data() })); onReportsChanged?.(reports,captured); return reports;
+      reports = result.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(row=>row.tool!=="account-authenticity"); onReportsChanged?.(reports,captured); return reports;
     }
     saved.onclick = async () => {
       if (busy || !valid()) return; busy = true; saved.disabled = submit.disabled = true;
@@ -146,9 +146,9 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     await Promise.allSettled(providers.map(async provider => { try { connected[provider]=(await (await request(`provider-credentials/${provider}`)).json()).status==="active"; } catch { connected[provider]=false; } }));
     if (!valid()) return;
     controls.forEach(item => {
-      const required = item.id === "authenticity" ? profile.snsInstagram ? ["apify"] : profile.snsYoutube ? ["youtube"] : null : item.providers;
+      const required = item.providers;
       item.available=item.id==="mentions"?Boolean(connected.youtube||connected.apify||connected["naver-api-hub"]||connected["naver-search"]):Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=item.available;
-      item.hint.textContent=item.available?item.id==="mentions"?"연결된 채널만 수집":"API 등록됨":item.id==="authenticity"&&!required?"공식 SNS 주소 등록 필요":"분석 연결에서 API 등록 필요";
+      item.hint.textContent=item.available?item.id==="mentions"?"연결된 채널만 수집":"API 등록됨":"분석 연결에서 API 등록 필요";
     });
     submit.disabled=![...controls.values()].some(item=>item.available); status.textContent="분석할 항목을 선택해주세요. 등록됨으로 표시된 연결도 실행 시 실제 권한을 확인합니다.";
   }

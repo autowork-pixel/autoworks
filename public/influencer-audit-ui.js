@@ -15,8 +15,7 @@ button.addEventListener("click", () => {
     output.replaceChildren();
     const summary = document.createElement("div"); summary.className = "summary-grid";
     summary.append(metric("광고 게시물", `${result.adCount} / ${result.recentCount}`, `최근 3개월 · 최신 15개 · ${result.cutoff} 이후`),
-      metric("검색 반등 확인", `${result.reboundCount} / ${result.reboundChecked}`, `광고 ${result.adCount}건 중 자료 제공 ${result.reboundChecked}건`),
-      metric("진성도 검토 표본", `${result.instagramReelsSample} / ${result.youtubeVideosSample}`, "릴스 최대 30 · YouTube 최대 50"));
+      metric("검색 반등 확인", `${result.reboundCount} / ${result.reboundChecked}`, `광고 ${result.adCount}건 중 자료 제공 ${result.reboundChecked}건`));
     output.append(summary);
     if (result.duplicateCampaignGroups) {
       const warning = document.createElement("p"); warning.className = "notice";

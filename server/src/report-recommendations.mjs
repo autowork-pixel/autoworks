@@ -63,12 +63,6 @@ export function buildPlainRecommendations(model) {
     const candidate=candidates[0],name=candidate.channelTitle||candidate.name||"첫 번째 후보";
     recommendations.push({section:"influencers",area:"인플루언서 후보",target:name,problem:candidate.matchedKeywords.length?"소개나 최근 글에서 우리 검색어 ‘"+candidate.matchedKeywords.join(", ")+"’가 확인돼요. 하지만 실제 협업 성과는 아직 몰라요.":"팔로워 수는 보이지만 우리 제품과 맞는 글의 근거는 부족해요.",action:candidate.matchedKeywords.length?"최근 게시물 3개를 열어 제품이 자연스럽게 등장할 자리를 확인하고, 연락 가능 여부와 예상 비용을 적어보세요.":"먼저 최근 게시물 3개에서 제품과 맞는 주제가 있는지 확인한 뒤 후보를 남겨보세요.",evidence:"플랫폼 "+candidate.platform+" · 팔로워 "+((candidate.subscriberCount??candidate.followers)==null?"미확인":number(candidate.subscriberCount??candidate.followers)),check:"최근 게시물 적합도·협업 가능 여부"});
   }
-  for(const row of model.authenticity||[]) {
-    const assessment=row.assessment||{},signals=(assessment.signals||[]).filter(signal=>signal.score>0).sort((a,b)=>b.score-a.score),strongest=signals[0];
-    if(!assessment.verdict) continue;
-    const concern=Number.isFinite(assessment.score)&&assessment.score>=2 || assessment.verdict!=="진성 소통" || assessment.needsCheck===true;
-    recommendations.push({section:"authenticity",area:"계정 진정도",target:row.name||"계정",problem:concern?"이 계정은 반응을 더 확인하고 협업을 결정하는 편이 좋아요.":"현재 수집된 반응에서는 큰 이상 신호가 적어요. 그래도 우리 고객과 맞는지는 따로 봐야 해요.",action:concern?"최근 게시물 3개의 댓글을 직접 읽고, 좋아요·댓글이 실제 제품 질문인지 확인한 뒤 협업을 결정하세요.":"최근 게시물 3개가 우리 제품을 자연스럽게 소개할 수 있는지 보고, 작은 규모로 먼저 시험해보세요.",evidence:"판정 "+assessment.verdict+" · 의심 점수 "+(assessment.score??"미확인")+(strongest?" · 주요 신호: "+strongest.text:""),check:concern?"실제 질문 댓글과 작성자 답글":"콘텐츠 적합도와 시험 협업 반응"});
-  }
   for(const series of weeklySearchSeries(model.searchDaily||[])) {
     const lastDate=(model.searchDaily||[]).filter(row=>row.brand===series.brand).map(row=>row.date).sort().at(-1);
     const weeks=series.weeks.filter(week=>{const end=new Date(week.week+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+6);return end.toISOString().slice(0,10)<=lastDate;});

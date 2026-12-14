@@ -1,7 +1,7 @@
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
 import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261209-context3";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261214-retired";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=web-analysis-1";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -80,7 +80,6 @@ const serviceLinks = [
   ["브랜드 검색량", "./brand-search.html", "브랜드와 경쟁사의 검색 수요"],
   ["SEO 점유 현황", "./naver-visibility.html", "검색 결과에서 브랜드가 보이는 정도"],
   ["인플루언서 후보", "./influencer-candidates.html", "브랜드에 어울리는 채널 탐색"],
-  ["계정 진정도", "./account-authenticity.html", "공개 반응과 활동 패턴 점검"],
   ["화제 콘텐츠", "./content-reference.html", "참고할 콘텐츠와 적용 아이디어"],
   ["협업 게시물", "./collab-post.html", "등록한 게시물의 공개 성과"],
   ["광고 효율", "./weekly-ad.html", "고객 광고 계정 연결 또는 Excel 분석"],
@@ -280,7 +279,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
       $("saveBrand").disabled = false;
       $("uploadAsset").disabled = false;
     }
-    if (results[1].status === "fulfilled") state.reports = results[1].value.docs.map(item => ({ id: item.id, ...item.data() }));
+    if (results[1].status === "fulfilled") state.reports = results[1].value.docs.map(item => ({ id: item.id, ...item.data() })).filter(row=>row.tool!=="account-authenticity");
     if (results[2].status === "fulfilled") state.projects = results[2].value.docs.map(item=>({id:item.id,...item.data()}));
     renderReports();
     loadWeeklyArchive(captured);
