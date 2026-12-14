@@ -11,7 +11,7 @@ export const FREE_SEARCH_PLAN = Object.freeze({
 export const STARTER_PLAN = Object.freeze({
   planId: "starter",
   planLabel: "스타터",
-  priceKrw: 19_900,
+  priceKrw: 39_000,
   vatIncluded: true,
   runLimit: 100,
   keywordLookupLimit: 2_000,

@@ -36,8 +36,10 @@ export function createBillingRenewalService({ repository, provider, keyManager, 
         try {
           claim = await repository.claim({ workspaceId: candidate.workspaceId, now: current });
           if (!claim) { result.skipped += 1; continue; }
-          const plan = PAID_PLANS[claim.planId];
-          if (!plan) throw new ApiError("PAYMENT_STATE_INVALID", "구독 요금 정보를 확인할 수 없습니다.", 503);
+          const catalogPlan = PAID_PLANS[claim.planId];
+          if (!catalogPlan) throw new ApiError("PAYMENT_STATE_INVALID", "구독 요금 정보를 확인할 수 없습니다.", 503);
+          if (!Number.isSafeInteger(claim.amount) || claim.amount <= 0) throw new ApiError("PAYMENT_STATE_INVALID", "약정된 정기결제 금액을 확인할 수 없습니다.", 503);
+          const plan = {...catalogPlan, priceKrw:claim.amount};
           const periodEnd = asDate(claim.periodEnd, "구독 종료일");
           const digest = renewalIdentity(candidate.workspaceId, periodEnd);
           const orderId = `aw_r_${digest.slice(0, 48)}`;

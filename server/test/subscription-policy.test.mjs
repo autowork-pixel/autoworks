@@ -22,7 +22,7 @@ test("검색량은 구독이 없어도 무료 한도를 적용하고 유료 3단
   const starter=resolveBrandSearchPlan({planId:"starter",status:"active",periodEnd,runLimit:999_999},{now});
   const standard=resolveBrandSearchPlan({planId:"standard",status:"active",periodEnd},{now});
   const premium=resolveBrandSearchPlan({planId:"premium",status:"active",periodEnd},{now});
-  assert.deepEqual([starter.priceKrw,standard.priceKrw,premium.priceKrw],[19_900,59_900,129_000]);
+  assert.deepEqual([starter.priceKrw,standard.priceKrw,premium.priceKrw],[39_000,59_900,129_000]);
   assert.deepEqual([starter.runLimit,standard.runLimit,premium.runLimit],[100,300,1_000]);
   assert.deepEqual([starter.keywordLookupLimit,standard.keywordLookupLimit,premium.keywordLookupLimit],[2_000,6_000,20_000]);
   assert.deepEqual([starter.projectLimit,standard.projectLimit,premium.projectLimit],[1,3,10]);

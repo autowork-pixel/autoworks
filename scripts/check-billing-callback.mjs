@@ -5,7 +5,7 @@ const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8"
 assert.match(home,/id="subscriptionStartArea" hidden/,"서버가 연결되기 전에는 결제 시작을 노출하지 않아야 합니다.");
 assert.match(home,/id="subscriptionConsent" type="checkbox"/,"월 자동결제에 대한 명시적 동의를 받아야 합니다.");
 assert.match(home,/billing-sessions`, \{ method:"POST"/,"고객 인증을 거쳐 서버 결제 세션을 발급해야 합니다.");
-assert.match(home,/result\.amount !== 19900/,"서버가 확정한 스타터 금액을 검증해야 합니다.");
+assert.match(home,/result\.amount !== 39000/,"서버가 확정한 스타터 금액을 검증해야 합니다.");
 assert.match(home,/successUrl\.origin !== location\.origin \|\| failUrl\.origin !== location\.origin/,"결제 반환 URL은 현재 사이트로 제한해야 합니다.");
 assert.match(home,/script\.src = "https:\/\/js\.tosspayments\.com\/v2\/standard"/,"공식 토스페이먼츠 SDK 주소만 사용해야 합니다.");
 assert.match(home,/requestBillingAuth\(\{ method:"CARD", successUrl:successUrl\.href, failUrl:failUrl\.href \}\)/,"토스 자동결제 카드 등록창을 연결해야 합니다.");
