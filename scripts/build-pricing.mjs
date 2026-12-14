@@ -12,7 +12,7 @@ const html = `<!doctype html>
 <title>요금제 | 오토웍스</title><meta name="description" content="검색량·광고 성과·검색 노출·소재 트렌드·인플루언서·검색광고까지. 오토웍스 단일 멤버십의 월 요금과 이용 범위를 확인하세요.">
 <link rel="canonical" href="https://www.autoworks.kr/pricing.html"><meta property="og:title" content="브랜드 분석, 하나의 멤버십으로 | 오토웍스"><meta property="og:description" content="브랜드 하나에 집중하는 단일 요금제. 월 ${number(plan.priceKrw)}원, 부가세 포함.">
 <link rel="preload" href="./PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./public-navigation.css?v=20261207-categories1"><link rel="stylesheet" href="./pricing.css?v=20261215-usage"><link rel="stylesheet" href="./typography.css?v=20261207-type1"><script src="./public-navigation.js?v=20261214-searchads" defer></script>
+<link rel="stylesheet" href="./public-navigation.css?v=20261207-categories1"><link rel="stylesheet" href="./pricing.css?v=20261215-uniform-faq"><link rel="stylesheet" href="./typography.css?v=20261207-type1"><script src="./public-navigation.js?v=20261214-searchads" defer></script>
 <link rel="stylesheet" href="./brand-identity.css?v=20261214-oti"></head><body class="pricing-page"><a class="pricing-skip" href="#pricingMain">본문 바로가기</a>
 <header class="pricing-header"><a class="pricing-brand aw-brand" href="./index.html"><img class="aw-oti-logo" src="./oti-guide-v1.png" alt="" width="48" height="48">오토웍스</a>${navigation}<a class="pricing-login" href="./index.html#getting-started">시작하기</a></header>
 <main id="pricingMain" class="pricing-main">
