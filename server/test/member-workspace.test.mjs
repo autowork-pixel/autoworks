@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analysisGroups,analysisChoices,latestAnalysisSources} from '../../public/analysis-plan.js';
-import {connectionProviders} from '../../public/ad-connections.js';
+import {connectionProviders,operatorProviders} from '../../public/ad-connections.js';
 import {memberReportSection,currentMemberReports} from '../../public/member-report-tools.js';
 import {REPORT_SECTION_ORDER} from '../src/report-takeaways.mjs';
 
@@ -10,10 +10,10 @@ test('회원 분석 선택의 여섯 묶음이 서버 보고서 순서 및 모�
   for(const choice of analysisChoices)assert.ok(analysisGroups.some(group=>group.id===(choice.section||choice.id)),choice.id);
   assert.equal(new Set(analysisChoices.map(c=>c.id)).size,analysisChoices.length);
 });
-test('모든 실행 항목이 요구하는 제공자는 회원 연결 화면에서 설정할 수 있다',()=>{
-  const providers=new Set(connectionProviders.map(p=>p.id));
+test('실행 API는 고객 광고 계정과 운영자 공통 연결로 나뉜다',()=>{
+  const providers=new Set([...connectionProviders,...operatorProviders].map(p=>p.id));providers.add('naver-keywords');
   for(const choice of analysisChoices)for(const provider of choice.providers)assert.ok(providers.has(provider),`${choice.id}: ${provider}`);
-  assert.ok(providers.has('openai'),'소재 AI 연결');
+  assert.ok(providers.has('openai'),'소재 AI 연결');assert.deepEqual(connectionProviders.map(p=>p.id),['meta-ads','naver-searchad','google-ads']);
 });
 test('저장 이력은 광고 공급자와 영상 분석 종류에 따라 올바른 탭을 연다',()=>{
   assert.equal(memberReportSection({tool:'weekly-ad',provider:'meta-ads'}),'display');

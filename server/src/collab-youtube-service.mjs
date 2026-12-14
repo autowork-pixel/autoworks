@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { fetchYouTubePost } from "./collab-youtube.mjs";
@@ -11,7 +12,7 @@ export function createCollabYouTubeService({ repository, keyManager, fetchPost =
       let post;
       try {
         const plaintextDataKey = await keyManager.decryptDataKey({
-          workspaceId, provider: "youtube", encryptedDataKey: reserved.envelope.encryptedDataKey,
+          workspaceId: credentialScope(reserved.envelope,workspaceId), provider: "youtube", encryptedDataKey: reserved.envelope.encryptedDataKey,
           keyVersion: reserved.envelope.keyVersion
         });
         let credentials;

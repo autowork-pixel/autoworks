@@ -1,3 +1,4 @@
+import { providerCredentialRef } from "./operator-credentials.mjs";
 import {loadRecommendationHistory,recommendationHistoryQuery,historySnapshot,excludeRecommended,recommendedAccounts} from './recommendation-history.mjs';
 import { assertBrandKeywordScope, explicitKeywordScope, inKeywordScope, parseReportProfile } from "./report-keyword-policy.mjs";
 import { getApps, initializeApp } from "firebase-admin/app";
@@ -156,7 +157,7 @@ export const repository = {
     const subscription = workspace.collection("subscriptions").doc("current");
     const access = workspace.collection("serverControls").doc("access");
     const control = database.doc("systemControls/automation");
-    const credential = workspace.collection("providerCredentials").doc(input.provider);
+    const credential = providerCredentialRef(database, workspace, input.provider);
     const usage = workspace.collection("usage").doc(usagePeriod());
     const request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = adReportDigest(input);
@@ -227,7 +228,7 @@ export const repository = {
     const subscription = workspace.collection("subscriptions").doc("current");
     const access = workspace.collection("serverControls").doc("access");
     const control = database.doc("systemControls/automation");
-    const credential = workspace.collection("providerCredentials").doc("youtube");
+    const credential = providerCredentialRef(database, workspace, "youtube");
     const usage = workspace.collection("usage").doc(usagePeriod());
     const request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = collabYouTubeDigest(input);
@@ -247,7 +248,7 @@ export const repository = {
         return { runId: previous.runId, status: previous.status, reused: true };
       }
       if (!credentialDoc.exists || credentialDoc.data().status !== "active" || !credentialDoc.data().ciphertext) {
-        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "YouTube API 키 연결이 필요합니다.", 409);
+        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.", 409);
       }
       const capacity = reserveUsageCapacity({ plan, usage: usageDoc.data() || {}, requestedKeywords: 0, allowZeroKeywords: true });
       const run = workspace.collection("runs").doc();
@@ -306,7 +307,7 @@ export const repository = {
     const subscription = workspace.collection("subscriptions").doc("current");
     const access = workspace.collection("serverControls").doc("access");
     const control = database.doc("systemControls/automation");
-    const credential = workspace.collection("providerCredentials").doc("apify");
+    const credential = providerCredentialRef(database, workspace, "apify");
     const usage = workspace.collection("usage").doc(usagePeriod());
     const request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = collabInstagramDigest(input);
@@ -326,7 +327,7 @@ export const repository = {
         return { runId: previous.runId, status: previous.status, reused: true };
       }
       if (!credentialDoc.exists || credentialDoc.data().status !== "active" || !credentialDoc.data().ciphertext) {
-        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "Apify API 토큰 연결이 필요합니다.", 409);
+        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.", 409);
       }
       const capacity = reserveUsageCapacity({ plan, usage: usageDoc.data() || {}, requestedKeywords: 0, allowZeroKeywords: true });
       const run = workspace.collection("runs").doc();
@@ -387,7 +388,7 @@ export const repository = {
     const subscription = workspace.collection("subscriptions").doc("current");
     const access = workspace.collection("serverControls").doc("access");
     const control = database.doc("systemControls/automation");
-    const credential = workspace.collection("providerCredentials").doc("youtube");
+    const credential = providerCredentialRef(database, workspace, "youtube");
     const usage = workspace.collection("usage").doc(usagePeriod());
     const request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = contentReferenceDigest(input);
@@ -407,7 +408,7 @@ export const repository = {
         return { runId: previous.runId, status: previous.status, reused: true };
       }
       if (!credentialDoc.exists || credentialDoc.data().status !== "active" || !credentialDoc.data().ciphertext) {
-        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "YouTube API 키 연결이 필요합니다.", 409);
+        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.", 409);
       }
       const capacity = reserveUsageCapacity({ plan, usage: usageDoc.data() || {}, requestedKeywords: 0, allowZeroKeywords: true });
       const run = workspace.collection("runs").doc();
@@ -465,7 +466,7 @@ export const repository = {
   async loadInfluencerRecommendationHistory(args) {return loadRecommendationHistory({database,...args});},
 
   async reserveInfluencerCandidateRun({ workspaceId, uid, input }) {
-    const workspace = database.doc(`workspaces/${workspaceId}`), project = workspace.collection("projects").doc(input.projectId), subscription = workspace.collection("subscriptions").doc("current"), access = workspace.collection("serverControls").doc("access"), control = database.doc("systemControls/automation"), credential = workspace.collection("providerCredentials").doc(input.platform&&input.platform!=="YouTube"?"apify":"youtube"), usage = workspace.collection("usage").doc(usagePeriod()), request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
+    const workspace = database.doc(`workspaces/${workspaceId}`), project = workspace.collection("projects").doc(input.projectId), subscription = workspace.collection("subscriptions").doc("current"), access = workspace.collection("serverControls").doc("access"), control = database.doc("systemControls/automation"), credential = providerCredentialRef(database, workspace, input.platform&&input.platform!=="YouTube"?"apify":"youtube"), usage = workspace.collection("usage").doc(usagePeriod()), request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = influencerCandidateDigest(input);
     return database.runTransaction(async transaction => {
       const [owner, projectDoc, planDoc, accessDoc, controlDoc, credentialDoc, usageDoc, requestDoc] = await Promise.all([workspace, project, subscription, access, control, credential, usage, request].map(ref => transaction.get(ref)));
@@ -516,7 +517,7 @@ export const repository = {
   },
 
   async reserveAiBlogRun({ workspaceId, uid, input }) {
-    const workspace = database.doc(`workspaces/${workspaceId}`), project = workspace.collection("projects").doc(input.projectId), subscription = workspace.collection("subscriptions").doc("current"), access = workspace.collection("serverControls").doc("access"), control = database.doc("systemControls/automation"), credential = workspace.collection("providerCredentials").doc("openai"), usage = workspace.collection("usage").doc(usagePeriod()), request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
+    const workspace = database.doc(`workspaces/${workspaceId}`), project = workspace.collection("projects").doc(input.projectId), subscription = workspace.collection("subscriptions").doc("current"), access = workspace.collection("serverControls").doc("access"), control = database.doc("systemControls/automation"), credential = providerCredentialRef(database, workspace, "openai"), usage = workspace.collection("usage").doc(usagePeriod()), request = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
     const digest = aiBlogDigest(input);
     return database.runTransaction(async transaction => {
       const [owner, projectDoc, planDoc, accessDoc, controlDoc, credentialDoc, usageDoc, requestDoc] = await Promise.all([workspace, project, subscription, access, control, credential, usage, request].map(ref => transaction.get(ref)));
@@ -527,7 +528,7 @@ export const repository = {
       const active = assertUsableSubscription(planDoc.exists ? planDoc.data() : null), plan = PAID_PLANS[active.planId];
       if (!plan) throw new ApiError("SUBSCRIPTION_REQUIRED", "AI 블로그 초안은 유료 구독에서 사용할 수 있습니다.", 403);
       if (requestDoc.exists) { const previous = requestDoc.data(); if (previous.requestDigest !== digest) throw new ApiError("INVALID_INPUT", "같은 요청 식별자를 다른 조건에 사용할 수 없습니다.", 409); return { runId: previous.runId, status: previous.status, reused: true }; }
-      if (!credentialDoc.exists || credentialDoc.data().status !== "active" || !credentialDoc.data().ciphertext) throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "OpenAI API 키 연결이 필요합니다.", 409);
+      if (!credentialDoc.exists || credentialDoc.data().status !== "active" || !credentialDoc.data().ciphertext) throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.", 409);
       const capacity = reserveUsageCapacity({ plan, usage: usageDoc.data() || {}, requestedKeywords: 0, allowZeroKeywords: true }), run = workspace.collection("runs").doc(), reservation = workspace.collection("usageReservations").doc(run.id), timestamp = FieldValue.serverTimestamp();
       transaction.set(run, { projectId: input.projectId, tool: "ai-blog", toolLabel: "AI 블로그 초안", status: "running", inputSummary: { topic: input.topic, contentType: input.contentType, tone: input.tone, targetLength: input.targetLength }, usagePeriod: usage.id, requestDocumentId: request.id, createdAt: timestamp, startedAt: timestamp });
       transaction.set(reservation, { runId: run.id, status: "reserved", runs: 1, keywordLookups: 0, usagePeriod: usage.id, createdAt: timestamp });
@@ -556,8 +557,8 @@ export const repository = {
   },
 
   async reserveNaverVisibilityRun({ workspaceId, uid, input }) {
-    const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),credential=workspace.collection("providerCredentials").doc("naver-search"),usage=workspace.collection("usage").doc(usagePeriod()),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey));const digest=naverVisibilityDigest(input);
-    return database.runTransaction(async transaction=>{const[owner,projectDoc,planDoc,accessDoc,controlDoc,credentialDoc,usageDoc,requestDoc]=await Promise.all([workspace,project,subscription,access,control,credential,usage,request].map(ref=>transaction.get(ref)));assertAutomationAllowed(controlDoc.exists?controlDoc.data():null);if(!owner.exists||owner.data().ownerUid!==uid)throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);if(!projectDoc.exists)throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);if(accessDoc.exists&&accessDoc.data().blocked===true)throw new ApiError("AUTH_REQUIRED","현재 실행할 수 없는 계정입니다.",403);const active=assertUsableSubscription(planDoc.exists?planDoc.data():null),plan=PAID_PLANS[active.planId];if(!plan)throw new ApiError("SUBSCRIPTION_REQUIRED","네이버 검색 노출 점검은 유료 구독에서 사용할 수 있습니다.",403);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}if(!credentialDoc.exists||credentialDoc.data().status!=="active"||!credentialDoc.data().ciphertext)throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","네이버 검색 API 연결이 필요합니다.",409);const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:input.keywords.length}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=FieldValue.serverTimestamp();transaction.set(run,{projectId:input.projectId,tool:"naver-visibility",toolLabel:"네이버 검색 노출 점검",status:"running",inputSummary:{brand:input.brand,keywordCount:input.keywords.length,resultCount:input.resultCount},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});transaction.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:input.keywords.length,usagePeriod:usage.id,createdAt:timestamp});transaction.set(usage,{runsReserved:capacity.nextRunsReserved,keywordLookupsReserved:capacity.nextKeywordLookupsReserved,updatedAt:timestamp},{merge:true});transaction.set(request,{runId:run.id,status:"running",requestDigest:digest,createdAt:timestamp});return{runId:run.id,status:"running",reused:false,envelope:credentialDoc.data()}});
+    const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),credential=providerCredentialRef(database, workspace, "naver-search"),usage=workspace.collection("usage").doc(usagePeriod()),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey));const digest=naverVisibilityDigest(input);
+    return database.runTransaction(async transaction=>{const[owner,projectDoc,planDoc,accessDoc,controlDoc,credentialDoc,usageDoc,requestDoc]=await Promise.all([workspace,project,subscription,access,control,credential,usage,request].map(ref=>transaction.get(ref)));assertAutomationAllowed(controlDoc.exists?controlDoc.data():null);if(!owner.exists||owner.data().ownerUid!==uid)throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);if(!projectDoc.exists)throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);if(accessDoc.exists&&accessDoc.data().blocked===true)throw new ApiError("AUTH_REQUIRED","현재 실행할 수 없는 계정입니다.",403);const active=assertUsableSubscription(planDoc.exists?planDoc.data():null),plan=PAID_PLANS[active.planId];if(!plan)throw new ApiError("SUBSCRIPTION_REQUIRED","네이버 검색 노출 점검은 유료 구독에서 사용할 수 있습니다.",403);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}if(!credentialDoc.exists||credentialDoc.data().status!=="active"||!credentialDoc.data().ciphertext)throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.",409);const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:input.keywords.length}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=FieldValue.serverTimestamp();transaction.set(run,{projectId:input.projectId,tool:"naver-visibility",toolLabel:"네이버 검색 노출 점검",status:"running",inputSummary:{brand:input.brand,keywordCount:input.keywords.length,resultCount:input.resultCount},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});transaction.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:input.keywords.length,usagePeriod:usage.id,createdAt:timestamp});transaction.set(usage,{runsReserved:capacity.nextRunsReserved,keywordLookupsReserved:capacity.nextKeywordLookupsReserved,updatedAt:timestamp},{merge:true});transaction.set(request,{runId:run.id,status:"running",requestDigest:digest,createdAt:timestamp});return{runId:run.id,status:"running",reused:false,envelope:credentialDoc.data()}});
   },
 
   async finishNaverVisibilityRun({ workspaceId, runId, result, errorCode, providerCalled }) {
@@ -565,7 +566,7 @@ export const repository = {
   },
 
   async reserveContentPackRun({ workspaceId, uid, input }) {
-    const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),credential=workspace.collection("providerCredentials").doc("openai"),usage=workspace.collection("usage").doc(usagePeriod()),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey)),digest=contentPackDigest(input);return database.runTransaction(async transaction=>{const[owner,projectDoc,planDoc,accessDoc,controlDoc,credentialDoc,usageDoc,requestDoc]=await Promise.all([workspace,project,subscription,access,control,credential,usage,request].map(ref=>transaction.get(ref)));assertAutomationAllowed(controlDoc.exists?controlDoc.data():null);if(!owner.exists||owner.data().ownerUid!==uid)throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);if(!projectDoc.exists)throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);if(accessDoc.exists&&accessDoc.data().blocked===true)throw new ApiError("AUTH_REQUIRED","현재 실행할 수 없는 계정입니다.",403);const active=assertUsableSubscription(planDoc.exists?planDoc.data():null),plan=PAID_PLANS[active.planId];if(!plan)throw new ApiError("SUBSCRIPTION_REQUIRED","콘텐츠 자동 제작은 유료 구독에서 사용할 수 있습니다.",403);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}if(!credentialDoc.exists||credentialDoc.data().status!=="active"||!credentialDoc.data().ciphertext)throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","OpenAI API 키 연결이 필요합니다.",409);const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:0,allowZeroKeywords:true}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=FieldValue.serverTimestamp();transaction.set(run,{projectId:input.projectId,tool:"content-pack",toolLabel:"콘텐츠 자동 제작",status:"running",inputSummary:{campaign:input.campaign,channels:input.channels,topicContext:input.topicContext},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});transaction.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:0,usagePeriod:usage.id,createdAt:timestamp});transaction.set(usage,{runsReserved:capacity.nextRunsReserved,updatedAt:timestamp},{merge:true});transaction.set(request,{runId:run.id,status:"running",requestDigest:digest,createdAt:timestamp});return{runId:run.id,status:"running",reused:false,envelope:credentialDoc.data()}});
+    const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),credential=providerCredentialRef(database, workspace, "openai"),usage=workspace.collection("usage").doc(usagePeriod()),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey)),digest=contentPackDigest(input);return database.runTransaction(async transaction=>{const[owner,projectDoc,planDoc,accessDoc,controlDoc,credentialDoc,usageDoc,requestDoc]=await Promise.all([workspace,project,subscription,access,control,credential,usage,request].map(ref=>transaction.get(ref)));assertAutomationAllowed(controlDoc.exists?controlDoc.data():null);if(!owner.exists||owner.data().ownerUid!==uid)throw new ApiError("AUTH_REQUIRED","워크스페이스 권한을 확인할 수 없습니다.",403);if(!projectDoc.exists)throw new ApiError("INVALID_INPUT","프로젝트를 찾을 수 없습니다.",404);if(accessDoc.exists&&accessDoc.data().blocked===true)throw new ApiError("AUTH_REQUIRED","현재 실행할 수 없는 계정입니다.",403);const active=assertUsableSubscription(planDoc.exists?planDoc.data():null),plan=PAID_PLANS[active.planId];if(!plan)throw new ApiError("SUBSCRIPTION_REQUIRED","콘텐츠 자동 제작은 유료 구독에서 사용할 수 있습니다.",403);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}if(!credentialDoc.exists||credentialDoc.data().status!=="active"||!credentialDoc.data().ciphertext)throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.",409);const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:0,allowZeroKeywords:true}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=FieldValue.serverTimestamp();transaction.set(run,{projectId:input.projectId,tool:"content-pack",toolLabel:"콘텐츠 자동 제작",status:"running",inputSummary:{campaign:input.campaign,channels:input.channels,topicContext:input.topicContext},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});transaction.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:0,usagePeriod:usage.id,createdAt:timestamp});transaction.set(usage,{runsReserved:capacity.nextRunsReserved,updatedAt:timestamp},{merge:true});transaction.set(request,{runId:run.id,status:"running",requestDigest:digest,createdAt:timestamp});return{runId:run.id,status:"running",reused:false,envelope:credentialDoc.data()}});
   },
 
   async finishContentPackRun({ workspaceId, runId, result, errorCode, providerCalled }) {
@@ -578,8 +579,8 @@ export const repository = {
     const project = workspace.collection("projects").doc(input.projectId);
     const access = workspace.collection("serverControls").doc("access");
     const subscription = workspace.collection("subscriptions").doc("current");
-    const credential = workspace.collection("providerCredentials").doc("naver-searchad");
-    const trendCredential = workspace.collection("providerCredentials").doc("naver-api-hub");
+    const credential = providerCredentialRef(database, workspace, "naver-searchad", true);
+    const trendCredential = providerCredentialRef(database, workspace, "naver-api-hub");
     const period = usagePeriod();
     const usage = workspace.collection("usage").doc(period);
     const idempotency = workspace.collection("runRequests").doc(privateIdempotencyId(uid, input.idempotencyKey));
@@ -603,7 +604,7 @@ export const repository = {
         throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "네이버 검색광고 API 연결이 필요합니다.", 409);
       }
       if (!trendCredentialSnapshot.exists || trendCredentialSnapshot.data().status !== "active" || !trendCredentialSnapshot.data().ciphertext) {
-        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "NAVER API HUB 검색어 트렌드 연결이 필요합니다.", 409);
+        throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.", 409);
       }
       if (requestSnapshot.exists) {
         const existing = requestSnapshot.data();

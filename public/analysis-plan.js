@@ -1,7 +1,7 @@
 import { brandSearchScope, matchesProfileBrand } from "./report-keywords.js?v=20261206";
 
 export const analysisChoices = [
-  { id: "trends", title: "브랜드·SKU 검색량", providers: ["naver-searchad", "naver-api-hub"], tool: "brand-search" },
+  { id: "trends", title: "브랜드·SKU 검색량", providers: ["naver-keywords", "naver-api-hub"], tool: "brand-search" },
   { id: "mentions", section:"trends", title: "최근 7일 브랜드 언급 콘텐츠", providers: [], tool: "brand-mentions" },
   { id: "meta", title: "Meta 광고 성과", providers: ["meta-ads"], tool: "weekly-ad", section: "display" },
   { id: "google", title: "Google 광고 성과", providers: ["google-ads"], tool: "weekly-ad", section: "display" },

@@ -8,7 +8,7 @@ class Ref { constructor(database, path) { this.database = database; this.path = 
 class Collection { constructor(database, path) { this.database = database; this.path = path; } doc(id) { return new Ref(this.database, `${this.path}/${id}`); } }
 function fakeDatabase(seed) { const values = new Map(Object.entries(seed)); const database = { doc: path => new Ref(database, path), runTransaction: callback => callback({ get: async ref => { const value = values.get(ref.path); return { exists: values.has(ref.path), data: () => value }; } }) }; return database; }
 const runPath = "workspaces/workspace-a/runs/run-a", inputPath = "workspaces/workspace-a/runInputs/run-a";
-const searchAdPath = "workspaces/workspace-a/providerCredentials/naver-searchad", searchTrendPath = "workspaces/workspace-a/providerCredentials/naver-api-hub";
+const searchAdPath = "operatorCredentials/naver-searchad", searchTrendPath = "operatorCredentials/naver-api-hub";
 
 test("종료된 실행은 입력과 자격정보를 읽지 않고 기존 상태를 반환한다", async () => {
   const repository = createWorkerContextRepository({ database: fakeDatabase({ [runPath]: { status: "succeeded" } }) });

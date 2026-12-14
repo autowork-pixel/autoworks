@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { generateAiBlogDraft } from "./ai-blog.mjs";
@@ -8,7 +9,7 @@ export function createAiBlogService({ repository, keyManager, model, generate = 
     if (reserved.reused) return reserved;
     let providerCalled = false;
     try {
-      const key = await keyManager.decryptDataKey({ workspaceId, provider: "openai", encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
+      const key = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider: "openai", encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
       let credentials;
       try { credentials = decryptCredentialPayload({ provider: "openai", envelope: reserved.envelope, plaintextDataKey: key }); } finally { key.fill(0); }
       providerCalled = true;

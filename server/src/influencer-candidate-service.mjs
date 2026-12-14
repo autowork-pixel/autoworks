@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import {excludeRecommended,recommendedAccounts} from './recommendation-history.mjs';
 import { rankCandidates } from "./report-intelligence.mjs";
 import { ApiError } from "./domain.mjs";
@@ -12,7 +13,7 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
     try {
       const history=repository.loadInfluencerRecommendationHistory?await repository.loadInfluencerRecommendationHistory({workspaceId,uid,projectId:input.projectId,platform:input.platform||'YouTube'}):{windowDays:90,sourceReportCount:0,legacyReportCount:0,platformRunCount:0,accountKeys:[]};
       const provider=input.platform&&input.platform!=="YouTube"?"apify":"youtube";
-      const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId, provider, encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
+      const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider, encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
       let credentials;
       try { credentials = decryptCredentialPayload({ provider, envelope: reserved.envelope, plaintextDataKey }); }
       finally { plaintextDataKey.fill(0); }

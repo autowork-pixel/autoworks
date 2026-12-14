@@ -1,3 +1,4 @@
+import { providerCredentialRef } from "./operator-credentials.mjs";
 import {ApiError,privateIdempotencyId} from "./domain.mjs";
 import {assertAutomationAllowed} from "./automation-control-policy.mjs";
 import {assertUsableSubscription} from "./subscription-policy.mjs";
@@ -10,7 +11,7 @@ export function createBrandMentionRepository({database,serverTimestamp,now=()=>n
   return {
     async reserve({workspaceId,uid,input}){
       const workspace=database.doc(`workspaces/${workspaceId}`),project=workspace.collection("projects").doc(input.projectId),subscription=workspace.collection("subscriptions").doc("current"),access=workspace.collection("serverControls").doc("access"),control=database.doc("systemControls/automation"),usage=workspace.collection("usage").doc(period(now())),request=workspace.collection("runRequests").doc(privateIdempotencyId(uid,input.idempotencyKey));
-      const providerNames=["youtube","apify","naver-api-hub","naver-search"],providers=providerNames.map(name=>workspace.collection("providerCredentials").doc(name));
+      const providerNames=["youtube","apify","naver-api-hub","naver-search"],providers=providerNames.map(name=>providerCredentialRef(database,workspace,name));
       return database.runTransaction(async tx=>{
         const [owner,projectDoc,planDoc,accessDoc,controlDoc,usageDoc,requestDoc,...providerDocs]=await Promise.all([workspace,project,subscription,access,control,usage,request,...providers].map(ref=>tx.get(ref)));
         assertAutomationAllowed(controlDoc.exists?controlDoc.data():null);
@@ -21,7 +22,7 @@ export function createBrandMentionRepository({database,serverTimestamp,now=()=>n
         if(String(projectDoc.data().brandName||"").trim()!==input.brand)throw new ApiError("INVALID_INPUT","등록된 프로젝트의 브랜드명을 입력해주세요.",400);
         const digest=brandMentionDigest(input);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}
         const envelopes=Object.fromEntries(providerNames.map((name,index)=>[name,providerDocs[index].exists&&providerDocs[index].data().status==="active"&&providerDocs[index].data().ciphertext?providerDocs[index].data():null]));
-        if(!envelopes.youtube&&!envelopes.apify&&!envelopes["naver-api-hub"]&&!envelopes["naver-search"])throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","YouTube·Apify·네이버 API 중 하나 이상 연결해주세요.",409);
+        if(!envelopes.youtube&&!envelopes.apify&&!envelopes["naver-api-hub"]&&!envelopes["naver-search"])throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.",409);
         const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:0,allowZeroKeywords:true}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=serverTimestamp();
         tx.set(run,{projectId:input.projectId,tool:"brand-mentions",toolLabel:"브랜드 언급 콘텐츠",status:"running",inputSummary:{brand:input.brand,periodDays:7},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});
         tx.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:0,usagePeriod:usage.id,createdAt:timestamp});

@@ -1,7 +1,7 @@
-import {currentMemberReports} from './member-report-tools.js?v=20261215-member';
+import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import { mountCreativeVideo } from './creative-video.js?v=20261209-context3';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261215-member";
+import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261215-operator";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 
@@ -155,9 +155,10 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     controls.forEach(item => {
       const required = item.providers;
       item.available=item.id==="mentions"?Boolean(connected.youtube||connected.apify||connected["naver-api-hub"]||connected["naver-search"]):Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=false;
-      item.hint.textContent=item.available?item.id==="mentions"?"연결된 채널만 수집":"API 등록됨":"분석 연결에서 API 등록 필요";
+      const privateAccount=required.some(provider=>['meta-ads','google-ads','naver-searchad'].includes(provider));
+      item.hint.textContent=item.available?(privateAccount?'내 광고 계정 연결됨':'오토웍스 제공'):(privateAccount?'내 광고 계정 연결 필요':'공통 데이터 연결 준비 중 · 운영자 확인 필요');
     });
-    submit.disabled=true; updateCost(); status.textContent="분석할 항목을 선택해주세요. 등록됨으로 표시된 연결도 실행 시 실제 권한을 확인합니다.";
+    submit.disabled=true; updateCost(); status.textContent="분석할 항목을 선택해주세요. 공개 데이터·AI는 오토웍스가 제공하며, 광고 성과는 내 광고 계정 연결이 필요합니다.";
   }
   return { load, reset };
 }

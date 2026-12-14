@@ -27,6 +27,14 @@ const environment = await initializeTestEnvironment({
 
 after(() => environment.cleanup());
 
+test('공통 API 암호화 원문은 고객과 관리자 브라우저 모두 직접 읽거나 변경할 수 없다',async()=>{
+  for(const actor of [environment.authenticatedContext('customer'),environment.authenticatedContext('admin',{admin:true}),environment.unauthenticatedContext()]){
+    const reference=doc(actor.firestore(),'operatorCredentials/youtube');
+    await assertFails(getDoc(reference));
+    await assertFails(setDoc(reference,{status:'active',ciphertext:'fake'}));
+  }
+});
+
 test('서버가 등록한 네이버 운영자는 읽을 수 있고 고객은 관리자 등록을 변경할 수 없다',async()=>{
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async context=>{

@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { fetchAdLibrary } from "./ad-library.mjs";
@@ -8,7 +9,7 @@ export function createAdLibraryService({ repository, keyManager, collect = fetch
     if (reserved.reused) return reserved;
     let providerCalled = false;
     try {
-      const key = await keyManager.decryptDataKey({ workspaceId, provider: input.provider, encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
+      const key = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider: input.provider, encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
       let credentials;
       try { credentials = decryptCredentialPayload({ provider: input.provider, envelope: reserved.envelope, plaintextDataKey: key }); }
       finally { key.fill(0); }

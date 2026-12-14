@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { analyzeDisplay } from "./report-intelligence.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
@@ -11,7 +12,7 @@ export function createAdReportService({ repository, keyManager, fetchReport = fe
       if (reserved.reused) return reserved;
       let providerCalled = false;
       try {
-        const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId, provider: input.provider,
+        const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider: input.provider,
           encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
         let credentials;
         try { credentials = decryptCredentialPayload({ provider: input.provider, envelope: reserved.envelope, plaintextDataKey }); }

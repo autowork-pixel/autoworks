@@ -17,7 +17,7 @@ function fixture(overrides={}){
     "workspaces/w":{ownerUid:"u"},
     "workspaces/w/projects/project-a":{brandName:"사브와"},
     "workspaces/w/subscriptions/current":{planId:"starter",status:"active",periodEnd:new Date("2027-01-01")},
-    "workspaces/w/providerCredentials/youtube":{status:"active",ciphertext:"ciphertext"},...overrides
+    "operatorCredentials/youtube":{status:"active",ciphertext:"ciphertext"},...overrides
   }));
   const ref=path=>({path,id:path.split("/").at(-1),collection:name=>({doc:(id=`run-${++sequence}`)=>ref(`${path}/${name}/${id}`)})});
   const database={doc:ref,runTransaction:async callback=>{

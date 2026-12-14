@@ -12,26 +12,36 @@ async function body(request, maximum = 16 * 1024) {
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new ApiError("INVALID_INPUT", "JSON 형식이 올바르지 않습니다."); }
 }
 
-export function createAdminHandler({ verifyIdToken, repository, logger = console }) {
+export function createAdminHandler({ verifyIdToken, repository, operatorCredentialService, logger = console }) {
   return async (request, response) => {
     const requestId = newRequestId();
     try {
       const parsedUrl = new URL(request.url || "/", "http://localhost");
       const sessionMatch=parsedUrl.pathname==='/v1/admin/session'&&!parsedUrl.search;
+      const operatorImport=parsedUrl.pathname==='/v1/admin/provider-credentials:import-own'&&!parsedUrl.search&&request.method==='POST';
+      const operatorMatch=!parsedUrl.search&&parsedUrl.pathname.match(/^\/v1\/admin\/provider-credentials\/(naver-searchad|naver-api-hub|naver-search|youtube|apify|openai|meta-adlibrary)$/);
       const weeklyMatch = parsedUrl.pathname.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/weekly-reports\/(\d{4}-\d{2}-\d{2})$/);
       const accessMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/access$/);
       const inquiryMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):answer$/);
       const inquiryStatusMatch = request.url?.match(/^\/v1\/admin\/workspaces\/([A-Za-z0-9_-]{1,128})\/inquiries\/([A-Za-z0-9_-]{1,128}):status$/);
       const automationMatch = parsedUrl.pathname === "/v1/admin/system/automation" && !parsedUrl.search;
       const automationAuditMatch = parsedUrl.pathname === "/v1/admin/system/automation/audit-logs";
-      const validGet = request.method === "GET" && (automationMatch || automationAuditMatch || sessionMatch);
-      const validPut = request.method === "PUT" && (accessMatch || inquiryMatch || inquiryStatusMatch || automationMatch || weeklyMatch);
-      if (!validGet && !validPut) throw new ApiError("NOT_FOUND", "요청 경로를 찾을 수 없습니다.", 404);
+      const validGet = request.method === "GET" && (automationMatch || automationAuditMatch || sessionMatch || operatorMatch);
+      const validPut = request.method === "PUT" && (accessMatch || inquiryMatch || inquiryStatusMatch || automationMatch || weeklyMatch || operatorMatch);
+      if (!validGet && !validPut && !operatorImport && !(request.method==='DELETE'&&operatorMatch)) throw new ApiError("NOT_FOUND", "요청 경로를 찾을 수 없습니다.", 404);
       const bearer = String(request.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
       if (!bearer) throw new ApiError("AUTH_REQUIRED", "관리자 로그인이 필요합니다.", 401);
       let decoded; try { decoded = await verifyIdToken(bearer[1]); } catch { throw new ApiError("AUTH_REQUIRED", "관리자 로그인을 다시 확인해주세요.", 401); }
       if (!decoded?.uid || (decoded.admin !== true && !(typeof repository.isReportAdmin==='function' && await repository.isReportAdmin(decoded.uid)))) throw new ApiError("AUTH_REQUIRED", "관리자 권한이 필요합니다.", 403);
       if(sessionMatch)return json(response,200,{admin:true,uid:decoded.uid,requestId},requestId);
+      if(operatorImport&&operatorCredentialService)return json(response,200,await operatorCredentialService.importOwn({uid:decoded.uid}),requestId);
+      if(operatorMatch&&operatorCredentialService){
+        const context={provider:operatorMatch[1],uid:decoded.uid};
+        if(request.method==='GET')return json(response,200,await operatorCredentialService.status(context),requestId);
+        if(request.method==='DELETE')return json(response,200,await operatorCredentialService.remove(context),requestId);
+        if(!String(request.headers['content-type']||'').toLowerCase().startsWith('application/json'))throw new ApiError('INVALID_INPUT','Content-Type은 application/json이어야 합니다.',415);
+        return json(response,200,await operatorCredentialService.save({...context,credentials:await body(request)}),requestId);
+      }
       if (validGet) {
         if (automationAuditMatch) {
           const rawLimit = parsedUrl.searchParams.get("limit");

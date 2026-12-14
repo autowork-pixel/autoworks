@@ -1,4 +1,5 @@
 import { ApiError } from "./domain.mjs";
+import { providerCredentialRef } from './operator-credentials.mjs';
 
 function credentialDocument(document, timestamp) {
   return {
@@ -15,9 +16,9 @@ function credentialDocument(document, timestamp) {
 }
 
 export function createCredentialRepository({ database, serverTimestamp }) {
-  async function ownedTransaction({ workspaceId, uid, provider, operation }) {
+  async function ownedTransaction({ workspaceId, uid, provider, operation, publicKeywords = false, statusOnly = false }) {
     const workspace = database.doc(`workspaces/${workspaceId}`);
-    const credential = workspace.collection("providerCredentials").doc(provider);
+    const credential = statusOnly ? providerCredentialRef(database,workspace,provider,publicKeywords) : workspace.collection("providerCredentials").doc(provider);
     const audit = workspace.collection("auditLogs").doc();
     return database.runTransaction(async transaction => {
       const workspaceSnapshot = await transaction.get(workspace);
@@ -65,8 +66,8 @@ export function createCredentialRepository({ database, serverTimestamp }) {
       } });
     },
 
-    getCredentialStatus({ workspaceId, uid, provider }) {
-      return ownedTransaction({ workspaceId, uid, provider, operation: async ({ transaction, credential }) => {
+    getCredentialStatus({ workspaceId, uid, provider, publicKeywords = false }) {
+      return ownedTransaction({ workspaceId, uid, provider, publicKeywords, statusOnly:true, operation: async ({ transaction, credential }) => {
         const snapshot = await transaction.get(credential);
         if (!snapshot.exists) return null;
         const value = snapshot.data();

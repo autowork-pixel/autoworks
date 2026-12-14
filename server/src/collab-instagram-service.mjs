@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { fetchInstagramPost } from "./collab-instagram.mjs";
@@ -11,7 +12,7 @@ export function createCollabInstagramService({ repository, keyManager, fetchPost
       let post;
       try {
         const plaintextDataKey = await keyManager.decryptDataKey({
-          workspaceId, provider: "apify", encryptedDataKey: reserved.envelope.encryptedDataKey,
+          workspaceId: credentialScope(reserved.envelope,workspaceId), provider: "apify", encryptedDataKey: reserved.envelope.encryptedDataKey,
           keyVersion: reserved.envelope.keyVersion
         });
         let credentials;

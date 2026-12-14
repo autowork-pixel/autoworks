@@ -1,5 +1,6 @@
 import { ApiError } from "./domain.mjs";
 import { encryptCredentialPayload } from "./credential-crypto.mjs";
+import { isSharedProvider } from './operator-credentials.mjs';
 
 const supportedProviders = new Set(["naver-searchad", "naver-search", "naver-api-hub", "youtube", "apify", "openai", "meta-ads", "meta-adlibrary", "google-ads", "kakao-moment", "higgsfield"]);
 
@@ -19,10 +20,11 @@ function keyHint(value) {
   return compact.length <= 4 ? "••••" : `••••${compact.slice(-4)}`;
 }
 
-export function createCredentialService({ keyManager, repository, now = () => new Date() }) {
+export function createCredentialService({ keyManager, repository, now = () => new Date(), operatorManaged = false }) {
   return {
     async save({ workspaceId, uid, provider, credentials }) {
       const selectedProvider = providerName(provider);
+      if (!operatorManaged && isSharedProvider(selectedProvider)) throw new ApiError('INVALID_INPUT','오토웍스가 관리하는 연결입니다. 고객 API 키를 등록할 필요가 없습니다.',403);
       const generated = await keyManager.generateDataKey({ workspaceId, provider: selectedProvider });
       if (!Buffer.isBuffer(generated?.plaintextDataKey)) throw new Error("Key manager did not return a plaintext data key");
       try {
@@ -47,14 +49,20 @@ export function createCredentialService({ keyManager, repository, now = () => ne
 
     async remove({ workspaceId, uid, provider }) {
       const selectedProvider = providerName(provider);
+      if (!operatorManaged && isSharedProvider(selectedProvider)) throw new ApiError('INVALID_INPUT','오토웍스가 관리하는 연결입니다. 고객 화면에서 해제할 수 없습니다.',403);
       await repository.deleteCredential({ workspaceId, uid, provider: selectedProvider, deletedAt: now() });
       return { provider: selectedProvider, status: "disconnected" };
     },
 
     async status({ workspaceId, uid, provider }) {
+      if (provider === 'naver-keywords') {
+        const value = await repository.getCredentialStatus({workspaceId,uid,provider:'naver-searchad',publicKeywords:true});
+        return {provider,status:value?.status==='active'?'active':'disconnected',managedBy:'autoworks'};
+      }
       const selectedProvider = providerName(provider);
       const value = await repository.getCredentialStatus({ workspaceId, uid, provider: selectedProvider });
-      if (!value) return { provider: selectedProvider, status: "disconnected" };
+      if (!value) return { provider: selectedProvider, status: "disconnected", ...(!operatorManaged&&isSharedProvider(selectedProvider)?{managedBy:'autoworks'}:{}) };
+      if (!operatorManaged && isSharedProvider(selectedProvider)) return {provider:selectedProvider,status:value.status==='active'?'active':'attention',managedBy:'autoworks'};
       return { provider: selectedProvider, status: value.status === "active" ? "active" : "attention", apiKeyHint: value.apiKeyHint || null, updatedAt: value.updatedAt || null };
     }
   };

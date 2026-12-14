@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import {ApiError} from "./domain.mjs";
 import {decryptCredentialPayload} from "./credential-crypto.mjs";
 import {collectBrandMentions} from "./brand-mentions.mjs";
@@ -10,7 +11,7 @@ export function createBrandMentionService({repository,keyManager,collect=collect
       const credentials={};
       for(const [provider,envelope] of Object.entries(reserved.envelopes)){
         if(!envelope)continue;
-        const key=await keyManager.decryptDataKey({workspaceId,provider,encryptedDataKey:envelope.encryptedDataKey,keyVersion:envelope.keyVersion});
+        const key=await keyManager.decryptDataKey({workspaceId: credentialScope(envelope,workspaceId),provider,encryptedDataKey:envelope.encryptedDataKey,keyVersion:envelope.keyVersion});
         try{credentials[provider]=decryptCredentialPayload({provider,envelope,plaintextDataKey:key})}finally{key.fill(0)}
       }
       const result=await collect({brand:input.brand,credentials,onProviderCall:provider=>{if(Object.hasOwn(providerCalls,provider))providerCalls[provider]++;}});

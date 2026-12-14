@@ -10,6 +10,7 @@ import { createAdminHandler } from "./admin-handler.mjs";
 import { createAdminRepository } from "./admin-repository.mjs";
 import { createCredentialRepository } from "./credential-repository.mjs";
 import { createCredentialService } from "./credential-service.mjs";
+import { createOperatorCredentialService } from './operator-credential-service.mjs';
 import { createCollabYouTubeService } from "./collab-youtube-service.mjs";
 import { createCollabInstagramService } from "./collab-instagram-service.mjs";
 import { createContentReferenceService } from "./content-reference-service.mjs";
@@ -91,7 +92,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
     identityStore: createOAuthIdentityStore({ database, serverTimestamp }), tokenIssuer,
     allowedOrigins: config.allowedOrigins, logger
   });
-  const adminHandler = createCorsHandler({ allowedOrigins: config.allowedOrigins, handler: createAdminHandler({ verifyIdToken, repository: createAdminRepository({ database, serverTimestamp }), logger }) });
+  const adminHandler = createCorsHandler({ allowedOrigins: config.allowedOrigins, handler: createAdminHandler({ verifyIdToken, repository: createAdminRepository({ database, serverTimestamp }), operatorCredentialService:createOperatorCredentialService({database,serverTimestamp,keyManager}), logger }) });
   const accountDeletionHandler = createCorsHandler({ allowedOrigins: config.allowedOrigins, handler: createAccountDeletionHandler({ verifyIdToken, repository: createAccountDeletionRepository({ database, serverTimestamp }), logger }) });
   const accountDeletionPurgeHandler = createAccountDeletionPurgeHandler({
     verifyTaskRequest,

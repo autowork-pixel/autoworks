@@ -1,3 +1,4 @@
+import { credentialScope } from "./operator-credentials.mjs";
 import { ApiError } from "./domain.mjs";
 import { decryptCredentialPayload } from "./credential-crypto.mjs";
 import { searchContentReferences } from "./content-reference.mjs";
@@ -9,7 +10,7 @@ export function createContentReferenceService({ repository, keyManager, search =
       if (reserved.reused) return reserved;
       let providerCalled = false;
       try {
-        const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId, provider: "youtube", encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
+        const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider: "youtube", encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
         let credentials;
         try { credentials = decryptCredentialPayload({ provider: "youtube", envelope: reserved.envelope, plaintextDataKey }); }
         finally { plaintextDataKey.fill(0); }

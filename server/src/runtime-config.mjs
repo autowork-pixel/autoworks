@@ -1,6 +1,8 @@
 const serviceAccountPattern = /^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com$/;
 const resourceIdPattern = /^[A-Za-z0-9_-]{1,100}$/;
 const kmsKeyPattern = /^projects\/[^/]+\/locations\/[^/]+\/keyRings\/[^/]+\/cryptoKeys\/[^/]+$/;
+// Service-owned credentials are KMS envelopes in operatorCredentials, never
+// plaintext process environment variables or browser configuration.
 const sharedProviderCredentialNames = [
   "YOUTUBE_API_KEY",
   "APIFY_API_TOKEN",

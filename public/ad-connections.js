@@ -1,4 +1,4 @@
-export const connectionProviders = [
+export const providerDefinitions = [
   { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"youtube",title:"YouTube 공개 데이터",copy:"01 언급 · 04 참고 영상 · 05 인플루언서 후보",guide:"https://console.cloud.google.com/apis/library/youtube.googleapis.com",fields:[["apiKey","YouTube Data API Key","password"]]},
@@ -9,8 +9,11 @@ export const connectionProviders = [
   { id: "apify", title: "SNS·공개 광고 수집 · Apify", copy: "브랜드 언급·공개 광고·Instagram·X 후보 탐색", guide: "https://apify.com/apify/facebook-ads-scraper", fields: [["token", "Apify API Token", "password"]] },
   { id: "meta-adlibrary", title: "Meta 광고 라이브러리 API", copy: "공식 API 제공 범위의 광고 탐색 · EU", guide: "https://www.facebook.com/ads/library/api/", fields: [["accessToken", "Ad Library 접근 권한이 있는 Access Token", "password"]] }
 ];
+const privateProviders = new Set(['meta-ads','naver-searchad','google-ads']);
+export const connectionProviders = providerDefinitions.filter(provider=>privateProviders.has(provider.id));
+export const operatorProviders = providerDefinitions.filter(provider=>!privateProviders.has(provider.id)||provider.id==='naver-searchad').map(provider=>provider.id==='naver-searchad'?{...provider,title:'브랜드·SKU 검색량 조회',copy:'공개 키워드 검색량 조회 전용 · 고객 광고 성과에 사용하지 않음'}:provider);
 
-export function createAdConnections({ root, context, current, apiBase, onSaved }) {
+export function createAdConnections({ root, context, current, apiBase, onSaved, operator = false }) {
   let generation = 0;
   const statuses = [];
   const node = (tag, text = "") => { const el = document.createElement(tag); el.textContent = text; return el; };
@@ -18,7 +21,8 @@ export function createAdConnections({ root, context, current, apiBase, onSaved }
     if(!current(captured))throw new Error("로그인 상태가 변경됐습니다.");
     const token = await captured.user.getIdToken();
     if(!current(captured))throw new Error("로그인 상태가 변경됐습니다.");
-    const response = await fetch(`${apiBase}/v1/workspaces/${encodeURIComponent(captured.workspaceId)}/provider-credentials/${provider}`, {
+    const path=operator?`/v1/admin/provider-credentials/${provider}`:`/v1/workspaces/${encodeURIComponent(captured.workspaceId)}/provider-credentials/${provider}`;
+    const response = await fetch(`${apiBase}${path}`, {
       method, headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined
     });
     const result = await response.json().catch(() => ({}));
@@ -28,9 +32,10 @@ export function createAdConnections({ root, context, current, apiBase, onSaved }
   function reset() { generation++; root.replaceChildren(); statuses.length = 0; }
   async function load(captured = context()) {
     reset();
-    if (!captured.user || !captured.workspaceId) return;
+    if (!captured.user || (!operator&&!captured.workspaceId)) return;
     const active = generation;
-    for (const provider of connectionProviders) {
+    if(!operator){const included=node('article');included.className='card';included.append(node('h3','공개 데이터·AI 분석은 오토웍스가 준비합니다'),node('p','브랜드 검색량, 검색 노출, YouTube·SNS·공개 광고 수집과 AI 분석에는 개인 API 키를 입력하지 않습니다. 광고 성과를 분석할 때만 아래에서 내 광고 계정을 연결하세요.'));root.append(included);}
+    for (const provider of operator?operatorProviders:connectionProviders) {
       const card = node("article"); card.className = "card ad-connection-card";
       const badge = node("span", "확인 중"); badge.className = "connection-badge";
       card.append(node("h3", provider.title), node("p", provider.copy), badge);
@@ -45,7 +50,7 @@ export function createAdConnections({ root, context, current, apiBase, onSaved }
       const save = node("button", "연결 정보 저장"), result = node("p"); save.type = "submit"; save.className = "primary"; result.setAttribute("role", "status");
       const guide = node("a", "발급·권한 안내 ↗"); guide.href = provider.guide; guide.target = "_blank"; guide.rel = "noopener noreferrer";
       form.append(save, guide, result); card.append(details);
-      if (["meta-ads", "naver-searchad", "google-ads"].includes(provider.id)) {
+      if (!operator&&["meta-ads", "naver-searchad", "google-ads"].includes(provider.id)) {
         const report = node("a", "광고 성과 조회하기 →"); report.href = `./weekly-ad.html?provider=${provider.id}`; card.append(report);
       }
       root.append(card);

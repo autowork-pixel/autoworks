@@ -1,11 +1,11 @@
-import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-member';
-import './member-account.js?v=20261215-member';
-import {analysisGroups} from './analysis-plan.js?v=20261215-member';
+import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
+import './member-account.js?v=20261215-operator';
+import {analysisGroups} from './analysis-plan.js?v=20261215-operator';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
-import {createAdConnections} from "./ad-connections.js?v=20261215-member";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-member";
+import {createAdConnections} from "./ad-connections.js?v=20261215-operator";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-operator";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261214-agent";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
