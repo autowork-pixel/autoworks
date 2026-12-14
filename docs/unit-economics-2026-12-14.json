@@ -1,0 +1,204 @@
+{
+  "priceFloorsAt100": {
+    "breakEvenGross": 13633.602481902795,
+    "fiftyPercentMarginOnNetSalesGross": 28230.60728051392
+  },
+  "config": {
+    "date": "2026-12-14",
+    "fxKrwPerUsd": 1450,
+    "priceKrw": 19900,
+    "vat": 0.1,
+    "pgRateAssumed": 0.03,
+    "providerContingency": 1.2,
+    "variableInfraKrw": 1000,
+    "fixedInfraKrwMonthly": 50000,
+    "supportMinutes": 15,
+    "supportHourlyKrw": 20000,
+    "apifyMinimumUsd": 19
+  },
+  "rates": {
+    "instagram": 2.3,
+    "threads": 0.85,
+    "mentionX": 1.5,
+    "ads": 5,
+    "igSearch": 2.3,
+    "igProfile": 2.3,
+    "igReels": 2.3,
+    "candidateX": 0.4
+  },
+  "models": {
+    "codeDefault": {
+      "id": "gpt-6-astra",
+      "input": 10,
+      "output": 50
+    },
+    "economyCandidate": {
+      "id": "gpt-4.1-mini",
+      "input": 0.4,
+      "output": 1.6
+    }
+  },
+  "netRevenueKrw": 18090.90909090909,
+  "pgAssumedKrw": 597,
+  "callsPerBundle": 17,
+  "trendTerms": 4,
+  "scrapeUsdPerBundle": 0.7225000000000001,
+  "scrape": {
+    "mentions": 0.2325,
+    "ads": 0.16,
+    "instagramCandidates": 0.28600000000000003,
+    "xCandidates": 0.044
+  },
+  "scenarios": [
+    {
+      "name": "가벼운 사용",
+      "bundles": 1,
+      "videos": 2,
+      "runCount": 19,
+      "withinCurrentSharedRunLimit": true,
+      "currentCodeDefault": {
+        "scrapingKrw": 1257.1500000000003,
+        "aiKrw": 1217.9999999999998,
+        "costKrw": 4072.15,
+        "contributionKrw": 14018.759090909089
+      },
+      "plannedRichDefault": {
+        "scrapingKrw": 1257.1500000000003,
+        "aiKrw": 1914.0000000000002,
+        "costKrw": 4768.150000000001,
+        "contributionKrw": 13322.759090909087
+      },
+      "plannedRichEconomy": {
+        "scrapingKrw": 1257.1500000000003,
+        "aiKrw": 69.6,
+        "costKrw": 2923.75,
+        "contributionKrw": 15167.159090909088
+      }
+    },
+    {
+      "name": "주간 사용",
+      "bundles": 4,
+      "videos": 16,
+      "runCount": 84,
+      "withinCurrentSharedRunLimit": true,
+      "currentCodeDefault": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 9743.999999999998,
+        "costKrw": 16369.599999999999,
+        "contributionKrw": 1721.3090909090897
+      },
+      "plannedRichDefault": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 12527.999999999998,
+        "costKrw": 19153.6,
+        "contributionKrw": -1062.6909090909103
+      },
+      "plannedRichEconomy": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 456.576,
+        "costKrw": 7082.176000000001,
+        "contributionKrw": 11008.733090909087
+      }
+    },
+    {
+      "name": "공통 100회 집중 사용",
+      "bundles": 4,
+      "videos": 32,
+      "runCount": 100,
+      "withinCurrentSharedRunLimit": true,
+      "currentCodeDefault": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 19487.999999999996,
+        "costKrw": 26113.6,
+        "contributionKrw": -8022.69090909091
+      },
+      "plannedRichDefault": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 22272,
+        "costKrw": 28897.600000000002,
+        "contributionKrw": -10806.690909090914
+      },
+      "plannedRichEconomy": {
+        "scrapingKrw": 5028.600000000001,
+        "aiKrw": 812.928,
+        "costKrw": 7438.528000000001,
+        "contributionKrw": 10652.381090909086
+      }
+    },
+    {
+      "name": "매일 전체 재수집 (현 한도 초과)",
+      "bundles": 30,
+      "videos": 120,
+      "runCount": 630,
+      "withinCurrentSharedRunLimit": false,
+      "currentCodeDefault": {
+        "scrapingKrw": 37714.50000000001,
+        "aiKrw": 73080,
+        "costKrw": 112391.5,
+        "contributionKrw": -94300.59090909091
+      },
+      "plannedRichDefault": {
+        "scrapingKrw": 37714.50000000001,
+        "aiKrw": 93960,
+        "costKrw": 133271.5,
+        "contributionKrw": -115180.59090909091
+      },
+      "plannedRichEconomy": {
+        "scrapingKrw": 37714.50000000001,
+        "aiKrw": 3424.3199999999997,
+        "costKrw": 42735.82000000001,
+        "contributionKrw": -24644.91090909092
+      }
+    }
+  ],
+  "fleet": [
+    {
+      "customers": 1,
+      "additionalApifyMinimumKrw": 22521.4,
+      "plannedEconomyContributionKrw": 11008.733090909087,
+      "afterAssumedFixedAndSupportKrw": -66512.66690909091
+    },
+    {
+      "customers": 10,
+      "additionalApifyMinimumKrw": 0,
+      "plannedEconomyContributionKrw": 110087.33090909087,
+      "afterAssumedFixedAndSupportKrw": 10087.330909090873
+    },
+    {
+      "customers": 100,
+      "additionalApifyMinimumKrw": 0,
+      "plannedEconomyContributionKrw": 1100873.3090909086,
+      "afterAssumedFixedAndSupportKrw": 550873.3090909086
+    },
+    {
+      "customers": 1000,
+      "additionalApifyMinimumKrw": 0,
+      "plannedEconomyContributionKrw": 11008733.090909086,
+      "afterAssumedFixedAndSupportKrw": 5958733.090909086
+    }
+  ],
+  "tokenSensitivity": [
+    {
+      "input": 20000,
+      "output": 3000,
+      "defaultKrw": 608.9999999999999,
+      "economyKrw": 22.272000000000002
+    },
+    {
+      "input": 40000,
+      "output": 8000,
+      "defaultKrw": 1392,
+      "economyKrw": 50.111999999999995
+    }
+  ],
+  "limitations": [
+    "No real API consumption or invoice data measured.",
+    "All third-party costs assumed borne by operator; current credentials are workspace-owned.",
+    "20k video input tokens includes assumed frame+reference image tokens; actual image tokens and billed reasoning/output vary.",
+    "Planned rich case adds one 20k-input/4k-output narrative per bundle; current deterministic renderers do not make that LLM call.",
+    "No automatic transcript, video download, extra comments, actor minimum events, SEO SERP paid scraper, actual video/image generation, or human report writing included.",
+    "PG/FX/cloud/support are planning assumptions, not contracted rates.",
+    "Apify minimum is a shared credit floor, not an extra subscription per user.",
+    "Shared 100-run cap depends on route; public six-tab UI does not mean six backend requests."
+  ]
+}
