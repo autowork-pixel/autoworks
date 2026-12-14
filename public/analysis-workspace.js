@@ -48,7 +48,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const status = node("p", "연결 상태를 확인하고 있어요."); status.setAttribute("role", "status");
     const progress = node("ol"); progress.className = "analysis-progress";
     const cost=node("p","새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.");cost.className="analysis-cost";
-    const connect=node("button","데이터 연결 준비하기");connect.type="button";connect.dataset.open="connections";
+    const connect=node("button","내 광고 계정 연결하기");connect.type="button";connect.dataset.open="connections";
     const actions=node("div");actions.className="analysis-actions";actions.append(submit,saved,connect);
     const updateCost=()=>{const count=[...controls.values()].filter(item=>item.check.checked&&!item.check.disabled).length;cost.textContent=count?`선택한 새 수집 ${count}개 · 공통 실행 ${count}회 차감 예정. 소재 AI 분석을 추가하면 요청마다 1회씩 별도 차감됩니다.`:"새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.";};
     form.append(choices, cost, actions, status, node("small", "새 수집은 구독과 사용량 한도 내에서 실행됩니다. 항목별 수집 기간과 출처는 결과에 표시합니다."), progress);

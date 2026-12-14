@@ -1,0 +1,12 @@
+#operatorConnections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px}
+#operatorConnections .card{border:1px solid #dce8e1;border-radius:14px;padding:20px;min-width:0}
+#operatorConnections h3{font-size:18px;color:#173d32;margin:0 0 10px}
+#operatorConnections p{font-size:14px;line-height:1.65;color:#657c73}
+#operatorConnections .connection-badge{display:inline-block;background:#edf6f0;padding:6px 10px;border-radius:8px;font-size:13px;color:#20654d}
+#operatorConnections details{margin-top:16px}#operatorConnections summary{cursor:pointer;color:#176548;font-size:14px}
+#operatorConnections form{display:grid;gap:14px;margin-top:16px}#operatorConnections label{display:grid;gap:6px;font-size:14px}
+#operatorConnections input{width:100%;min-height:44px;border:1px solid #cbdcd2;border-radius:8px;padding:10px;font:inherit}
+#operatorConnections button,#importOperatorCredentials{border:0;border-radius:8px;background:#176548;color:white;padding:12px 16px;font:inherit;cursor:pointer}
+#operatorConnections button:disabled,#importOperatorCredentials:disabled{opacity:.5;cursor:default}#operatorConnections a{font-size:13px;color:#176548}
+#importOperatorCredentials,#operatorImportStatus{margin:16px 20px}#operatorImportStatus{font-size:14px}
+@media(max-width:700px){#operatorConnections{grid-template-columns:1fr;padding:16px}}
