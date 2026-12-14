@@ -1,17 +1,23 @@
-const providers = [
+export const connectionProviders = [
+  { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
+  { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
+  { id:"youtube",title:"YouTube 공개 데이터",copy:"01 언급 · 04 참고 영상 · 05 인플루언서 후보",guide:"https://console.cloud.google.com/apis/library/youtube.googleapis.com",fields:[["apiKey","YouTube Data API Key","password"]]},
+  { id:"openai",title:"OpenAI · 소재 AI 분석",copy:"성과·브랜드·프레임·트렌드에 근거한 수정안과 신규 아이디어",guide:"https://platform.openai.com/api-keys",fields:[["apiKey","OpenAI API Key","password"]]},
   { id: "meta-ads", title: "Meta 광고", copy: "내 Facebook·Instagram 광고 성과", guide: "https://developers.facebook.com/docs/marketing-api/get-started/", fields: [["accessToken", "Access Token", "password"], ["adAccountId", "광고 계정 ID", "text"]] },
   { id: "naver-searchad", title: "네이버 검색광고", copy: "캠페인별 광고비·클릭·전환 성과", guide: "https://searchad.naver.com/", fields: [["apiKey", "API 라이선스", "password"], ["secretKey", "Secret Key", "password"], ["customerId", "고객 ID", "text"]] },
   { id: "google-ads", title: "Google Ads", copy: "내 Google 광고 계정의 성과", guide: "https://developers.google.com/google-ads/api/docs/get-started/introduction", fields: [["developerToken", "Developer Token", "password"], ["clientId", "OAuth Client ID", "text"], ["clientSecret", "OAuth Client Secret", "password"], ["refreshToken", "Refresh Token", "password"], ["customerId", "광고 고객 ID", "text"], ["loginCustomerId", "관리자 고객 ID · MCC 사용 시", "text", true]] },
-  { id: "apify", title: "광고 소재 탐색 · Apify", copy: "국내 브랜드의 공개 이미지·영상 광고", guide: "https://apify.com/apify/facebook-ads-scraper", fields: [["token", "Apify API Token", "password"]] },
+  { id: "apify", title: "SNS·공개 광고 수집 · Apify", copy: "브랜드 언급·공개 광고·Instagram·X 후보 탐색", guide: "https://apify.com/apify/facebook-ads-scraper", fields: [["token", "Apify API Token", "password"]] },
   { id: "meta-adlibrary", title: "Meta 광고 라이브러리 API", copy: "공식 API 제공 범위의 광고 탐색 · EU", guide: "https://www.facebook.com/ads/library/api/", fields: [["accessToken", "Ad Library 접근 권한이 있는 Access Token", "password"]] }
 ];
 
-export function createAdConnections({ root, context, current, apiBase }) {
+export function createAdConnections({ root, context, current, apiBase, onSaved }) {
   let generation = 0;
   const statuses = [];
   const node = (tag, text = "") => { const el = document.createElement(tag); el.textContent = text; return el; };
   async function request(provider, method, captured, body) {
+    if(!current(captured))throw new Error("로그인 상태가 변경됐습니다.");
     const token = await captured.user.getIdToken();
+    if(!current(captured))throw new Error("로그인 상태가 변경됐습니다.");
     const response = await fetch(`${apiBase}/v1/workspaces/${encodeURIComponent(captured.workspaceId)}/provider-credentials/${provider}`, {
       method, headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined
     });
@@ -24,7 +30,7 @@ export function createAdConnections({ root, context, current, apiBase }) {
     reset();
     if (!captured.user || !captured.workspaceId) return;
     const active = generation;
-    for (const provider of providers) {
+    for (const provider of connectionProviders) {
       const card = node("article"); card.className = "card ad-connection-card";
       const badge = node("span", "확인 중"); badge.className = "connection-badge";
       card.append(node("h3", provider.title), node("p", provider.copy), badge);
@@ -54,7 +60,7 @@ export function createAdConnections({ root, context, current, apiBase }) {
         try {
           const response = await request(provider.id, "PUT", captured, credentials);
           if (!current(captured) || active !== generation) return;
-          form.reset(); displayStatus(response); result.textContent = "암호화해 저장했습니다. 실제 조회 시 제공자 권한을 확인합니다.";
+          form.reset(); displayStatus(response); result.textContent = "암호화해 저장했습니다. 실제 조회 시 제공자 권한을 확인합니다."; onSaved?.(captured);
         } catch (error) { if (current(captured) && active === generation) result.textContent = error.message; }
         finally { if (current(captured) && active === generation) save.disabled = false; }
       };

@@ -1,0 +1,98 @@
+/* Authenticated workspace follows the public Oti identity. */
+body:has(#memberView:not([hidden])){background:#f7faf7;color:#183c35}
+body:has(#memberView:not([hidden])) .promo,body:has(#memberView:not([hidden])) .legacy-tools{display:none}
+body:has(#memberView:not([hidden]))>.header{height:78px;padding:0 max(24px,calc((100vw - 1240px)/2));border-bottom:1px solid #e0e9e2;gap:24px;background:#fffffff5;position:sticky;top:0;z-index:5}
+body:has(#memberView:not([hidden])) .header .brand{font-size:20px;font-weight:650;color:#173e32;gap:8px}
+body:has(#memberView:not([hidden])) .header .menu,body:has(#memberView:not([hidden])) .header .switcher{display:none}
+body:has(#memberView:not([hidden])) .header .header-right{margin-left:auto;gap:24px}
+body:has(#memberView:not([hidden])) .header .header-link{font-size:14px;color:#416356}
+body:has(#memberView:not([hidden])) .header .login{background:#087e65;border:0;color:#fff;padding:11px 20px;border-radius:9px;font-size:14px}
+body:has(#memberView:not([hidden]))>.wrap{max-width:1296px;padding:28px 28px 72px;margin:auto}
+body:has(#memberView:not([hidden])) .report-experience{max-width:none;margin:0}
+body:has(#memberView:not([hidden])) #notice{max-width:none;margin:0 0 24px;padding:13px 18px;border:1px solid #dce9e0;background:#edf5ef;color:#426c56;text-align:left;border-radius:10px;font-size:14px;line-height:1.7}
+#memberView{--member-ink:#173e32;--member-line:#dce7df;font:16px/1.75 var(--aw-font)}
+#memberView [hidden]{display:none!important}
+#memberView .workspace-layout{grid-template-columns:224px minmax(0,1fr);gap:32px;margin:0}
+#memberView .workspace-sidebar{top:102px;padding:26px 14px 20px;border:1px solid var(--member-line);border-radius:18px;box-shadow:none}
+#memberView .workspace-mark{display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;margin:0 10px 28px;font-size:22px;font-weight:650;letter-spacing:-.025em}
+#memberView .workspace-mark img{object-fit:contain;flex:none}
+#memberView .workspace-mark>span{width:100%;font-size:12px;color:#7b9082;line-height:1.8;letter-spacing:0;margin-top:10px}
+#memberView .workspace-sidebar .tabs{gap:6px}
+#memberView .workspace-sidebar .tabs button{font:500 14px/1.7 var(--aw-font);padding:12px 14px;border:1px solid transparent;border-radius:10px;color:#63796c;transform:none}
+#memberView .workspace-sidebar .tabs button:hover{background:#f2f7f3;transform:none}
+#memberView .workspace-sidebar .tabs button[aria-selected=true]{border-color:#b9d9c7;background:#eaf5ed;color:#1c694d}
+#memberView .workspace-sidebar .tabs .member-agent-nav{margin-top:20px;border-top:1px solid #e3ece5;border-radius:0;padding-top:22px;font-size:13px}
+#memberView .workspace-sidebar>.hint{margin:24px 12px 0;font-size:12px;color:#829489;line-height:1.8}
+#memberView .workspace-heading{margin:2px 0 24px;align-items:center;gap:16px;flex-wrap:wrap}
+#memberView .workspace-heading .eyebrow{font-size:11px;font-weight:600;letter-spacing:.14em;margin:0 0 8px;color:#6c8d7b}
+#memberView .workspace-heading h1{font-size:29px;font-weight:600;line-height:1.45;letter-spacing:-.03em;margin:0}
+#memberView #accountLabel{font-size:13px;margin:8px 0 0;color:#789080}
+#memberView h2,#memberView h3{font-weight:600;letter-spacing:-.025em;word-break:keep-all;color:#204b38}
+#memberView p,#memberView .hint{color:#6b8072;line-height:1.8}
+#memberView .hint{font-size:13px}
+#memberView .card,#memberView .agent-inquiry-card{background:#fff;border:1px solid var(--member-line);box-shadow:none;border-radius:16px;padding:28px;margin-top:18px;max-width:none}
+#memberView .card>h2,#memberView .section-heading h2{font-size:24px;margin:0 0 12px}
+#memberView .section-heading{margin-bottom:22px}
+#memberView .section-heading>p{font-size:15px;margin:8px 0}
+#memberView .card h3{font-size:18px;margin:26px 0 14px}
+#memberView .card h3:first-child{margin-top:0}
+#memberView label{font-size:14px;font-weight:500;color:#3b5c49;line-height:1.7}
+#memberView input:not([type=checkbox]):not([type=radio]),#memberView textarea,#memberView select{box-sizing:border-box;width:100%;border:1px solid #d5e2d8;border-radius:9px;padding:12px 14px;background:#fff;color:#244a37;min-height:46px;font:400 15px/1.6 var(--aw-font)}
+#memberView input:focus-visible,#memberView textarea:focus-visible,#memberView select:focus-visible,#memberView button:focus-visible,#memberView a:focus-visible{outline:3px solid #87bda4;outline-offset:3px}
+#memberView textarea{min-height:112px;resize:vertical}
+#memberView input[type=checkbox]{accent-color:#23805f}
+#memberView .split{gap:18px}
+#memberView button,#memberView .button{font:500 14px/1.6 var(--aw-font);padding:11px 16px;border:1px solid #d0e0d5;background:#fff;border-radius:9px;color:#2f674d;cursor:pointer;min-height:43px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#memberView button:disabled{cursor:not-allowed;opacity:.55}
+#memberView .primary,#memberView button[type=submit].primary{background:#14543d;border-color:#14543d;color:white}
+#memberView .primary:hover:not(:disabled){background:#0b4430}
+#memberView .agent-inquiry-card{padding:36px}
+#memberView .agent-inquiry-card h2{font-size:clamp(27px,3vw,36px);line-height:1.45;margin:18px 0}
+#memberView .agent-inquiry-card>p:not(.eyebrow){max-width:660px;font-size:15px}
+#memberView .agent-inquiry-card textarea{min-height:160px}
+#memberView .agent-inquiry-card form{gap:22px}
+#memberView .agent-inquiry-card button{justify-self:start}
+.member-account-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.member-account-summary article{background:white;border:1px solid #dce7df;border-radius:13px;padding:18px;min-width:0}
+.member-account-summary span{display:block;font-size:12px;color:#6d8675}
+.member-account-summary strong{display:block;font-size:21px;color:#236b4b;font-weight:600;line-height:1.55;margin:10px 0;overflow-wrap:anywhere}
+#memberView .member-account-summary button,.member-account-summary a{border:0;background:none;padding:0;min-height:0;font-size:12px;color:#50846a;text-align:left;text-decoration:none;justify-content:flex-start}
+#memberView .member-home .member-hero{min-height:275px;padding:30px;border-radius:18px;background:linear-gradient(120deg,#eaf5ed,#f5f8ed);box-shadow:none}
+#memberView .member-hero h2{font-size:34px;font-weight:600;line-height:1.4}
+#memberView .member-hero-art{height:210px}
+#memberView .member-hero-art img{height:200px;width:200px}
+#memberView .member-section-title{margin-top:24px}
+#memberView .member-section-title h2{font-size:25px}
+#memberView .web-analysis-form{gap:22px;padding:26px}
+#memberView .analysis-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#memberView .analysis-group{margin:0;padding:18px;border:1px solid #dce7df;border-radius:12px;min-width:0;background:#f9fcf9}
+#memberView .analysis-group legend{padding:0 6px;font-size:16px;font-weight:600;color:#285d41}
+#memberView .analysis-group>p{font-size:13px;margin:0 0 14px}
+#memberView .analysis-choices .analysis-group label{margin-top:8px;padding:12px;background:#fff;border-color:#e0e9e2;transform:none;box-shadow:none;gap:4px 10px}
+#memberView .analysis-group label strong{font-size:14px;font-weight:500}
+#memberView .analysis-group label small{font-size:12px}
+#memberView .analysis-cost{border:1px solid #cfe2d6;background:#eff7f1;border-radius:10px;padding:14px 18px;color:#3b7154;font-size:14px}
+#memberView .analysis-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#memberView .analysis-actions p{width:100%;font-size:13px;margin:0}
+#memberView .member-connection-note{padding:20px 24px;background:#edf5ef;border:1px solid #d3e5da;border-radius:12px;margin:20px 0}
+#memberView .member-connection-note p{font-size:14px;margin:8px 0 0}
+#memberView .service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#memberView .service-grid .card{margin:0;padding:22px;min-width:0}
+#memberView .ad-connection-card h3{padding-right:80px;font-size:17px}
+#memberView .ad-connection-card .connection-badge{top:22px;right:18px}
+#memberView .report-row{border:1px solid #dce7df;border-radius:12px;padding:18px 20px;margin-top:12px;background:white}
+#memberView .report-row>strong{font-weight:600;font-size:16px}
+#memberView .report-row p{font-size:14px;margin:6px 0}
+#memberView .report-row button{margin-top:10px}
+body:has(#memberView:not([hidden])) .account-fold{max-width:none;border:1px solid #dce7df;border-radius:16px;background:white;margin:32px 0 0;padding:22px;scroll-margin-top:105px;font-size:15px}
+body:has(#memberView:not([hidden])) .account-fold>summary{color:#2e6348;font-size:17px;font-weight:600;cursor:pointer}
+body:has(#memberView:not([hidden])) .account-fold .account-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+body:has(#memberView:not([hidden])) .account-fold :is(.data-card,.inquiries,.account-deletion){border-color:#dce7df;border-radius:12px;font-size:14px}
+body:has(#memberView:not([hidden])) .account-fold :is(h2,.data-head h2){font-size:20px;color:#244f39}
+body:has(#memberView:not([hidden])) .account-fold :is(button,.subscription-start){font:500 14px var(--aw-font);padding:11px 16px;border-radius:9px}
+body:has(#memberView:not([hidden])) .account-fold .subscription-start{background:#14543d;color:white}
+body:has(#memberView:not([hidden])) .account-fold .workspace{display:none}
+@media(max-width:1000px){#memberView .workspace-layout{grid-template-columns:190px minmax(0,1fr);gap:22px}#memberView .analysis-choices{grid-template-columns:1fr}#memberView .service-grid{grid-template-columns:1fr}.member-account-summary{grid-template-columns:1fr}.member-account-summary article{display:grid;grid-template-columns:1fr auto;gap:6px 12px}.member-account-summary strong{grid-row:1/3;grid-column:2;margin:0;align-self:center;font-size:20px}}
+@media(max-width:760px){body:has(#memberView:not([hidden]))>.header{height:70px;padding:0 20px;gap:12px}body:has(#memberView:not([hidden])) .header .header-right{gap:12px}body:has(#memberView:not([hidden])) .header .header-link{font-size:12px;display:inline-flex}body:has(#memberView:not([hidden])) .header .brand{font-size:17px}body:has(#memberView:not([hidden]))>.wrap{padding:18px 18px 48px}#memberView .workspace-layout{display:block}#memberView .workspace-sidebar{padding:12px;margin-bottom:22px;position:static;border-radius:12px}#memberView .workspace-mark,#memberView .workspace-sidebar>.hint{display:none}#memberView .workspace-sidebar .tabs{display:flex;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;gap:6px;padding:0 0 3px}#memberView .workspace-sidebar .tabs button{white-space:nowrap;flex:none;font-size:13px;padding:9px 12px}#memberView .workspace-sidebar .tabs .member-agent-nav{margin:0;padding:9px 12px;border-top:1px solid transparent;border-radius:9px}#memberView .workspace-heading h1{font-size:25px}#memberView .workspace-heading>.button{font-size:12px;padding:8px 10px}#memberView .card,#memberView .agent-inquiry-card{padding:22px 20px}#memberView .split{grid-template-columns:1fr}#memberView .agent-inquiry-card h2{font-size:28px}#memberView .agent-inquiry-card button{width:100%}#memberView .member-home .member-hero{padding:24px;grid-template-columns:1fr}#memberView .member-hero h2{font-size:29px}#memberView .analysis-group{padding:16px}#memberView .analysis-choices{grid-template-columns:1fr}#memberView .analysis-actions>button{flex:1}body:has(#memberView:not([hidden])) .account-fold .account-data{grid-template-columns:1fr}body:has(#memberView:not([hidden])) .account-fold{padding:18px}}
+
+body:has(#memberView:not([hidden])) .account-fold :is(p,label,input,textarea,select,.account-link b,.data-state){font-size:14px;line-height:1.8}body:has(#memberView:not([hidden])) .account-fold :is(input,textarea,select){border:1px solid #d4e1d7;border-radius:8px;padding:11px 13px;background:#fff;color:#244b37;font-family:var(--aw-font)}body:has(#memberView:not([hidden])) .account-fold .account-link{border-color:#dce7df;background:#f5faf6;color:#315d44}body:has(#memberView:not([hidden])) .account-fold .account-link span,body:has(#memberView:not([hidden])) .account-fold .data-head>span{font-size:12px;color:#7c9082}body:has(#memberView:not([hidden])) .auth-panel{border:1px solid #dce7df;border-radius:18px;background:#fff;color:#244b37}body:has(#memberView:not([hidden])) .auth-panel h2{font-size:23px;font-weight:600}body:has(#memberView:not([hidden])) .auth-panel p{font-size:14px;color:#6b8072}

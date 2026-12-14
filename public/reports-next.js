@@ -1,8 +1,11 @@
+import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-member';
+import './member-account.js?v=20261215-member';
+import {analysisGroups} from './analysis-plan.js?v=20261215-member';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
-import {createAdConnections} from "./ad-connections.js?v=20261206";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261214-agent";
+import {createAdConnections} from "./ad-connections.js?v=20261215-member";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-member";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261214-agent";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -22,11 +25,12 @@ function openTab(name) {
   if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·웹사이트·업종을 먼저 저장해주세요.");}
   const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 분석":"분석하기"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"분석 이력",agent:"AI 에이전트 제작 문의"};
   $("businessTitle").textContent=titles[name]||titles.overview;
-  document.querySelectorAll(".panel").forEach(panel => { panel.hidden = panel.id !== name; });
+  document.querySelectorAll("#memberView .panel").forEach(panel => { panel.hidden = panel.id !== name; });
   document.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
 }
-document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.tab)));
-document.querySelectorAll("[data-open]").forEach(button => button.addEventListener("click", () => openTab(button.dataset.open)));
+document.querySelectorAll("#memberView [data-tab]").forEach(button => button.addEventListener("click", () => {openTab(button.dataset.tab);history.replaceState(null,"", "#"+resolveReportTab(button.dataset.tab,state.savedProfile));}));
+document.getElementById("memberView")?.addEventListener("click",event=>{const button=event.target.closest("[data-open]");if(!button)return;openTab(button.dataset.open);history.replaceState(null,"","#"+resolveReportTab(button.dataset.open,state.savedProfile));});
+window.addEventListener("hashchange",()=>{if(state.user&&["overview","brand","connections","assets","archive","agent"].includes(location.hash.slice(1)))openTab(location.hash.slice(1));});
 const agentInquiry=mountAgentInquiry({context,current,getSdk:()=>sdk,getDb:()=>db,getBrand:()=>state.savedProfile?.brandName});
 document.querySelectorAll('[data-agent-open]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();location.hash='agent';if(state.user){openTab('agent');document.getElementById('memberView')?.scrollIntoView({behavior:'smooth'});}else document.getElementById('login')?.click();}));
 const sampleReport = $("sampleBody").firstElementChild;
@@ -79,24 +83,12 @@ function renderChecklist(profile) {
     $("checklist").append(item);
   }
 }
-const serviceLinks = [
-  ["브랜드 검색량", "./brand-search.html", "브랜드와 경쟁사의 검색 수요"],
-  ["SEO 점유 현황", "./naver-visibility.html", "검색 결과에서 브랜드가 보이는 정도"],
-  ["인플루언서 후보", "./influencer-candidates.html", "브랜드에 어울리는 채널 탐색"],
-  ["화제 콘텐츠", "./content-reference.html", "참고할 콘텐츠와 적용 아이디어"],
-  ["협업 게시물", "./collab-post.html", "등록한 게시물의 공개 성과"],
-  ["광고 효율", "./weekly-ad.html", "고객 광고 계정 연결 또는 Excel 분석"],
-  ["AI 블로그", "./ai-blog.html", "제작 API와 제품 정보 준비"],
-  ["콘텐츠 자동 제작", "./content-pack.html", "제작 도구와 제품 자료 준비"]
-];
-for (const [title, href, copy] of serviceLinks) {
-  const card = document.createElement("article");
-  card.className = "card";
-  const link = textNode("a", "연결과 분석 준비하기", "button");
-  link.href = href;
-  card.append(textNode("h3", title), textNode("p", copy), link);
-
-  $("connectionCards").append(card);
+const serviceLinks = analysisGroups.map(group=>({...group,href:({trends:'./brand-search.html',display:'./weekly-ad.html',seo:'./naver-visibility.html',creative:'./content-reference.html',influencers:'./influencer-candidates.html',search:'./weekly-ad.html?provider=naver-searchad'})[group.id]}));
+for (const item of serviceLinks) {
+  const card=document.createElement('article');card.className='card';
+  const start=textNode('button','분석 항목 선택');start.type='button';start.dataset.open='overview';
+  const tool=textNode('a',item.id==='display'?'성과 파일 가져오기 ↗':item.id==='creative'?'YouTube 참고 영상 찾기 ↗':'상세 도구 열기 ↗','button');tool.href=item.href;
+  card.append(textNode('span',item.number,'member-kicker'),textNode('h3',item.title),textNode('p',item.copy),start,tool);$('connectionCards').append(card);
 }
 function formatDate(value) {
   const date = value?.toDate?.() || new Date(value);
@@ -127,9 +119,22 @@ function renderReports() {
       row.className = "report-row";
       row.append(textNode("strong", report.title || "분석 결과"), textNode("p", formatDate(report.createdAt), "hint"));
       if (typeof report.summary === "string") row.append(textNode("p", report.summary.slice(0, 1000)));
+      const open=textNode('button','분석 결과 열기');open.type='button';open.disabled=report.status!=='ready'||!window.AUTOWORKS_API_BASE;
+      open.addEventListener('click',()=>openStoredReport(report,open));row.append(open);
       $(id).append(row);
     }
   }
+}
+async function openStoredReport(report,button){
+  const actor=context();if(!actor.user||!actor.workspaceId)return;
+  const toolSection=memberReportSection(report);
+  if(!toolSection||!report.projectId){message('이 결과는 원본 상세 도구에서 확인해주세요.');return;}
+  button.disabled=true;
+  try{const token=await actor.user.getIdToken();if(!current(actor))return;const base=String(window.AUTOWORKS_API_BASE||'').replace(/\/$/,'');
+    const response=await fetch(base+'/v1/workspaces/'+encodeURIComponent(actor.workspaceId)+'/detailed-report',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({projectId:report.projectId,reportIds:[report.id],sections:[toolSection]})});
+    if(!response.ok)throw new Error('저장된 결과를 열지 못했습니다. 계정과 자료 접근 권한을 확인해주세요.');const html=await response.text();if(!current(actor))return;
+    openTab('archive');const frame=document.createElement('iframe');frame.title=report.title||'저장된 분석 결과';frame.sandbox='allow-scripts allow-modals';frame.referrerPolicy='no-referrer';frame.srcdoc=customerReportDocument(html,{web:true});frame.style.cssText='width:100%;height:82vh;border:1px solid #dce7df;border-radius:12px';$('compositionOutput').replaceChildren(frame);const details=$('compositionOutput').closest('details');if(details)details.open=true;$('compositionOutput').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(error){if(current(actor))message(error.message);}finally{if(current(actor))button.disabled=false;}
 }
 async function profilePayload() {
   const brandName=$("brandName").value.trim();
@@ -166,7 +171,7 @@ $("brandForm").addEventListener("submit", async event => {
     refreshCustomerTools(captured);
     message("브랜드 정보를 저장했어요. 분석하기에서 바로 시작할 수 있습니다.");
     openTab("overview");
-  } catch { if (current(captured)) message("저장하지 못했어요. 로그인·네트워크 상태와 보고서 설정 규칙 배포 여부를 확인해주세요."); }
+  } catch(error) { if (current(captured)) message(error.code?"브랜드 정보를 저장하지 못했어요. 로그인과 연결 상태를 확인해주세요.":error.message||"브랜드 정보를 확인해주세요."); }
   finally { if (current(captured)) $("saveBrand").disabled = false; }
 });
 async function renderAssets() {
@@ -232,7 +237,7 @@ $("assetForm").addEventListener("submit", async event => {
 });
 function refreshCustomerTools(captured) {
   const apiBase=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
-  connectionsEditor ||= createAdConnections({root:$("adConnectionForms"),context,current,apiBase});
+  connectionsEditor ||= createAdConnections({root:$("adConnectionForms"),context,current,apiBase,onSaved:actor=>{if(current(actor))analysisEditor?.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},actor);}});
   analysisEditor ||= createAnalysisWorkspace({root:$("analysisWorkspace"),context,current,apiBase,sdk,db,onReportsChanged:(reports,actor)=>{if(current(actor)){state.reports=reports;renderReports();}},saveDeliveryPreferences:async(preferences,actor)=>{const profile={...state.savedProfile,deliveryPreferences:preferences};await saveProfile(profile,actor);if(current(actor))state.savedProfile=profile;}});
   connectionsEditor.load(captured);
   analysisEditor.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},captured);
@@ -282,7 +287,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
       $("saveBrand").disabled = false;
       $("uploadAsset").disabled = false;
     }
-    if (results[1].status === "fulfilled") state.reports = results[1].value.docs.map(item => ({ id: item.id, ...item.data() })).filter(row=>row.tool!=="account-authenticity");
+    if (results[1].status === "fulfilled") state.reports = currentMemberReports(results[1].value.docs.map(item => ({ id: item.id, ...item.data() })));
     if (results[2].status === "fulfilled") state.projects = results[2].value.docs.map(item=>({id:item.id,...item.data()}));
     renderReports();
     loadWeeklyArchive(captured);
