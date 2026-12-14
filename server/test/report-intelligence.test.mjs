@@ -76,7 +76,7 @@ test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성�
 });
 test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서로 상세 계층을 생성한다",()=>{
   const html=renderDetailedReport(createSampleModel());
-  assert.equal((html.match(/role="tabpanel"/g)||[]).length,8);
+  assert.equal((html.match(/role="tabpanel"/g)||[]).length,7);
   assert.match(html,/검색어별로 무엇을 조정할까요/);
   assert.match(html,/광고세트/);
   assert.doesNotMatch(html,/검색량 × 브랜드 적합성/);
@@ -88,14 +88,14 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서
   assert.match(html,/가격비교/);
   assert.match(html,/플러스스토어/);
   assert.match(html,/인플루언서 탭/);
-  assert.match(html,/구매 관심/);
+  assert.doesNotMatch(html,/id="tab-references"|id="tab-production"/);
   assert.match(html,/data-search-scope/);
   assert.match(html,/전체 주차 실적/);
   assert.match(html,/data-focus-section="trends"/);
   assert.doesNotMatch(html,/report-weekly-focus|focus-copy/);
   assert.doesNotMatch(html,/id="tab-summary"|id="panel-summary"/);
-  assert.equal((html.match(/class="report-takeaway"/g)||[]).length,8);
-  assert.equal((html.match(/class="report-panel">(?:<div class="creative-response">)?<header class="report-takeaway/g)||[]).length,8);
+  assert.equal((html.match(/class="report-takeaway"/g)||[]).length,6);
+  assert.equal((html.match(/class="report-panel">(?:<div class="creative-response">)?<header class="report-takeaway/g)||[]).length,6);
   assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,5),['trends','display','seo','creative','influencers']);
   assert.match(html,/먼저 이렇게 해보세요/);
   const axisTicks=[...html.matchAll(/<text class="chart-y-tick"[^>]*>([^<]+)<\/text>/g)];
@@ -103,7 +103,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서
   assert.ok(axisTicks.every(match=>!match[1].includes(".")&&match[0].includes('text-anchor="end"')));
   assert.doesNotMatch(html,/계정 진정도|의심 점수|조회수 작업 의심/);
   assert.match(html,/지난주와 비교해 검색량/);
-  assert.match(html,/기획안의 장면 구성과 제품 표현을 검수/);
+  assert.match(html,/AI 에이전트 제작 문의/);
 });
 
 test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프의 수치를 해석한다",()=>{
@@ -173,7 +173,7 @@ test("미리보기 소재 카드는 네 개이고 모두 구체적인 예시 분
 test('모든 탭은 중복 목록 없이 요약과 먼저 할 일을 같은 양식으로 보여준다',()=>{
  const model=createSampleModel(),html=renderDetailedReport(model);
  const panels=[...html.matchAll(/<section role="tabpanel"[^>]*id="panel-([^"]+)"[^>]*>([\s\S]*?)(?=<section role="tabpanel"|<\/main>)/g)];
- assert.ok(panels.length>=8);assert.ok(!html.includes('report-weekly-focus'));
- for(const [,id,body] of panels){const summary=body.match(/<header class="report-takeaway[^"]*"[\s\S]*?<\/header>/)?.[0];assert.ok(summary,id);assert.ok(summary.includes('data-focus-section="'+id+'"'));assert.match(summary,/<h2>/);assert.match(summary,/먼저 이렇게 해보세요/);if(id!=='creative')assert.equal((body.match(/<header class="report-takeaway/g)||[]).length,1);}
+ assert.ok(panels.length>=7);assert.ok(!html.includes('report-weekly-focus'));
+ for(const [,id,body] of panels){if(id==='agent'){assert.match(body,/AI 에이전트/);continue;}const summary=body.match(/<header class="report-takeaway[^"]*"[\s\S]*?<\/header>/)?.[0];assert.ok(summary,id);assert.ok(summary.includes('data-focus-section="'+id+'"'));assert.match(summary,/<h2>/);assert.match(summary,/먼저 이렇게 해보세요/);if(id!=='creative')assert.equal((body.match(/<header class="report-takeaway/g)||[]).length,1);}
  const missing=renderDetailedReport({...model,availability:{seo:false}}).match(/data-focus-section="seo"[\s\S]*?<\/header>/)[0];assert.match(missing,/자료가 부족/);
 });

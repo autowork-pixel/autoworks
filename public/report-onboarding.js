@@ -9,6 +9,7 @@ export function isBrandSetupComplete(profile) {
 }
 
 export function resolveReportTab(requested, profile) {
+  if(requested==='agent')return 'agent';
   if (!isBrandSetupComplete(profile)) return 'brand';
   return ['overview', 'brand', 'connections', 'assets', 'archive'].includes(requested) ? requested : 'overview';
 }

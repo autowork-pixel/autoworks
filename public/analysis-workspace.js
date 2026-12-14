@@ -1,6 +1,6 @@
 import { mountCreativeVideo } from './creative-video.js?v=20261209-context3';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261214-retired";
+import { analysisChoices, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261214-agent";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
 
@@ -54,7 +54,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     htmlButton.onclick = () => { if (!resultHtml || !valid()) return; const url = URL.createObjectURL(new Blob([resultHtml], { type: "text/html;charset=utf-8" })), link = node("a"); link.href = url; link.download = `${profile.brandName}-분석결과.html`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
     pdfButton.onclick = () => frame.contentWindow?.postMessage({ type: "AUTOWORKS_PRINT" }, "*");
     const sections = () => withProduction([...new Set([...controls.values()].filter(item => item.check.checked).map(item => item.section || item.id))]);
-    const withProduction = selected => selected.includes("display") ? [...new Set([...selected,"production"])] : selected;
+    const withProduction = selected => selected.filter(id=>!["production","references","mentions"].includes(id));
     async function render(ids, selected) {
       const comparisonReportIds=previousAdSources(reports,ids,project.id);
       const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}),...(targetCpa.value.trim()?{targetCpa:Number(targetCpa.value)}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}) });

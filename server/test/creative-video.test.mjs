@@ -75,7 +75,7 @@ test('기존 광고가 없으면 브랜드·트렌드만으로 신규 제작안�
  const html=creativeVideoReport(output.creativeVideoAnalysis);assert.match(html,/우리 브랜드에 맞는 이유/);assert.doesNotMatch(html,/기존 소재 수정/);
  const bad={...r,edits:result().edits};await assert.rejects(analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async()=>({ok:true,json:async()=>({output_text:JSON.stringify(bad)})})}),e=>e.code==='PROVIDER_INVALID_RESPONSE');
  const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:'브랜드'},reports:[{tool:'content-pack',creativeVideoAnalysis:output.creativeVideoAnalysis}]})}});
- const report=await service.render({workspaceId:'w',uid:'u',input:normalizeDetailedReportRequest({projectId:'p',reportIds:['new'],sections:['production']})});assert.match(report,/신규 제작 추천/);assert.doesNotMatch(report,/추천 근거 · 기존 광고 성과/);
+ assert.throws(()=>normalizeDetailedReportRequest({projectId:'p',reportIds:['new'],sections:['production']}));
 });
 test('광고가 있어도 영상 없이 성과·브랜드·트렌드로 수정안과 신규안을 생성한다',async()=>{
  const b=body();delete b.video;const input=normalizeCreativeVideoInput(b),context=creativeVideoContext(input,loaded()),r=result();r.edits[0].frameIds=[];r.ideas[0].frameIds=[];

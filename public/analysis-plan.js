@@ -2,7 +2,7 @@ import { brandSearchScope, matchesProfileBrand } from "./report-keywords.js?v=20
 
 export const analysisChoices = [
   { id: "trends", title: "브랜드·SKU 검색량", providers: ["naver-searchad", "naver-api-hub"], tool: "brand-search" },
-  { id: "mentions", title: "최근 7일 브랜드 언급 콘텐츠", providers: [], tool: "brand-mentions" },
+  { id: "mentions", section:"trends", title: "최근 7일 브랜드 언급 콘텐츠", providers: [], tool: "brand-mentions" },
   { id: "meta", title: "Meta 광고 성과", providers: ["meta-ads"], tool: "weekly-ad", section: "display" },
   { id: "google", title: "Google 광고 성과", providers: ["google-ads"], tool: "weekly-ad", section: "display" },
   { id: "naver", title: "네이버 검색광고", providers: ["naver-searchad"], tool: "weekly-ad", section: "search" },
@@ -11,7 +11,7 @@ export const analysisChoices = [
   { id: "influencers", title: "YouTube 협업 계정 · 최대 10건", providers: ["youtube"], tool: "influencer-candidate" },
   { id: "instagram-creators", title: "Instagram 협업 계정 · 최대 10건", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
   { id: "x-creators", title: "X 협업 계정 · 최대 10건", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
-  { id: "references", title: "화제 콘텐츠", providers: ["youtube"], tool: "content-reference" }
+  { id: "references", section:"creative", title: "광고 소재 트렌드 참고 영상", providers: ["youtube"], tool: "content-reference" }
 ];
 
 export function analysisProject(projects, profile) { return projects.find(item => matchesProfileBrand(item.brandName || item.brand, profile)); }

@@ -4,7 +4,7 @@ import { importedDisplayRow } from "./display-upload.mjs";
 import {explicitKeywordScope,inKeywordScope} from "./report-keyword-policy.mjs";
 import { ApiError } from "./domain.mjs";
 import { renderDetailedReport } from "./report-html.mjs";
-const sections = new Set(["display","search","seo","influencers","trends","mentions","references","production","adtrends","creative"]);
+const sections = new Set(["display","search","seo","influencers","trends","mentions","adtrends","creative"]);
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 export function normalizeDetailedReportRequest(body) {
   if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 12 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
@@ -72,8 +72,9 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     for(const analysis of model.creativeVideoAnalyses)if(!model.displayRows.some(row=>adCreativeKey(row)===analysis.sourceKey))model.displayRows.push(...(analysis.sourceRows||[]));
     if(model.searchRows.length>10000||model.displayRows.length>10000||model.previousDisplayRows.length>10000||model.previousSearchRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
     model.availability.display=model.availability.display||model.displayRows.length>0;
+    model.availability.trends=model.availability.trends||Boolean(model.mentions);
     model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0;
-    model.availability.production=(model.availability.display && model.displayRows.some(row=>Boolean(row.adId)))||model.creativeVideoAnalyses.length>0;
+
     return renderDetailedReport(model);
   }};
 }
