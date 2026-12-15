@@ -18,9 +18,10 @@ export const connectionGuides = {
   'naver-searchad': {
     title:'네이버 검색광고 연결',intro:'광고 계정의 계정 책임자가 발급한 검색광고 키를 연결합니다. 네이버 개발자센터의 Client ID·Secret과는 다릅니다.',
     steps:[
-      {title:'계정·권한 확인',path:'네이버애즈 → 검색광고 → 분석할 광고 계정 선택',items:['분석할 광고 계정으로 전환하고 계정 책임자 권한으로 접속합니다.','다른 사람에게 권한을 받은 운영 계정에서는 API 설정이 제한될 수 있습니다.'],image:'naver-api-access',caption:'실제 화면 · 계정 책임자가 아닐 때 표시되는 접근 제한 안내',note:'이 메시지가 나오면 키 발급 단계로 진행할 수 없습니다. 해당 광고 계정의 계정 책임자에게 발급을 요청하세요.',link:'https://ads.naver.com/'},
+      {title:'계정·권한 확인',path:'네이버애즈 → 검색광고 → 분석할 광고 계정 선택',items:['분석할 광고 계정으로 전환하고 계정 책임자 권한으로 접속합니다.','상단 광고 계정명 옆에 계정 책임자가 표시되는지 확인합니다. 다른 사람에게 권한을 받은 운영 계정에서는 API 설정이 제한될 수 있습니다.'],image:'naver-account-owner',caption:'실제 화면 일부 · 상단 광고 계정명 옆의 계정 책임자 표시',note:'계정 책임자 권한으로 다시 시도해 주세요라는 메시지가 나오면 해당 광고 계정의 계정 책임자에게 발급을 요청하세요.',link:'https://ads.naver.com/'},
       {title:'API 관리 열기',path:'검색광고 → 도구 → SA API 사용 관리',image:'naver-tools',caption:'실제 화면 · 도구를 펼친 뒤 아래쪽 SA API 사용 관리 선택',items:['왼쪽 메뉴에서 검색 광고가 선택되어 있는지 확인합니다.','도구를 펼치고 SA API 사용 관리를 누릅니다.'],link:naverDocs},
-      {title:'라이선스·비밀키 확인',path:'SA API 사용 관리 → API 이용약관 → API 서비스 신청 → 검색광고 Key',items:['최초 이용 시 계정 책임자가 API 이용약관을 확인하고 서비스 사용을 신청합니다.','검색광고 Key 표에서 액세스라이선스와 비밀키를 각각 복사합니다.','고객 ID(Customer ID)도 함께 확인합니다. 네이버 로그인 아이디나 캠페인 ID를 입력하지 마세요.'],note:'현재 열린 계정은 API 설정 권한이 없어 키 발급 표를 캡처하지 않았습니다. 이 단계는 네이버 공식 도움말을 기준으로 안내합니다. 기존 키가 있다면 가이드를 따라가기 위해 재발급할 필요는 없습니다.',link:naverDocs},
+      {title:'처음이라면 서비스 신청',path:'SA API 사용 관리 → 네이버 검색광고 API 서비스 신청 → 약관 확인',image:'naver-service-apply',caption:'실제 화면 · API 미신청 계정에서 보이는 서비스 신청 버튼',extraImage:'naver-service-terms',extraCaption:'실제 화면 · 약관 확인과 서비스 신청 단계. 이 캡처에서는 동의하거나 신청하지 않았습니다.',items:['API 서비스를 이용하고 있지 않습니다가 나오면 네이버 검색광고 API 서비스 신청을 누릅니다.','약관 내용을 확인한 뒤 본인이 동의 여부를 결정하고 서비스 신청을 완료합니다.','이미 현재 API 서비스를 이용 중입니다가 보이면 이 단계는 건너뛰고 다음으로 이동합니다.'],link:naverDocs},
+      {title:'라이선스·비밀키 확인',path:'SA API 사용 관리 → API 이용약관 → API 서비스 신청 → 검색광고 Key',image:'naver-customer-location',caption:'실제 화면 일부 · 키 표 위의 CUSTOMER_ID 문구. 오른쪽에 표시되는 숫자가 고객 ID입니다.',keyCapture:true,items:['처음 이용한다면 계정 책임자가 API 이용약관을 확인하고 서비스 사용을 신청합니다. 이미 현재 API 서비스를 이용 중입니다가 보이면 다시 신청하지 않습니다.','키 표 바로 위의 현재 접근 중인 광고계정 : CUSTOMER_ID = 뒤 숫자를 확인합니다. 이 값이 오토웍스에 넣을 고객 ID입니다. 주소창의 광고 계정 번호나 네이버 로그인 아이디와 혼동하지 마세요.','엑세스라이선스 행의 복사 버튼을 눌러 API 라이선스에 입력하고, 비밀키 행의 복사 버튼을 눌러 Secret Key에 입력합니다.'],note:'아래 캡처는 이미 발급된 키를 확인하는 화면입니다. 실제 고객 ID·키 값은 캡처에서 제외했습니다. 기존 키가 있다면 재발급을 누르지 말고 복사만 하세요. 재발급하면 기존 키로 연결된 서비스에 영향을 줄 수 있습니다.',link:naverDocs},
       {title:'세 값을 저장',path:'오토웍스 → 분석 연결 → 네이버 검색광고',mapping:[['액세스라이선스','API 라이선스'],['비밀키','Secret Key'],['광고 계정의 Customer ID','고객 ID']],items:['안내를 닫고 같은 광고 계정에서 확인한 세 값을 입력합니다.','연결 정보 저장 후 광고 성과 조회하기에서 실제 조회를 확인합니다.','인증 오류가 나면 라이선스·비밀키의 짝과 고객 ID, 해당 계정에 대한 접근 권한을 확인하세요.']}
     ]
   }
@@ -29,7 +30,7 @@ export const connectionGuides = {
 const el = (tag, text, cls) => { const n=document.createElement(tag); if(text)n.textContent=text; if(cls)n.className=cls; return n; };
 export function createConnectionGuide({ root }) {
   let dialog;
-  if(!document.querySelector('link[data-connection-guide]')){const css=el('link');css.rel='stylesheet';css.href=new URL('./ad-connection-guides.css',import.meta.url).href;css.dataset.connectionGuide='';document.head.append(css);}
+  if(!document.querySelector('link[data-connection-guide]')){const css=el('link');css.rel='stylesheet';css.href=new URL('./ad-connection-guides.css?v=20261215-naver-capture',import.meta.url).href;css.dataset.connectionGuide='';document.head.append(css);}
   function reset() { if(dialog){dialog.close();dialog.remove();dialog=null;} }
   function open(providerId, trigger) {
     const guide=connectionGuides[providerId]; if(!guide)return;
@@ -50,6 +51,12 @@ export function createConnectionGuide({ root }) {
       if(step.items){const list=el('ol');step.items.forEach(item=>list.append(el('li',item)));panel.append(list);}
       const shot=(name,caption)=>{const figure=el('figure'),img=el('img');img.src=asset(name);img.alt=caption;img.loading='lazy';const a=el('a');a.href=img.src;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label',caption+' · 원본 크기로 보기');a.append(img);figure.append(a,el('figcaption',caption+' · 클릭하여 확대'));panel.append(figure);};
       if(step.image)shot(step.image,step.caption);if(step.extraImage)shot(step.extraImage,step.extraCaption);
+      if(step.keyCapture){
+        const figure=el('figure'),table=el('div',null,'cg-key-capture'),labels=el('img');labels.src=asset('naver-key-labels');labels.alt='실제 키 표의 항목명: 엑세스라이선스, 비밀키';
+        const values=el('div',null,'cg-key-values');values.append(el('div','값 · 광고 계정에서 직접 확인','cg-key-head'));
+        for(const [name,target] of [['naver-license-copy','API 라이선스'],['naver-secret-copy','Secret Key']]){const row=el('div',null,'cg-key-row'),copy=el('img');copy.src=asset(name);copy.alt=`실제 화면의 ${target} 복사 버튼`;row.append(el('span',`계정에서 복사 → ${target}`),copy);values.append(row);}
+        table.append(labels,values);figure.append(table,el('figcaption','실제 화면의 항목명과 복사 버튼만 발췌해 재배치했습니다. 실제 키 값은 포함하지 않았습니다.'));panel.append(figure);
+      }
       if(step.mapping){const list=el('dl',null,'cg-mapping');step.mapping.forEach(([source,target])=>{const row=el('div');row.append(el('dt',source),el('dd','→ '+target));list.append(row);});panel.append(list);}
       if(step.note)panel.append(el('aside',step.note,'cg-note'));
       if(step.link){const link=el('a','해당 서비스 열기 ↗','cg-source');link.href=step.link;link.target='_blank';link.rel='noopener noreferrer';panel.append(link);}

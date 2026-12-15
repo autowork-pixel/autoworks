@@ -12,6 +12,7 @@ test('captured guides cover the exact credential labels required by their provid
     assert.deepEqual(targets,provider.fields.map(([,label])=>label));
     for(const step of guide.steps){
       for(const name of [step.image,step.extraImage].filter(Boolean))assert.ok(existsSync(new URL(`../public/connection-guide-${name}.png`,import.meta.url)),name);
+      if(step.keyCapture)for(const name of ['naver-key-labels','naver-license-copy','naver-secret-copy'])assert.ok(existsSync(new URL(`../public/connection-guide-${name}.png`,import.meta.url)),name);
       if(step.link)assert.equal(new URL(step.link).protocol,'https:');
     }
   }
@@ -23,5 +24,6 @@ test('guides distinguish blocked access and saved credentials from verified acce
   assert.match(meta,/권한 검증 완료를 의미하지 않습니다/);
   assert.match(meta,/접근할 수 없어 캡처 대신 공식 절차/);
   assert.match(naver,/계정 책임자/);
-  assert.match(naver,/키 발급 표를 캡처하지 않았습니다/);
+  assert.match(naver,/실제 고객 ID·키 값은 캡처에서 제외/);
+  assert.match(naver,/주소창의 광고 계정 번호/);
 });
