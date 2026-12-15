@@ -1,4 +1,4 @@
-export function customerReportDocument(html, { web = false } = {}) {
+export function customerReportDocument(html, { web = false, printable = true } = {}) {
   const document = new DOMParser().parseFromString(String(html || ""), "text/html");
   document.querySelectorAll("footer,[data-report-diagnostics]").forEach(node => node.remove());
   if (web) {
@@ -15,6 +15,11 @@ export function customerReportDocument(html, { web = false } = {}) {
   csp.content = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://*.fbcdn.net https://*.fbsbx.com; media-src https://*.fbcdn.net https://*.fbsbx.com;";
   document.head.prepend(csp);
   const motion = document.createElement("style");
+  if (!printable) {
+    const controls = document.createElement('style');
+    controls.textContent = '#printReport{display:none!important}';
+    document.head.append(controls);
+  }
   motion.textContent = `@media screen and (prefers-reduced-motion: no-preference){
     .report-panel:not([hidden]){animation:report-enter .5s ease-out both}
     .report-panel:not([hidden]) .summary-hero,.report-panel:not([hidden]) .kpis>div,.report-panel:not([hidden]) .block{animation:report-enter .55s ease-out both}
@@ -31,6 +36,6 @@ export function customerReportDocument(html, { web = false } = {}) {
   document.body.append(movement);
   const print = document.createElement("script");
   print.textContent = 'window.addEventListener("message",event=>{if(event.source===parent&&event.data?.type==="AUTOWORKS_PRINT")window.print();});';
-  document.body.append(print);
+  if (printable) document.body.append(print);
   return "<!doctype html>" + document.documentElement.outerHTML;
 }
