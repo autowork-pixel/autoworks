@@ -7,7 +7,7 @@
   }
   const root = document.getElementById('publicView');
   if (root) {
-    const sync = () => { nav.hidden = root.hidden; if(root.hidden) menu.open = false; };
+    const sync = () => { nav.hidden = false; if(root.hidden) menu.open = false;for(const link of nav.querySelectorAll(':scope > a')){if(!link.dataset.publicHref)link.dataset.publicHref=link.getAttribute("href");link.href=root.hidden&&new URL(link.dataset.publicHref,location.href).hash?"./reports-sample.html":link.dataset.publicHref;} };
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['hidden'] });
     sync();
   }
@@ -19,6 +19,7 @@
     const link = event.target.closest('a');
     if(!link) return;
     const target = new URL(link.href);
+    if(root?.hidden&&link.dataset.demoTarget){event.preventDefault();location.href="./reports-sample.html#tab-"+({search:"trends",ads:"display",content:"seo",creative:"creative",influencer:"influencers",searchads:"search"}[link.dataset.demoTarget]||"trends");}
     if(target.pathname === location.pathname && link.dataset.demoTarget && root && !root.hidden) {
       event.preventDefault();
       document.getElementById(`demo-tab-${link.dataset.demoTarget}`)?.click();

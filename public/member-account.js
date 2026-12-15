@@ -1,4 +1,35 @@
-// Reuse the authenticated account view; never infer a paid plan from UI defaults.
+// Move existing authenticated forms without cloning IDs or their event handlers.
+export function memberAccountTab(target) {
+  if(['subscription','subscriptionCard','paymentCard','accountData'].includes(target))return 'subscription';
+  if(['support','inquiries','accountDeletion'].includes(target))return 'support';
+  if(['runList','runState','reportList'].includes(target))return 'archive';
+  return null;
+}
+const member=document.getElementById('memberView');
+const content=member?.querySelector('.workspace-content');
+if(content){
+  const panel=(id,title,copy)=>{
+    const section=document.createElement('section');section.id=id;section.className='panel account-panel';section.hidden=true;
+    const heading=document.createElement('div');heading.className='section-heading';
+    const h2=document.createElement('h2'),p=document.createElement('p');h2.textContent=title;p.textContent=copy;heading.append(h2,p);section.append(heading);content.append(section);return section;
+  };
+  const subscription=panel('subscription','구독·사용량','현재 구독과 이번 달 사용량, 최근 결제를 확인하세요.');
+  const support=panel('support','문의·탈퇴','서비스 문의와 운영 답변을 확인하고 계정 요청을 관리하세요.');
+  const account=document.getElementById('accountData');
+  if(account){
+    const runs=document.getElementById('runList')?.closest('.data-card');
+    if(runs){runs.classList.add('member-run-history');document.getElementById('archive').querySelector('.section-heading').after(runs);}
+    const legacyReports=document.getElementById('reportList')?.closest('.data-card');
+    if(legacyReports)document.getElementById('accountLegacy').append(legacyReports);
+    const usage=document.getElementById('usageGrid')?.closest('.data-card');
+    account.replaceChildren(document.getElementById('subscriptionCard'),usage,document.getElementById('paymentCard'));
+    subscription.append(account);
+    support.append(document.getElementById('inquiries'),document.getElementById('accountDeletion'));
+  }else{
+    for(const section of [subscription,support]){const link=document.createElement('a');link.className='button';link.href='./index.html#'+section.id;link.textContent=section.id==='subscription'?'내 구독·사용량 열기':'문의·탈퇴 관리 열기';section.append(link);}
+  }
+}
+// Reuse server-authenticated values; never infer a paid plan from UI defaults.
 const source = document.getElementById('accountData');
 if (source) {
   const text = id => document.getElementById(id)?.textContent.trim() || '';
@@ -19,8 +50,9 @@ document.addEventListener('click',event=>{
   if(!action||document.getElementById('memberView')?.hidden)return;
   const id=action.dataset.accountTarget||new URL(action.href,location.href).hash.slice(1);
   const target=document.getElementById(id);
-  if(!target){if(action.dataset.accountTarget)location.href='./index.html#'+id;return;}
-  event.preventDefault();const fold=target.closest('details');if(fold)fold.open=true;
+  if(!target){if(action.dataset.accountTarget)location.href='./index.html#'+(memberAccountTab(id)||id);return;}
+  event.preventDefault();const tab=memberAccountTab(id);
+  if(tab)window.dispatchEvent(new CustomEvent('autoworks-member-tab',{detail:tab}));
   target.style.scrollMarginTop='105px';target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-  history.replaceState(null,'','#'+id);
+  history.replaceState(null,'','#'+(tab||id));
 });

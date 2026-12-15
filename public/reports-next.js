@@ -1,11 +1,11 @@
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
-import './member-account.js?v=20261215-operator';
+import {memberAccountTab} from './member-account.js?v=20261215-sections';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
 import {createAdConnections} from "./ad-connections.js?v=20261215-customer-connections";
 import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-analysis-focus";
-import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261214-agent";
+import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-sections";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
@@ -21,15 +21,17 @@ function textNode(tag, text, className) {
   return node;
 }
 function openTab(name) {
+  name=memberAccountTab(name)||name;
   if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·웹사이트·업종을 먼저 저장해주세요.");}
-  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 분석":"분석하기"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"분석 이력",agent:"AI 에이전트 제작 문의"};
+  const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 분석":"분석하기"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"분석 이력",subscription:"구독·사용량",support:"문의·탈퇴",agent:"AI 에이전트 제작 문의"};
   $("businessTitle").textContent=titles[name]||titles.overview;
   document.querySelectorAll("#memberView .panel").forEach(panel => { panel.hidden = panel.id !== name; });
   document.querySelectorAll("[data-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
 }
 document.querySelectorAll("#memberView [data-tab]").forEach(button => button.addEventListener("click", () => {openTab(button.dataset.tab);history.replaceState(null,"", "#"+resolveReportTab(button.dataset.tab,state.savedProfile));}));
 document.getElementById("memberView")?.addEventListener("click",event=>{const button=event.target.closest("[data-open]");if(!button)return;openTab(button.dataset.open);history.replaceState(null,"","#"+resolveReportTab(button.dataset.open,state.savedProfile));});
-window.addEventListener("hashchange",()=>{if(state.user&&["overview","brand","connections","assets","archive","agent"].includes(location.hash.slice(1)))openTab(location.hash.slice(1));});
+window.addEventListener("hashchange",()=>{if(state.user&&["overview","brand","connections","assets","archive","agent","subscription","support","subscriptionCard","paymentCard","accountData","inquiries","accountDeletion"].includes(location.hash.slice(1)))openTab(location.hash.slice(1));});
+window.addEventListener("autoworks-member-tab",event=>{if(state.user)openTab(event.detail);});
 const agentInquiry=mountAgentInquiry({context,current,getSdk:()=>sdk,getDb:()=>db,getBrand:()=>state.savedProfile?.brandName});
 document.querySelectorAll('[data-agent-open]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();location.hash='agent';if(state.user){openTab('agent');document.getElementById('memberView')?.scrollIntoView({behavior:'smooth'});}else document.getElementById('login')?.click();}));
 const sampleReport = $("sampleBody").firstElementChild;

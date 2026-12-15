@@ -1,0 +1,33 @@
+/* Existing account nodes live in their own routes, under the member layout. */
+#memberView .account-panel :is(.account-data,.inquiries,.account-deletion){width:100%;max-width:none;margin:20px 0}
+#memberView .account-panel .account-data.visible{display:grid;grid-template-columns:1fr;gap:20px}
+#memberView :is(.account-panel,.member-run-history) .data-card,#memberView .member-run-history{border:1px solid #dce7df;border-radius:14px;overflow:hidden;background:#fff}
+#memberView :is(.account-panel,.member-run-history) .data-head,#memberView :is(.inquiry-head,.account-deletion-head){padding:20px 24px;border-bottom:1px solid #e1eae4;gap:12px}
+#memberView :is(.account-panel,.member-run-history) h2{font-size:20px;color:#244f39;margin:0}
+#memberView :is(.account-panel,.member-run-history) :is(p,label,input,textarea,.data-state,.inquiry-state){font-size:14px;line-height:1.8}
+#memberView :is(.account-panel,.member-run-history) :is(.data-head>span,.inquiry-form small){font-size:12px;color:#7c9082}
+#memberView .account-panel :is(.data-state,.inquiry-state){padding:20px 24px}
+#memberView .account-panel .usage-grid{padding:20px;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#memberView .account-panel .usage-grid>div{padding:18px;background:#eff7f1;border-radius:10px}
+#memberView .account-panel .usage-grid b{font-size:26px;color:#176548}
+#memberView .account-panel .usage-grid span{font-size:13px;color:#6c8478}
+#memberView .account-panel :is(.subscription-actions,.inquiry-form,.account-deletion-form){padding:20px 24px;background:#f9fcf9;gap:14px}
+#memberView .account-panel :is(input:not([type=checkbox]),textarea){width:100%;border:1px solid #d4e1d7;border-radius:8px;padding:11px 13px;background:white;color:#244b37;font-family:var(--aw-font)}
+#memberView .account-panel button{font:500 14px var(--aw-font);padding:12px 18px;border-radius:9px;background:#14543d;color:white;border:0;min-height:44px}
+#memberView .account-panel .subscription-cancel,#memberView .account-panel #accountDeletionSubmit{background:#92514c}
+#memberView .account-panel .inquiry-form button{grid-column:1/-1;justify-self:start}
+#memberView .account-panel .account-deletion-state{font-size:13px;line-height:1.8}
+#memberView .account-panel .inquiry-item,#memberView .member-run-history .run-item{padding:18px 24px;gap:8px;border-color:#e4ece6}
+#memberView .account-panel .inquiry-item b,#memberView .member-run-history .run-item b{font-size:15px;color:#244f39}
+#memberView .account-panel .inquiry-item span,#memberView .member-run-history .run-status{font-size:12px;color:#397c5d}
+#memberView .account-panel .inquiry-item p,#memberView .member-run-history .run-item p{font-size:13px;color:#708276;line-height:1.8}
+#memberView .member-run-history{margin:20px 0 28px}
+/* Keep the public category navigation visible after sign-in. */
+body:has(#memberView:not([hidden]))>.header{height:78px;display:grid;grid-template-columns:minmax(180px,1fr) auto minmax(180px,1fr);padding:0 40px;gap:28px;background:rgba(255,255,255,.97);border-bottom:1px solid #e8efeb;z-index:30}
+body:has(#memberView:not([hidden]))>.header .brandline{justify-self:start}
+body:has(#memberView:not([hidden]))>.header .public-categories{display:flex!important;margin:0;justify-self:center;gap:34px;font-size:14px;color:#203c32}
+body:has(#memberView:not([hidden]))>.header .header-right{justify-self:end;margin-left:0;gap:18px}
+body:has(#memberView:not([hidden]))>.header .login{border-radius:10px;min-width:82px;padding:12px 20px;font-size:14px;font-weight:700;background:#087d65;box-shadow:0 3px 8px #087d6510}
+body:has(#memberView:not([hidden]))>.header .header-link[href="#subscriptionCard"]{display:none}
+@media(max-width:1100px){body:has(#memberView:not([hidden]))>.header{padding:0 24px;gap:18px;grid-template-columns:auto 1fr auto}body:has(#memberView:not([hidden]))>.header .public-categories{gap:22px}body:has(#memberView:not([hidden]))>.header .public-categories>a:nth-child(2){display:none}}
+@media(max-width:760px){body:has(#memberView:not([hidden]))>.header{display:flex;height:auto!important;min-height:72px;flex-wrap:wrap;padding:16px 20px 0!important;gap:0!important}body:has(#memberView:not([hidden]))>.header .header-right{margin-left:auto}body:has(#memberView:not([hidden]))>.header .public-categories{order:3;width:100%;justify-content:space-between;gap:14px;margin:15px 0 0!important;border-top:1px solid #edf1ee;font-size:12px}body:has(#memberView:not([hidden]))>.header .public-categories>a:nth-child(2){display:block}body:has(#memberView:not([hidden]))>.header .public-categories>a,body:has(#memberView:not([hidden]))>.header .public-categories summary{padding:12px 0}#memberView .account-panel .usage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#memberView .account-panel .inquiry-form{grid-template-columns:1fr}#memberView .account-panel .data-head{flex-wrap:wrap}}

@@ -1,7 +1,8 @@
 /* Authenticated workspace follows the public Oti identity. */
+#accountLegacy[hidden]{display:none!important}
 body:has(#memberView:not([hidden])){background:#f7faf7;color:#183c35}
 body:has(#memberView:not([hidden])) .promo,body:has(#memberView:not([hidden])) .legacy-tools{display:none}
-body:has(#memberView:not([hidden]))>.header{height:78px;padding:0 max(24px,calc((100vw - 1240px)/2));border-bottom:1px solid #e0e9e2;gap:24px;background:#fffffff5;position:sticky;top:0;z-index:5}
+body:has(#memberView:not([hidden]))>.header{height:78px;padding:0 max(24px,calc((100vw - 1180px)/2));border-bottom:1px solid #e0e9e2;gap:24px;background:#fffffff5;position:sticky;top:0;z-index:5}
 body:has(#memberView:not([hidden])) .header .brand{font-size:20px;font-weight:650;color:#173e32;gap:8px}
 body:has(#memberView:not([hidden])) .header .menu,body:has(#memberView:not([hidden])) .header .switcher{display:none}
 body:has(#memberView:not([hidden])) .header .header-right{margin-left:auto;gap:24px}
