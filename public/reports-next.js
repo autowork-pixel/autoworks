@@ -4,7 +4,7 @@ import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
 import {createAdConnections} from "./ad-connections.js?v=20261215-customer-connections";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-operator";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-analysis-focus";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261214-agent";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -103,10 +103,10 @@ async function loadWeeklyArchive(captured) {
 function renderReports() {
   updateWorkspaceStats();
   renderComposition();
-  for (const id of ["recentReports", "archiveReports"]) {
+  for (const id of ["archiveReports"]) {
     $(id).replaceChildren();
     if (!state.reports.length) $(id).append(textNode("p", "저장된 분석 결과가 아직 없어요.", "hint"));
-    for (const report of state.reports.slice(0, id === "recentReports" ? 5 : 50)) {
+    for (const report of state.reports.slice(0,50)) {
       const row = document.createElement("article");
       row.className = "report-row";
       row.append(textNode("strong", report.title || "분석 결과"), textNode("p", formatDate(report.createdAt), "hint"));
