@@ -7,7 +7,7 @@
   }
   const root = document.getElementById('publicView');
   if (root) {
-    const sync = () => { nav.hidden = false; if(root.hidden) menu.open = false;for(const link of nav.querySelectorAll(':scope > a')){if(!link.dataset.publicHref)link.dataset.publicHref=link.getAttribute("href");link.href=root.hidden&&new URL(link.dataset.publicHref,location.href).hash?"./reports-sample.html":link.dataset.publicHref;} };
+    const sync = () => { nav.hidden = false; if(root.hidden) menu.open = false;for(const link of nav.querySelectorAll('a:not([data-demo-target])')){if(!link.dataset.publicHref)link.dataset.publicHref=link.getAttribute("href");link.href=root.hidden&&new URL(link.dataset.publicHref,location.href).hash?"./reports-sample.html":link.dataset.publicHref;} };
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['hidden'] });
     sync();
   }
