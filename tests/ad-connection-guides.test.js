@@ -22,7 +22,10 @@ test('guides distinguish blocked access and saved credentials from verified acce
   const naver=JSON.stringify(connectionGuides['naver-searchad']);
   assert.match(meta,/ads_read/);
   assert.match(meta,/권한 검증 완료를 의미하지 않습니다/);
-  assert.match(meta,/접근할 수 없어 캡처 대신 공식 절차/);
+  assert.match(meta,/Employee/);
+  assert.match(meta,/마케팅 API로 광고 만들기 및 관리/);
+  assert.match(meta,/성과 보기/);
+  assert.match(meta,/토큰은 캡처하거나 채팅·문의에 보내지 마세요/);
   assert.match(naver,/계정 책임자/);
   assert.match(naver,/실제 고객 ID·키 값은 캡처에서 제외/);
   assert.match(naver,/주소창의 광고 계정 번호/);

@@ -4,7 +4,7 @@ import {memberAccountTab} from './member-account.js?v=20261215-archive';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
-import {createAdConnections} from "./ad-connections.js?v=20261215-naver-capture";
+import {createAdConnections} from "./ad-connections.js?v=20261215-meta-complete";
 import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-analysis-focus";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-supportfold";
 const $ = id => document.getElementById(id);

@@ -1,4 +1,4 @@
-import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.js?v=20261215-naver-capture";
+import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.js?v=20261215-meta-complete";
 export const providerDefinitions = [
   { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
