@@ -1,10 +1,9 @@
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import './member-account.js?v=20261215-operator';
-import {analysisGroups} from './analysis-plan.js?v=20261215-operator';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
-import {createAdConnections} from "./ad-connections.js?v=20261215-operator";
+import {createAdConnections} from "./ad-connections.js?v=20261215-customer-connections";
 import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-operator";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261214-agent";
 const $ = id => document.getElementById(id);
@@ -82,13 +81,6 @@ function renderChecklist(profile) {
     item.append(textNode("strong", label), textNode("span", status));
     $("checklist").append(item);
   }
-}
-const serviceLinks = analysisGroups.map(group=>({...group,href:({trends:'./brand-search.html',display:'./weekly-ad.html',seo:'./naver-visibility.html',creative:'./content-reference.html',influencers:'./influencer-candidates.html',search:'./weekly-ad.html?provider=naver-searchad'})[group.id]}));
-for (const item of serviceLinks) {
-  const card=document.createElement('article');card.className='card';
-  const start=textNode('button','분석 항목 선택');start.type='button';start.dataset.open='overview';
-  const tool=textNode('a',item.id==='display'?'성과 파일 가져오기 ↗':item.id==='creative'?'YouTube 참고 영상 찾기 ↗':'상세 도구 열기 ↗','button');tool.href=item.href;
-  card.append(textNode('span',item.number,'member-kicker'),textNode('h3',item.title),textNode('p',item.copy),start,tool);$('connectionCards').append(card);
 }
 function formatDate(value) {
   const date = value?.toDate?.() || new Date(value);

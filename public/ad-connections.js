@@ -34,7 +34,6 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
     reset();
     if (!captured.user || (!operator&&!captured.workspaceId)) return;
     const active = generation;
-    if(!operator){const included=node('article');included.className='card';included.append(node('h3','공개 데이터·AI 분석은 오토웍스가 준비합니다'),node('p','브랜드 검색량, 검색 노출, YouTube·SNS·공개 광고 수집과 AI 분석에는 개인 API 키를 입력하지 않습니다. 광고 성과를 분석할 때만 아래에서 내 광고 계정을 연결하세요.'));root.append(included);}
     for (const provider of operator?operatorProviders:connectionProviders) {
       const card = node("article"); card.className = "card ad-connection-card";
       const badge = node("span", "확인 중"); badge.className = "connection-badge";
