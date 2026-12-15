@@ -1,0 +1,39 @@
+name: Grant verified Naver master test access
+on:
+  workflow_dispatch:
+    inputs:
+      target_uid:
+        description: Exact signed-in Naver Firebase UID
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify test access ownership and billing safeguards
+        run: node --test tests/master-test-grant.test.mjs
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Grant own-workspace testing without billing or new IAM access
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MASTER_TEST_IMAGE="$(gcloud run services describe autoworks-api-dev --project autoworks-c9a6a --region asia-northeast3 --format='value(spec.template.spec.containers[0].image)')"
+          node scripts/master-test-job.mjs
+          JOB="aw-master-test-$GITHUB_RUN_ID"
+          trap 'gcloud run jobs delete "$JOB" --project autoworks-c9a6a --region asia-northeast3 --quiet || true' EXIT
+          gcloud run jobs replace "$RUNNER_TEMP/master-test-job.json" --project autoworks-c9a6a --region asia-northeast3 --quiet
+          gcloud run jobs execute "$JOB" --project autoworks-c9a6a --region asia-northeast3 --wait --quiet
+        env:
+          MASTER_TEST_UID: ${{ inputs.target_uid }}
