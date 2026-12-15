@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { connectionGuides } from '../public/ad-connection-guides.js';
+import { connectionProviders } from '../public/ad-connections.js';
+
+test('captured guides cover the exact credential labels required by their provider',()=>{
+  for(const [id,guide] of Object.entries(connectionGuides)){
+    const provider=connectionProviders.find(item=>item.id===id);
+    assert.ok(provider,id);
+    const targets=guide.steps.flatMap(step=>step.mapping||[]).map(([,target])=>target);
+    assert.deepEqual(targets,provider.fields.map(([,label])=>label));
+    for(const step of guide.steps){
+      for(const name of [step.image,step.extraImage].filter(Boolean))assert.ok(existsSync(new URL(`../public/connection-guide-${name}.png`,import.meta.url)),name);
+      if(step.link)assert.equal(new URL(step.link).protocol,'https:');
+    }
+  }
+});
+test('guides distinguish blocked access and saved credentials from verified access',()=>{
+  const meta=JSON.stringify(connectionGuides['meta-ads']);
+  const naver=JSON.stringify(connectionGuides['naver-searchad']);
+  assert.match(meta,/ads_read/);
+  assert.match(meta,/권한 검증 완료를 의미하지 않습니다/);
+  assert.match(meta,/접근할 수 없어 캡처 대신 공식 절차/);
+  assert.match(naver,/계정 책임자/);
+  assert.match(naver,/키 발급 표를 캡처하지 않았습니다/);
+});

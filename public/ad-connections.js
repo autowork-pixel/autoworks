@@ -1,3 +1,4 @@
+import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.js";
 export const providerDefinitions = [
   { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
@@ -16,6 +17,7 @@ export const operatorProviders = providerDefinitions.filter(provider=>!privatePr
 export function createAdConnections({ root, context, current, apiBase, onSaved, operator = false }) {
   let generation = 0;
   const statuses = [];
+  const walkthrough = createConnectionGuide({ root });
   const node = (tag, text = "") => { const el = document.createElement(tag); el.textContent = text; return el; };
   async function request(provider, method, captured, body) {
     if(!current(captured))throw new Error("로그인 상태가 변경됐습니다.");
@@ -29,7 +31,7 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
     if (!response.ok) throw new Error(result.error?.message || "연결 정보를 처리하지 못했습니다.");
     return result;
   }
-  function reset() { generation++; root.replaceChildren(); statuses.length = 0; }
+  function reset() { generation++; walkthrough.reset(); root.replaceChildren(); statuses.length = 0; }
   async function load(captured = context()) {
     reset();
     if (!captured.user || (!operator&&!captured.workspaceId)) return;
@@ -47,7 +49,9 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
         label.append(input); form.append(label);
       }
       const save = node("button", "연결 정보 저장"), result = node("p"); save.type = "submit"; save.className = "primary"; result.setAttribute("role", "status");
-      const guide = node("a", "발급·권한 안내 ↗"); guide.href = provider.guide; guide.target = "_blank"; guide.rel = "noopener noreferrer";
+      const guide = node(connectionGuides[provider.id] ? "button" : "a", "발급·권한 안내 ↗");
+      if (connectionGuides[provider.id]) { guide.type="button";guide.className="connection-guide-trigger";guide.setAttribute("aria-haspopup","dialog");guide.onclick=()=>{if(current(captured)&&active===generation)walkthrough.open(provider.id,guide);}; }
+      else { guide.href=provider.guide;guide.target="_blank";guide.rel="noopener noreferrer"; }
       form.append(save, guide, result); card.append(details);
       if (!operator&&["meta-ads", "naver-searchad", "google-ads"].includes(provider.id)) {
         const report = node("a", "광고 성과 조회하기 →"); report.href = `./weekly-ad.html?provider=${provider.id}`; card.append(report);
