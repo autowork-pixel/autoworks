@@ -34,9 +34,7 @@ jobs:
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
       - name: Ensure brand asset storage exists
-        run: |
-          gcloud services enable firebasestorage.googleapis.com --project autoworks-c9a6a --quiet
-          node scripts/ensure-brand-storage.mjs
+        run: node scripts/ensure-brand-storage.mjs
       - name: Configure private brand asset browser downloads
         run: gcloud storage buckets update gs://autoworks-c9a6a.firebasestorage.app --cors-file=storage.cors.json --quiet
       - name: Configure public development API origin
