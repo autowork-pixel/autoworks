@@ -1,4 +1,4 @@
-import {archiveCategories,archiveRows,archiveTimestamp,mergeArchiveReports,filterArchiveRows,readArchivePage} from './member-archive-model.js?v=20261215-archive';
+import {archiveCategories,archiveRows,archiveTimestamp,mergeArchiveReports,filterArchiveRows,readArchivePage,archiveSummary} from './member-archive-model.js?v=20261215-archive2';
 import {customerReportDocument} from './report-document.js?v=20261208-depth2';
 const labels=new Map(archiveCategories),pageSize=30;
 export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,onReportsLoaded}){
@@ -34,7 +34,7 @@ export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,o
    for(const row of visible){
     const tr=node('tr'),title=node('td'),open=node('button',row.title||'분석 결과','archive-title');open.type='button';
     open.disabled=row.kind!=='weekly'&&row.status!=='ready';open.onclick=()=>openReport(row);title.append(open);
-    if(row.summary)title.append(node('p',String(row.summary).slice(0,180),'archive-row-summary'));
+    const copy=archiveSummary(row);if(copy)title.append(node('p',copy.slice(0,180),'archive-row-summary'));
     const date=new Date(archiveTimestamp(row));
     const dateText=archiveTimestamp(row)?new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Seoul'}).format(date):'날짜 확인 필요';
     const state=row.kind==='weekly'?'게시됨':row.status==='ready'?'결과 준비':'처리 중';
@@ -50,11 +50,11 @@ export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,o
   const result=await readArchivePage({sdk,db:getDb(),workspaceId:actor.workspaceId,name,cursor:source.cursor,initial,pageSize});
   if(active!==generation||!current(actor))return;
   source.cursor=result.cursor;source.done=result.done;const rows=result.rows;
-  if(name==='reports'){reports=mergeArchiveReports(reports,rows);onReportsLoaded?.(reports,actor);}else weekly=mergeArchiveReports(weekly,rows);
+  if(name==='reports'){reports=mergeArchiveReports(reports,rows);onReportsLoaded?.(reports,actor);}else weekly=mergeArchiveReports(weekly,rows);render();
  }
  async function load(actor,initial){
   reset();captured=actor;if(!actor?.user||!actor.workspaceId)return;
-  sources={reports:{done:false,cursor:null},weeklyReports:{done:false,cursor:null}};busy=true;render();const active=generation;
+  sources={reports:{done:false,cursor:null},weeklyReports:{done:false,cursor:null}};busy=true;status.textContent='분석 이력을 불러오는 중입니다.';render();const active=generation;
   const result=await Promise.allSettled([page('reports',initial),page('weeklyReports')]);
   if(active!==generation||!valid())return;busy=false;status.textContent=result.some(row=>row.status==='rejected')?'일부 이력을 불러오지 못했습니다. 이전 이력 더 보기로 다시 시도해주세요.':'';render();
  }

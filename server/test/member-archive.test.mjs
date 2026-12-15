@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archiveRows,filterArchiveRows,mergeArchiveReports,readArchivePage} from '../../public/member-archive-model.js';
+import {archiveRows,filterArchiveRows,mergeArchiveReports,readArchivePage,archiveSummary} from '../../public/member-archive-model.js';
+test('구조화된 검색량 요약을 사람이 읽는 문장으로 표시하고 내부 객체를 출력하지 않는다',()=>{
+ assert.equal(archiveSummary({summary:{succeededKeywords:3,failedKeywords:2,failures:[{code:'INTERNAL'}]}}),'키워드 3개 수집 · 미수집 2개');
+ assert.equal(archiveSummary({summary:{succeededKeywords:4,failedKeywords:0}}),'키워드 4개 수집');
+ assert.equal(archiveSummary({summary:{unknown:'internal'}}),'');
+});
 test('초기 검토 보고서만 목록에서 제외하며 다른 주간 보고서와 현재 분석은 유지한다',()=>{
  const rows=archiveRows([{id:'a',tool:'brand-search',createdAt:{seconds:20}},{id:'old',tool:'account-authenticity'}],[{id:'a',title:'브랜드 첫 통합 분석 보고서 · 2026.12.05',updatedAt:{seconds:30}},{id:'b',title:'다음 주간 보고서',updatedAt:{seconds:40}}]);
  assert.deepEqual(rows.map(row=>row.key),['weekly:b','report:a']);

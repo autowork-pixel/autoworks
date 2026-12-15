@@ -1,4 +1,4 @@
-import {createMemberArchive} from "./member-archive.js?v=20261215-archive";
+import {createMemberArchive} from "./member-archive.js?v=20261215-archive2";
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import {memberAccountTab} from './member-account.js?v=20261215-archive';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
