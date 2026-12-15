@@ -1,4 +1,6 @@
 /* Existing account nodes live in their own routes, under the member layout. */
+#memberView .account-support{margin-top:24px;padding:22px 24px;border:1px solid #dce7df;border-radius:14px;background:#fff}
+#memberView .account-support>summary{font-size:17px;font-weight:600;color:#285d45;cursor:pointer}
 #memberView .account-panel :is(.account-data,.inquiries,.account-deletion){width:100%;max-width:none;margin:20px 0}
 #memberView .account-panel .account-data.visible{display:grid;grid-template-columns:1fr;gap:20px}
 #memberView :is(.account-panel,.member-run-history) .data-card,#memberView .member-run-history{border:1px solid #dce7df;border-radius:14px;overflow:hidden;background:#fff}

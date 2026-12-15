@@ -4,7 +4,7 @@ import {isBrandSetupComplete,resolveReportTab} from '../public/report-onboarding
 const profile={brandName:'브랜드',website:'https://brand.example',industry:'뷰티'};
 
 test('브랜드 등록이 끝나지 않아도 구독과 문의·탈퇴 메뉴에는 접근할 수 있다',()=>{
-  for(const value of [null,{},profile])for(const tab of ['subscription','support'])assert.equal(resolveReportTab(tab,value),tab);
+  for(const value of [null,{},profile])for(const tab of ['subscription','support'])assert.equal(resolveReportTab(tab,value),'subscription');
 });
 test('신규·불완전 등록은 다른 탭 요청보다 브랜드 설정을 우선한다',()=>{
   for(const value of [null,{}, {...profile,brandName:' '},{...profile,website:'javascript:alert(1)'},{...profile,industry:''}]){

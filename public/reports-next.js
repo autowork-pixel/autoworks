@@ -1,11 +1,11 @@
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
-import {memberAccountTab} from './member-account.js?v=20261215-sections';
+import {memberAccountTab} from './member-account.js?v=20261215-supportfold';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261208-depth2";
 import {createAdConnections} from "./ad-connections.js?v=20261215-customer-connections";
 import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261215-analysis-focus";
-import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-sections";
+import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-supportfold";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
 const allowedHosts = new Set(["localhost", "127.0.0.1", "autoworks-c9a6a.web.app", "autoworks-c9a6a.firebaseapp.com", "autoworks.kr", "www.autoworks.kr"]);
@@ -21,6 +21,7 @@ function textNode(tag, text, className) {
   return node;
 }
 function openTab(name) {
+  if(['support','inquiries','accountDeletion'].includes(name))document.getElementById('support').open=true;
   name=memberAccountTab(name)||name;
   if(state.user){const requested=name;name=resolveReportTab(name,state.savedProfile);if(name!==requested)message("분석을 준비하려면 브랜드명·웹사이트·업종을 먼저 저장해주세요.");}
   const titles={overview:(state.savedProfile?.brandName?state.savedProfile.brandName+" 분석":"분석하기"),brand:isBrandSetupComplete(state.savedProfile)?"브랜드 설정":"브랜드 설정을 먼저 완료해주세요",connections:"분석 연결",assets:"브랜드 자료실",archive:"분석 이력",subscription:"구독·사용량",support:"문의·탈퇴",agent:"AI 에이전트 제작 문의"};
