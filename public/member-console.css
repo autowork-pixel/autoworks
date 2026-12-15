@@ -43,6 +43,7 @@ body:has(#memberView:not([hidden])) #notice{padding:0 0 18px;background:transpar
 #memberView .archive-category-tabs button{border:1px solid #dbe5dc;background:#fff;color:#6a8172;padding:9px 14px;min-height:40px;font-size:13px}
 #memberView .archive-category-tabs button[aria-pressed=true]{background:#1b6b4c;border-color:#1b6b4c;color:#fff}
 #memberView .archive-summary{font-size:13px;color:#748878;margin:12px 0}
+#memberView .archive-included{font-size:12px;line-height:1.9;max-width:270px;color:#748878}
 #memberView .archive-table{overflow-x:auto;border:1px solid #dde7df;border-radius:14px;background:#fff}
 #memberView .archive-table table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 #memberView .archive-table th{background:#edf4ee;color:#6e8373;font-size:12px;font-weight:500;padding:14px 18px;white-space:nowrap}
