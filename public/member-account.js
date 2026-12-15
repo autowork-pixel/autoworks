@@ -19,7 +19,7 @@ if(content){
   const account=document.getElementById('accountData');
   if(account){
     const runs=document.getElementById('runList')?.closest('.data-card');
-    if(runs){runs.classList.add('member-run-history');document.getElementById('archive').querySelector('.section-heading').after(runs);}
+    if(runs){runs.classList.add('member-run-history');const fold=document.createElement('details'),summary=document.createElement('summary');fold.className='archive-run-fold';summary.textContent='최근 실행 상태 확인';fold.append(summary,runs);document.getElementById('archive').append(fold);}
     const legacyReports=document.getElementById('reportList')?.closest('.data-card');
     if(legacyReports)document.getElementById('accountLegacy').append(legacyReports);
     const usage=document.getElementById('usageGrid')?.closest('.data-card');
