@@ -7,7 +7,7 @@
 .connection-guide .cg-layout{display:grid;grid-template-columns:230px minmax(0,1fr);border-top:1px solid #e1ebe6;min-height:440px}
 .connection-guide .cg-steps{display:flex;flex-direction:column;gap:6px;padding:20px 14px;background:#f6f9f7;border-right:1px solid #e1ebe6;align-self:stretch}
 .connection-guide .cg-steps button{text-align:left;border-color:transparent;background:transparent;font-size:14px;color:#70877d}
-.connection-guide .cg-steps [aria-current]{background:#e7f3ec;border-color:#acd5c0;color:#145a43;font-weight:700}
+.connection-guide .cg-steps button[aria-current="step"]{background:#e7f3ec!important;border-color:#acd5c0!important;color:#145a43!important;font-weight:700!important}
 .connection-guide .cg-panel{padding:28px 30px;min-width:0;outline:none}.connection-guide .cg-eyebrow{font-size:12px;letter-spacing:.12em;color:#238569;font-weight:700;margin:0 0 8px}
 .connection-guide h3{font-size:24px;margin:0 0 12px;color:#173c35;letter-spacing:-.035em}.connection-guide .cg-path{background:#f0f6f2;border-radius:10px;padding:12px 16px;font-size:14px;color:#367a60;margin:0 0 20px}
 .connection-guide ol{padding-left:24px;margin:0 0 24px}.connection-guide li{padding-left:4px;margin:0 0 10px}

@@ -9,6 +9,7 @@
 - Google Ads는 기존 공식 문서 링크 유지. 이번에 열린 계정과 캡처 범위에 포함되지 않음.
 - dialog는 Escape/닫기/바깥 클릭으로 종료, 포커스 복귀. 계정 전환 또는 로그아웃 reset에서도 제거. 폼 값 읽기·임시 저장 없음.
 - 현재는 직접 키를 입력하는 연결 방식. 고객의 Meta OAuth 동의 방식으로 바꾸는 별도 기능을 구현한 것은 아님.
+- 검증: HTML/모듈 구문, 로컬 링크, 공개 파일 보안, API 연결, 로그인 상태 초기화 검사 통과. 가이드의 실제 입력 라벨 대응 및 이미지 존재 검사 2개 통과. 배포 후 로그인 세션에서 Meta/Naver dialog 진입, 단계 선택/이전/다음, 이미지 로딩, 마지막 입력 매핑, Escape 닫기 확인.
 
 공식 기준:
 - https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens/
