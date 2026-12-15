@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://www.autoworks.kr", "https://autoworks.kr", "https://autoworks-c9a6a.web.app", "https://autoworks-c9a6a.firebaseapp.com"],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length"],
+    "maxAgeSeconds": 3600
+  }
+]

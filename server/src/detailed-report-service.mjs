@@ -73,7 +73,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     if(model.searchRows.length>10000||model.displayRows.length>10000||model.previousDisplayRows.length>10000||model.previousSearchRows.length>10000)throw new ApiError("INVALID_INPUT","상세 분석 행이 너무 많습니다. 분석 결과 선택을 줄여주세요.");
     model.availability.display=model.availability.display||model.displayRows.length>0;
     model.availability.trends=model.availability.trends||Boolean(model.mentions);
-    model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0;
+    model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0||model.creativeVideoAnalyses.length>0;
 
     return renderDetailedReport(model);
   }};

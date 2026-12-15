@@ -5,6 +5,7 @@ import { creativeVideoContext, analyzeCreativeVideo } from './creative-video.mjs
 export function createCreativeVideoService({repository,keyManager,model,analyze=analyzeCreativeVideo}){
   return {async run({workspaceId,uid,input}){
     const v=input.creativeVideo;
+    if(v.assetPath&&!v.assetPath.startsWith('report-assets/'+uid+'/'))throw new ApiError('AUTH_REQUIRED','본인 자료실의 파일만 분석할 수 있습니다.',403);
     const loaded=await repository.loadDetailedReportSources({workspaceId,uid,projectId:input.projectId,reportIds:[...(v.sourceReportId?[v.sourceReportId]:[]),...v.referenceReportIds]});
     const context=creativeVideoContext(input,loaded);
     const reserved=await repository.reserveContentPackRun({workspaceId,uid,input});

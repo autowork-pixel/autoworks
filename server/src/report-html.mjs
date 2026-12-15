@@ -202,7 +202,7 @@ export function renderDetailedReport(model) {
     sections.push({id,title,body:(id==="creative"&&available?"":reportTakeaway(id,title,model,plainRecommendations))+(id==="trends"?original+reportDepthHtml(id,model):reportDepthHtml(id,model))+(more.length?'<details class="block"><summary>다른 대상의 실행 제안 보기</summary>'+actionCards(more)+'</details>':'')+ (id==='trends'?'':original)});
   };
   put("display","디스플레이 광고",displayOverview(model,plainRecommendations));
-  put("creative","광고 소재 트렌드",adLibraryReport(model.adLibraryRows||[],model.referencesContent||[],[]));
+  put("creative","광고 소재 트렌드",creativeVideoReports(model.creativeVideoAnalyses||[])+adLibraryReport(model.adLibraryRows||[],model.referencesContent||[],[]));
   put("search","검색광고",searchAdReport(model));
   put("seo","네이버 검색 노출",naverVisibilityReport(model.visibilitySearchRows||[],{measurements:model.visibility||[],isSample:model.isSample}));
   put("influencers","인플루언서 후보",influencerReport(model));

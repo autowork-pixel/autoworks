@@ -67,6 +67,46 @@ test('저장된 영상 분석만 열어도 원본 성과 스냅샷과 개선안�
 
 const noAdBody=()=>{const b=body();b.mode='new';delete b.sourceReportId;delete b.sourceKey;delete b.video;return b;};
 const noAdLoaded=()=>({project:{brandName:'브랜드'},profile:{brandName:'브랜드',website:'https://brand.example',industry:'뷰티',subKeywords:['SKU1'],competitors:[{name:'경쟁 브랜드'}]},reports:[loaded().reports[1]]});
+
+const libraryAsset=(kind='video')=>({path:'report-assets/u/asset/source.'+(kind==='video'?'mp4':'png'),name:'선택 원본',product:'제품 A',kind,note:'제품 사용 과정을 강조',brandName:'브랜드'});
+const libraryBody=(kind='video')=>{
+ const b=noAdBody(),asset=libraryAsset(kind);b.mode='asset';b.assetPath=asset.path;
+ if(kind==='video')b.video=body().video;
+ else b.image={name:'product.png',sha256:'b'.repeat(64),image:'data:image/jpeg;base64,/9j/2Q=='};
+ return b;
+};
+const libraryLoaded=(kind='video')=>{const value=noAdLoaded();value.profile.assets=[libraryAsset(kind)];return value;};
+test('자료실 영상은 광고 성과 없이도 원본·제품·가이드와 트렌드로 수정안과 신규안을 만든다',async()=>{
+ const input=normalizeCreativeVideoInput(libraryBody()),context=creativeVideoContext(input,libraryLoaded());
+ assert.equal(context.mode,'asset');assert.equal(context.performance,null);assert.deepEqual(context.sourceRows,[]);assert.equal(context.asset.note,'제품 사용 과정을 강조');
+ const r=result();r.edits[0].performanceEvidence='광고 성과 미연결 · f0에서 제품만 확인';let payload;
+ const output=await analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async(_url,options)=>{payload=JSON.parse(options.body);return{ok:true,json:async()=>({output_text:JSON.stringify(r)})};}});
+ assert.match(payload.instructions,/성과가 연결되지 않은 브랜드 자료실/);assert.doesNotMatch(payload.instructions,/performanceEvidence에 실제 성과 수치를 인용/);
+ assert.ok(payload.input[0].content.some(r=>r.type==='input_text'&&r.text.includes('제품 사용 과정을 강조')));
+ assert.equal(output.creativeVideoAnalysis.edits.length,1);assert.equal(output.creativeVideoAnalysis.ideas.length,1);
+ assert.equal(output.creativeVideoAnalysis.asset.path,libraryAsset().path);assert.doesNotMatch(JSON.stringify(output),/data:image/);
+ const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:'브랜드'},reports:[{tool:'content-pack',creativeVideoAnalysis:output.creativeVideoAnalysis}]})}});
+ const html=await service.render({workspaceId:'w',uid:'u',input:normalizeDetailedReportRequest({projectId:'p',reportIds:['saved'],sections:['creative']})});
+ assert.match(html,/id="panel-creative"/);assert.match(html,/사용 상황 먼저 제시/);assert.match(html,/신규 제작 추천/);
+});
+test('자료실 이미지는 정적 이미지 근거로 분석하며 저장 결과에 이미지 바이트를 남기지 않는다',async()=>{
+ const input=normalizeCreativeVideoInput(libraryBody('product')),context=creativeVideoContext(input,libraryLoaded('product'));let payload;
+ const r=result();r.edits[0].performanceEvidence='광고 성과 미연결 · 제품 가시성 관찰';
+ const output=await analyzeCreativeVideo({input,context,apiKey:'k',fetchImpl:async(_url,options)=>{payload=JSON.parse(options.body);return{ok:true,json:async()=>({output_text:JSON.stringify(r)})};}});
+ assert.match(payload.instructions,/정적 이미지 분석/);assert.doesNotMatch(payload.instructions,/frameIds는 \[\]로 둔다/);
+ assert.equal(payload.input[0].content.filter(r=>r.type==='input_image').length,1);
+ assert.equal(output.creativeVideoAnalysis.video,null);assert.equal(output.creativeVideoAnalysis.image.id,'f0');assert.doesNotMatch(JSON.stringify(output),/data:image/);
+ const html=creativeVideoReport(output.creativeVideoAnalysis);assert.match(html,/자료실 이미지/);assert.doesNotMatch(html,/undefined초/);
+});
+test('자료실 외 파일·다른 브랜드·파일 종류 불일치·다른 계정은 과금이나 모델 호출 전에 거부한다',async()=>{
+ const input=normalizeCreativeVideoInput(libraryBody());
+ assert.throws(()=>creativeVideoContext(input,noAdLoaded()));
+ const other=libraryLoaded();other.profile.assets[0].brandName='다른 브랜드';assert.throws(()=>creativeVideoContext(input,other));
+ assert.throws(()=>creativeVideoContext(input,libraryLoaded('product')));
+ let called=false;const service=createCreativeVideoService({repository:{loadDetailedReportSources:async()=>{called=true;},reserveContentPackRun:async()=>{called=true;}},keyManager:{}});
+ await assert.rejects(service.run({workspaceId:'w',uid:'other-user',input}),e=>e.code==='AUTH_REQUIRED');assert.equal(called,false);
+ for(const change of [b=>b.assetPath='https://example.com/video',b=>b.video=null,b=>b.image={name:'x',sha256:'a'.repeat(64),image:'https://private/image'}]){const b=libraryBody();change(b);assert.throws(()=>normalizeCreativeVideoInput(b));}
+});
 test('기존 광고가 없으면 브랜드·트렌드만으로 신규 제작안을 만들고 성과·수정안을 만들지 않는다',async()=>{
  const input=normalizeCreativeVideoInput(noAdBody()),context=creativeVideoContext(input,noAdLoaded());assert.equal(context.mode,'new');assert.equal(context.sourceRows.length,0);assert.equal(context.performance,null);assert.equal(context.brandContext.website,'https://brand.example');
  const r=result();r.opening='기존 영상 미연결';r.sequence='신규 기획';r.edits=[];r.ideas[0].frameIds=[];let payload;

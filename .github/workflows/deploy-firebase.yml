@@ -32,6 +32,9 @@ jobs:
         with:
           workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Configure private brand asset browser downloads
+        run: gcloud storage buckets update gs://autoworks-c9a6a.firebasestorage.app --cors-file=storage.cors.json --quiet
       - name: Configure public development API origin
         env:
           API_BASE: https://autoworks-api-dev-beh42zoxia-du.a.run.app
@@ -40,7 +43,7 @@ jobs:
           sed -Ei "s#(\./[^\"'[:space:]]+\.js)(\?v=[^\"'[:space:]]*)?#\1?v=$GITHUB_SHA#g" public/*.html
           npm run test:html
       - name: Deploy Hosting, Firestore rules, and indexes
-        run: npx --yes firebase-tools@15.34.2 deploy --project autoworks-c9a6a --only hosting,firestore:rules,firestore:indexes --non-interactive
+        run: npx --yes firebase-tools@15.34.2 deploy --project autoworks-c9a6a --only hosting,firestore:rules,firestore:indexes,storage --non-interactive
       - name: Verify deployed Hosting
         run: |
           for attempt in 1 2 3 4 5 6; do
