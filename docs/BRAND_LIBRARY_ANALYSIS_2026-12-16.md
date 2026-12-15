@@ -11,6 +11,7 @@
 - Firebase SDK의 인증된 `getBlob`으로 현재 사용자 파일만 읽는다. 서버도 사용자 경로·현재 브랜드 프로필·자료 종류를 과금 전에 검사한다.
 - Hosting 배포에 제한된 GET/HEAD CORS와 기존 사용자별 Storage Rules 배포를 연결했다. 허용 origin은 서비스 도메인 4개다. 공개 읽기 권한을 부여하지 않는다.
 - 첫 배포에서 기존 기본 버킷이 404인 것을 발견했다. 배포 시 기본 버킷이 없으면 Firebase 공식 defaultBucket API로 서울 리전에 생성·연결한 뒤 CORS와 규칙을 적용한다. 인증 토큰은 파일/로그에 출력하지 않는다.
+- 실제 배포 확인: Cloud Storage for Firebase API가 비활성 상태이고 GitHub 배포 신원에는 `serviceusage.services.enable` 권한이 없다. 프로젝트 관리자의 API 활성화가 먼저 필요하다. 그 뒤 Hosting 워크플로를 `configure_brand_storage=true`로 실행하면 저장소 초기화·CORS·접근 규칙을 적용한다. 일반 화면 배포는 이 초기화 때문에 막히지 않도록 분리했다.
 
 ## 검증
 

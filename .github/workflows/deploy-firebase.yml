@@ -2,6 +2,12 @@ name: Deploy Firebase Hosting and rules
 
 on:
   workflow_dispatch:
+    inputs:
+      configure_brand_storage:
+        description: Initialize private brand media storage and deploy its rules
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -33,9 +39,12 @@ jobs:
           workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
+        if: inputs.configure_brand_storage
       - name: Ensure brand asset storage exists
+        if: inputs.configure_brand_storage
         run: node scripts/ensure-brand-storage.mjs
       - name: Configure private brand asset browser downloads
+        if: inputs.configure_brand_storage
         run: gcloud storage buckets update gs://autoworks-c9a6a.firebasestorage.app --cors-file=storage.cors.json --quiet
       - name: Configure public development API origin
         env:
@@ -45,7 +54,10 @@ jobs:
           sed -Ei "s#(\./[^\"'[:space:]]+\.js)(\?v=[^\"'[:space:]]*)?#\1?v=$GITHUB_SHA#g" public/*.html
           npm run test:html
       - name: Deploy Hosting, Firestore rules, and indexes
-        run: npx --yes firebase-tools@15.34.2 deploy --project autoworks-c9a6a --only hosting,firestore:rules,firestore:indexes,storage --non-interactive
+        run: npx --yes firebase-tools@15.34.2 deploy --project autoworks-c9a6a --only hosting,firestore:rules,firestore:indexes --non-interactive
+      - name: Deploy private brand asset access rules
+        if: inputs.configure_brand_storage
+        run: npx --yes firebase-tools@15.34.2 deploy --project autoworks-c9a6a --only storage --non-interactive
       - name: Verify deployed Hosting
         run: |
           for attempt in 1 2 3 4 5 6; do
