@@ -1,4 +1,4 @@
-import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.js?v=20261215-meta-complete";
+import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.js?v=20261215-google-cloud";
 export const providerDefinitions = [
   { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
@@ -6,7 +6,7 @@ export const providerDefinitions = [
   { id:"openai",title:"OpenAI · 소재 AI 분석",copy:"성과·브랜드·프레임·트렌드에 근거한 수정안과 신규 아이디어",guide:"https://platform.openai.com/api-keys",fields:[["apiKey","OpenAI API Key","password"]]},
   { id: "meta-ads", title: "Meta 광고", copy: "내 Facebook·Instagram 광고 성과", guide: "https://developers.facebook.com/docs/marketing-api/get-started/", fields: [["accessToken", "Access Token", "password"], ["adAccountId", "광고 계정 ID", "text"]] },
   { id: "naver-searchad", title: "네이버 검색광고", copy: "캠페인별 광고비·클릭·전환 성과", guide: "https://searchad.naver.com/", fields: [["apiKey", "API 라이선스", "password"], ["secretKey", "Secret Key", "password"], ["customerId", "고객 ID", "text"]] },
-  { id: "google-ads", title: "Google Ads", copy: "내 Google 광고 계정의 성과", guide: "https://developers.google.com/google-ads/api/docs/get-started/introduction", fields: [["developerToken", "Developer Token", "password"], ["clientId", "OAuth Client ID", "text"], ["clientSecret", "OAuth Client Secret", "password"], ["refreshToken", "Refresh Token", "password"], ["customerId", "광고 고객 ID", "text"], ["loginCustomerId", "관리자 고객 ID · MCC 사용 시", "text", true]] },
+  { id: "google-ads", title: "Google Ads", copy: "내 Google 광고 계정의 성과 · Cloud API 접근 승인과 OAuth 연결", guide: "https://developers.google.com/google-ads/api/docs/oauth/single-user-authentication", fields: [["clientId", "OAuth Client ID", "text"], ["clientSecret", "OAuth Client Secret", "password"], ["refreshToken", "Refresh Token", "password"], ["customerId", "광고 고객 ID", "text"], ["loginCustomerId", "관리자 고객 ID · MCC 사용 시", "text", true]] },
   { id: "apify", title: "SNS·공개 광고 수집 · Apify", copy: "브랜드 언급·공개 광고·Instagram·X 후보 탐색", guide: "https://apify.com/apify/facebook-ads-scraper", fields: [["token", "Apify API Token", "password"]] },
   { id: "meta-adlibrary", title: "Meta 광고 라이브러리 API", copy: "공식 API 제공 범위의 광고 탐색 · EU", guide: "https://www.facebook.com/ads/library/api/", fields: [["accessToken", "Ad Library 접근 권한이 있는 Access Token", "password"]] }
 ];

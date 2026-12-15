@@ -25,6 +25,7 @@ test("Google OAuth 갱신 뒤 v26 searchStream을 호출한다", async () => {
   assert.equal(requests[0].url, "https://oauth2.googleapis.com/token");
   assert.match(requests[1].url, /v26\/customers\/123456\/googleAds:searchStream$/);
   assert.equal(requests[1].options.headers["login-customer-id"], "999000");
+  assert.equal(Object.hasOwn(requests[1].options.headers,"developer-token"),false);
   assert.equal(requests[1].options.body.includes("2026-10-01"), true);
   assert.equal(rows[0].cost, 1);
   assert.equal(JSON.stringify(rows).includes("short-lived"), false);

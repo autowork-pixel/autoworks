@@ -41,8 +41,7 @@ async function google({ input, credentials, fetchImpl }) {
   const token = await providerJson("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body: tokenBody }, fetchImpl);
   if (typeof token.access_token !== "string" || !token.access_token) throw new ApiError("PROVIDER_AUTH_FAILED", "Google Ads 인증을 갱신하지 못했습니다.", 502);
   const customerId = credentials.customerId.replaceAll("-", "");
-  const headers = { accept: "application/json", "content-type": "application/json", authorization: `Bearer ${token.access_token}`,
-    "developer-token": credentials.developerToken };
+  const headers = { accept: "application/json", "content-type": "application/json", authorization: `Bearer ${token.access_token}` };
   if (credentials.loginCustomerId) headers["login-customer-id"] = credentials.loginCustomerId.replaceAll("-", "");
   const payload = await providerJson(`https://googleads.googleapis.com/v26/customers/${customerId}/googleAds:searchStream`, {
     method: "POST", headers, body: JSON.stringify({ query: buildGoogleAdsQuery({ ...input, detail: true }) })
