@@ -30,5 +30,18 @@ export async function enrichMetaAdMetadata(rows,{accessToken,fetchImpl=fetch,gra
       }catch{/* optional metadata must not fail measured report */}
     }
   }
+  // Some accounts reject multi-ID reads although an individual ad is readable.
+  for(const id of ids.filter(id=>!metadata.get(id)?.thumbnailUrl).slice(0,12)){
+    if(Date.now()>=deadline)break;
+    const url=new URL('https://graph.facebook.com/'+graphVersion+'/'+id);
+    url.searchParams.set('fields','id,creative{thumbnail_url,image_url}');
+    try{
+      const response=await fetchImpl(url,{headers:{authorization:'Bearer '+accessToken,accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(Math.min(8000,Math.max(1,deadline-Date.now())))});
+      if(!response.ok)continue;
+      const item=await response.json();if(String(item?.id)!==id||item.error)continue;
+      const thumbnailUrl=safeUrl(item.creative?.thumbnail_url,true)||safeUrl(item.creative?.image_url,true);
+      if(thumbnailUrl)metadata.set(id,{...(metadata.get(id)||{}),thumbnailUrl,metadataStatus:'observed'});
+    }catch{/* Keep measured rows even when the ad preview is restricted. */}
+  }
   return rows.map(row=>({...row,...(metadata.get(row.adId)||{metadataStatus:ids.includes(row.adId)?'unavailable':'not-requested'})}));
 }

@@ -1,4 +1,4 @@
-import {marketTerms,contentPerformance} from './market-discovery.mjs';
+import {marketTerms,marketTopicTerms,topicMatches,contentPerformance} from './market-discovery.mjs';
 import {excludeRecommended} from './recommendation-history.mjs';
 import {ApiError} from './domain.mjs';
 import {isAdPost} from './ad-disclosure.mjs';
@@ -11,7 +11,7 @@ export function candidateSearchPlan(input){
  const sceneRules=[[/가글|구강|치약|입냄새/,'파우치 털기','직장인 아침루틴'],[/수면|코골이|숙면/,'부부 일상 브이로그','침실 루틴'],[/뷰티|스킨|화장|세럼|보습/,'스킨케어 루틴','파우치 털기'],[/헤어|모발|스타일링|스프레이/,'헤어 스타일링','남자 머리 손질'],[/청소|세제|생활용품/,'자취방 청소 루틴','살림템 사용 후기']];
  const scenes=sceneRules.filter(([rule])=>keywords.some(k=>rule.test(k))).flatMap(([, ...terms])=>terms);
  const queries=[...new Set([...contexts,...scenes,...keywords,...keywords.map(k=>k+' 사용 후기')])].slice(0,12);
- return {brand:input.brand,keywords,queries,query:queries[(input.searchOffset||0)%queries.length],platform:input.platform||'YouTube',searchOffset:input.searchOffset||0,batchSize:10};
+ return {discoveryBasis:'category-recent-performance',brand:input.brand,keywords,queries,query:queries[(input.searchOffset||0)%queries.length],platform:input.platform||'YouTube',searchOffset:input.searchOffset||0,batchSize:10};
 }
 const shortDuration=value=>{const m=String(value||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return Boolean(m&&(Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0))<=180);};
 const mean=values=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null;
@@ -21,13 +21,13 @@ export function assessCandidate(row,input){
  const recent=(row.recentPosts||[]).filter(p=>{const age=(observedAt-Date.parse(p.date||p.publishedAt||''))/86400000;return !Number.isFinite(age)||(age>=0&&age<=90);}).slice(0,10),comments=(row.commentSamples||[]).slice(0,100),valid=recent.filter(p=>number(p.views)>0);
  const complete=valid.filter(p=>number(p.likes)!==null&&number(p.comments)!==null),views=complete.reduce((n,p)=>n+Number(p.views),0);
  const er=views?complete.reduce((n,p)=>n+Number(p.likes)+Number(p.comments)+(row.platform==='X'?(number(p.shares)||0):0),0)/views*100:null;
- const corpus=[row.description,...recent.map(p=>p.caption||p.title)].filter(Boolean).join(' '),keywords=marketTerms(input);
- const matched=keywords.filter(k=>corpus.toLowerCase().includes(k.toLowerCase())),excluded=(input.excludeKeywords||[]).filter(k=>corpus.toLowerCase().includes(k.toLowerCase()));
+ const corpus=[row.description,...recent.map(p=>[p.title,p.caption].filter(Boolean).join(' '))].filter(Boolean).join(' '),keywords=marketTopicTerms(input);
+ const matched=keywords.filter(k=>topicMatches(corpus,[k])),excluded=(input.excludeKeywords||[]).filter(k=>corpus.toLowerCase().includes(k.toLowerCase()));
  const official=/(?:공식\s*(?:계정|채널|스토어)|official\s*(?:account|store)|쇼핑몰\s*공식)/i.test(row.description||'');
  const emails=corpus.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[],publicEmail=emails[0]||null;
  const performances=recent.map(p=>contentPerformance(p,observedAt)).filter(Boolean);
  const momentum=performances.length?mean(performances.map(p=>p.viewsPerDay)):null;
- const categoryPostCount=recent.filter(p=>Number.isFinite(Date.parse(p.date||p.publishedAt||''))&&keywords.some(k=>String(p.title||p.caption||'').toLowerCase().includes(k.toLowerCase()))).length;
+ const categoryPostCount=recent.filter(p=>Number.isFinite(Date.parse(p.date||p.publishedAt||''))&&topicMatches([p.title,p.caption].filter(Boolean).join(' '),keywords)).length;
  const performanceScore=performances.length?performances.reduce((n,p)=>n+p.score,0)/performances.length:0;
  const status=excluded.length||official?'제외 검토':!matched.length?'관련성 확인':categoryPostCount>=2&&performances.length>=3?'우선 검토':recent.length<3?'추가 확인':'반응 확인';
  const {authenticity:retiredAssessment,...candidate}=row;

@@ -1,9 +1,9 @@
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import { mountCreativeVideo } from './creative-video.js?v=20261216-library';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261215-operator";
+import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261216-category";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
-import { customerReportDocument } from "./report-document.js?v=20261208-depth2";
+import { customerReportDocument } from "./report-document.js?v=20261216-thumbnails";
 
 export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences, loadAssetFile }) {
   let generation = 0, abort, creativeEditor;
