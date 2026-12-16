@@ -1,3 +1,4 @@
+import {marketTerms} from './market-discovery.mjs';
 // Deterministic analysis shared by generated reports and server execution.
 const baseMetrics = ["impressions", "clicks", "cost", "conversions", "revenue"];
 export function divide(numerator, denominator, scale = 1) {
@@ -114,7 +115,7 @@ export function rankCandidates(rows, { brand, keywords = [], contextKeywords = [
     const followers = row.subscriberCount ?? row.followers ?? null;
     if (followers != null && (followers < subscriberMin || followers > subscriberMax)) continue;
     const evidence = [row.description || "", ...(row.recentPosts || []).map(post=>post.caption || post.title || "")].join(" ").toLowerCase();
-    const terms=[...new Set([...keywords,...contextKeywords,...(row.discoveryQuery?[row.discoveryQuery]:[])])];
+    const terms=marketTerms({brand,keywords,contextKeywords});
     const matched = terms.filter(keyword=>evidence.includes(keyword.toLowerCase()));
     const relevance = terms.length ? matched.length / terms.length : 0;
     const candidate = { ...row, channelUrl:parsed.href, brand, selectedKeywords:keywords, matchedKeywords:matched, relevance,
@@ -124,7 +125,7 @@ export function rankCandidates(rows, { brand, keywords = [], contextKeywords = [
     if (!unique.has(key) || candidate.relevance > unique.get(key).relevance) unique.set(key,candidate);
   }
   const stage={"우선 검토":0,"추가 확인":1,"관련성 확인":2,"반응 확인":3,"제외 검토":4};
-  return [...unique.values()].sort((a,b)=>(stage[a.collaborationDecision]??1)-(stage[b.collaborationDecision]??1)||b.relevance-a.relevance || (b.subscriberCount || b.followers || 0)-(a.subscriberCount || a.followers || 0));
+  return [...unique.values()].sort((a,b)=>(stage[a.collaborationDecision]??1)-(stage[b.collaborationDecision]??1)||(b.performanceScore||0)-(a.performanceScore||0)||b.relevance-a.relevance || (b.subscriberCount || b.followers || 0)-(a.subscriberCount || a.followers || 0));
 }
 export function weeklySearchSeries(rows) {
   const byGroup = groupBy(rows, row => JSON.stringify([row.brand,row.basis,row.unit,row.source]));

@@ -1,3 +1,4 @@
+import { marketTerms, contentPerformance } from './market-discovery.mjs';
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 
@@ -68,8 +69,10 @@ async function youtubeJson(endpoint, fetchImpl) {
 export async function searchContentReferences({ input, apiKey, fetchImpl = fetch, now = () => new Date() }) {
   if (typeof apiKey !== "string" || !apiKey) throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED", "YouTube API 키 연결이 필요합니다.", 409);
   const capturedAt = now();
-  const publishedAfter = new Date(capturedAt.getTime() - input.periodDays * 86_400_000).toISOString();
-  const query = [input.brand, input.category, ...input.keywords].join(" ").slice(0, 500);
+  const publishedAfter = new Date(capturedAt.getTime() - Math.min(input.periodDays,90) * 86_400_000).toISOString();
+  const terms=marketTerms(input);
+  if(!terms.length)throw new ApiError("INVALID_INPUT","브랜드 설정에 제품 카테고리나 용도 키워드를 입력해주세요.");
+  const query = terms.slice(0,2).join(" ").slice(0,500);
   const searchEndpoint = new URL("https://www.googleapis.com/youtube/v3/search");
   searchEndpoint.search = new URLSearchParams({ part: "snippet", type: "video", order: "viewCount", maxResults: String(input.collectCount), q: query,
     publishedAfter, regionCode: "KR", relevanceLanguage: "ko", safeSearch: "moderate", key: apiKey }).toString();
@@ -93,7 +96,8 @@ export async function searchContentReferences({ input, apiKey, fetchImpl = fetch
       engagementRate: views && likes != null && comments != null ? Number((((likes + comments) / views) * 100).toFixed(2)) : null,
       capturedAt: capturedAt.toISOString()
     };
-  }).filter(Boolean);
-  if (!rows.length) throw new ApiError("PROVIDER_NO_DATA", "공개 지표가 있는 영상을 찾지 못했습니다.", 404);
+  }).filter(Boolean).map(row=>({...row,performance:contentPerformance(row,capturedAt.getTime())})).filter(row=>row.performance)
+    .sort((a,b)=>b.performance.score-a.performance.score);
+  if (!rows.length) throw new ApiError("PROVIDER_NO_DATA", "최근 90일 내 조회수 1,000회 이상인 카테고리 영상을 찾지 못했습니다. 낮은 반응의 자사 영상으로 채우지 않습니다.", 404);
   return { query, publishedAfter, capturedAt: capturedAt.toISOString(), rows };
 }

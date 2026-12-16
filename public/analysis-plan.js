@@ -38,8 +38,8 @@ export function buildAnalysisJob(id, { profile, projectId, keyword, since, until
   if (id === "mentions") return { path: "brand-mention-runs", body: { ...base, brand } };
   if (id === "adtrends") return { path: "ad-library-runs", body: { ...base, keyword, country: "KR", source: "apify", mediaType: "all", limit: 20 } };
   if (id === "seo") return { path: "naver-visibility-runs", body: { ...base, brand, aliases: [], keywords: [keyword], officialDomains: [profile.website], resultCount: 20 } };
-  if (["influencers","instagram-creators","x-creators"].includes(id)) return { path: "influencer-candidate-runs", body: { ...base, brand, platform:({influencers:"YouTube","instagram-creators":"Instagram","x-creators":"X"})[id], keywords: [...new Set([keyword,...(profile.subKeywords||[]),profile.industry].filter(Boolean))].slice(0,5), subscriberMin: 1000, subscriberMax: 1000000, candidateCount: 10 } };
-  if (id === "references") return { path: "content-reference-runs", body: { ...base, brand, category: profile.industry, keywords: [keyword], target: "브랜드 제품에 관심 있는 고객", strengths: [], periodDays: 180, collectCount: 10 } };
+  if (["influencers","instagram-creators","x-creators"].includes(id)) return { path: "influencer-candidate-runs", body: { ...base, brand, platform:({influencers:"YouTube","instagram-creators":"Instagram","x-creators":"X"})[id], keywords: [profile.industry].filter(Boolean), contextKeywords: (profile.subKeywords||[]).filter(value=>!value.replace(/\s/g,"").includes(brand.replace(/\s/g,""))).slice(0,5), subscriberMin: 1000, subscriberMax: 1000000, candidateCount: 10 } };
+  if (id === "references") return { path: "content-reference-runs", body: { ...base, brand, category: profile.industry, keywords: [profile.industry], target: "같은 카테고리 제품에 관심 있는 고객", strengths: [], periodDays: 28, collectCount: 10 } };
   throw new Error("지원하지 않는 분석입니다.");
 }
 

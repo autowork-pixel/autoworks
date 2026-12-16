@@ -12,7 +12,12 @@ async function providerJson(url, options, fetchImpl) {
   catch { throw new ApiError("PROVIDER_UNAVAILABLE", "광고 매체 API에 연결하지 못했습니다.", 503); }
   if (!response.ok) {
     const code = [400, 401, 403].includes(response.status) ? "PROVIDER_AUTH_FAILED" : response.status === 429 ? "PROVIDER_RATE_LIMIT" : "PROVIDER_UNAVAILABLE";
-    throw new ApiError(code, "광고 매체 보고서를 불러오지 못했습니다.", response.status === 429 ? 429 : 502);
+    let providerCode="";
+    try{const body=await response.json();const value=body?.code??body?.error?.code;if(/^[A-Za-z0-9_-]{1,30}$/.test(String(value??"")))providerCode=String(value);}catch{}
+    const path=new URL(url).pathname,naver=new URL(url).hostname==="api.searchad.naver.com";
+    const stage=path==="/ncc/campaigns"?"캠페인 목록":path==="/stats"?"기간별 성과":"광고 보고서";
+    const hint=response.status===401||response.status===403?"광고계정 접근 권한과 저장한 고객 ID를 확인해주세요.":response.status===429?"호출 한도에 도달했습니다. 잠시 후 다시 실행해주세요.":response.status===400?"조회 기간과 광고 유형에 맞는 요청 항목을 확인해야 합니다.":"제공자 응답을 확인한 뒤 다시 실행해주세요.";
+    throw new ApiError(code, (naver?"네이버 검색광고 "+stage:"광고 매체 보고서")+" 수집 실패 · HTTP "+response.status+(providerCode?" · 코드 "+providerCode:"")+". "+hint, response.status === 429 ? 429 : 502);
   }
   try { return await response.json(); }
   catch { throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 매체 응답을 읽지 못했습니다.", 502); }

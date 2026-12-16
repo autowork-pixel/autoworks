@@ -17,10 +17,12 @@ test("최근 인기 영상 검색 결과에 출처·시각·공개 지표와 참
     const endpoint = new URL(url); calls.push(endpoint);
     assert.equal(endpoint.searchParams.get("key"), "secret-key");
     if (calls.length === 1) return { ok: true, json: async () => ({ items: [{ id: { videoId } }] }) };
-    return { ok: true, json: async () => ({ items: [{ id: videoId, snippet: { title: "레퍼런스", channelTitle: "채널", publishedAt: "2026-11-01T00:00:00Z", thumbnails: { medium: { url: "https://i.ytimg.com/example.jpg" } } }, statistics: { viewCount: "100", likeCount: "8", commentCount: "2" } }] }) };
+    return { ok: true, json: async () => ({ items: [{ id: videoId, snippet: { title: "레퍼런스", channelTitle: "채널", publishedAt: "2026-11-01T00:00:00Z", thumbnails: { medium: { url: "https://i.ytimg.com/example.jpg" } } }, statistics: { viewCount: "1000", likeCount: "80", commentCount: "20" } }] }) };
   } });
   assert.equal(calls[0].pathname.endsWith("/search"), true);
   assert.equal(calls[0].searchParams.get("order"), "viewCount");
+  assert.ok(!calls[0].searchParams.get("q").includes(input.brand));
+  assert.ok(result.rows[0].performance.viewsPerDay>0);
   assert.equal(result.rows[0].sourceUrl, `https://www.youtube.com/watch?v=${videoId}`);
   assert.equal(result.rows[0].engagementRate, 10);
   assert.equal(result.rows[0].capturedAt, "2026-11-04T00:00:00.000Z");

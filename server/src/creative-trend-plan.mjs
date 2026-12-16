@@ -5,10 +5,9 @@ export function creativeTrendPlan({project,profile,input}){
  if(!profile?.brandName||profile.brandName!==project.brandName||!profile.industry?.trim())throw new ApiError('INVALID_INPUT','브랜드 설정에 브랜드명·업종과 경쟁사를 저장해주세요.');
  const category=profile.industry.trim(),competitors=(profile.competitors||[]).map(r=>r.name).filter(Boolean).slice(0,5);
  const terms=[...new Set([profile.brandName,...competitors,category])];
- const jobs=terms.flatMap((term,index)=>[
-  {path:'ad-library-runs',label:term+' · Meta 광고 라이브러리(Apify)',body:normalizeAdLibraryInput({projectId:input.projectId,idempotencyKey:input.idempotencyKey+'-ad'+index,keyword:term,country:'KR',source:'apify',mediaType:'all',limit:8})},
-  {path:'content-reference-runs',label:term+' · YouTube',body:normalizeContentReferenceInput({projectId:input.projectId,idempotencyKey:input.idempotencyKey+'-yt'+index,brand:term,category,keywords:[term],target:category+' 제품에 관심 있는 고객',strengths:[],periodDays:28,collectCount:8})}
- ]);
+ const jobs=terms.map((term,index)=>({path:'ad-library-runs',label:term+' · Meta 광고 라이브러리(Apify)',body:normalizeAdLibraryInput({projectId:input.projectId,idempotencyKey:input.idempotencyKey+'-ad'+index,keyword:term,country:'KR',source:'apify',mediaType:'all',limit:8})}));
+ jobs.push({path:'content-reference-runs',label:category+' · 카테고리 인기 영상',body:normalizeContentReferenceInput({projectId:input.projectId,idempotencyKey:input.idempotencyKey+'-category',brand:profile.brandName,category,keywords:[category],target:category+' 제품에 관심 있는 고객',strengths:[],periodDays:28,collectCount:10})});
+
  return {brand:profile.brandName,category,competitors,terms,periodDays:28,jobs,maximumRuns:jobs.length,providers:['apify','youtube'],basis:'저장된 브랜드·경쟁사·업종. 카테고리 시장과 각 브랜드를 별도 검색하며 공개 광고는 국내 광고 라이브러리의 Apify 경로를 사용합니다.'};
 }
 export function createCreativeTrendPlanService({repository}){return {async plan({workspaceId,uid,input}){
