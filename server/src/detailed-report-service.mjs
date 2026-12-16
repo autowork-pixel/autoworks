@@ -1,3 +1,4 @@
+import {isBrandAccount} from './market-discovery.mjs';
 import {normalizeSearchRow} from './search-ad-analysis.mjs';
 import { adCreativeKey } from './ad-report-scope.mjs';
 import { importedDisplayRow } from "./display-upload.mjs";
@@ -25,7 +26,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     if(comparisonReports.some(report=>!report.adPerformance?.rows&&!(report.analysis?.rawRows&&!report.adImport)))throw new ApiError("INVALID_INPUT","이전 기간 비교에는 광고 성과 또는 검색광고 원본 결과를 선택해주세요.");
     const scoped=profile?.keywordPolicy==="explicit" && String(project.brandName).replace(/\s+/g,"").toLowerCase()===String(profile.brandName).replace(/\s+/g,"").toLowerCase();
     const scope=scoped?explicitKeywordScope(profile):null;
-    const model={isSample:false,brand:project.brandName,keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
+    const model={isSample:false,brand:project.brandName,brandAccountNames:profile?.brandName===project.brandName?[project.brandName,...(profile.competitors||[]).map(row=>row.name).filter(Boolean)]:[project.brandName],keywords:scoped?profile.subKeywords:project.keywords||[],period:"선택한 저장 결과별 집계 기간",generatedAt:now().toISOString(),selected:input.sections,
       displayPolicy: {...(input.targetRoas != null ? {targetRoas:input.targetRoas} : {}),...(input.targetCpa!=null?{targetCpa:input.targetCpa,targetCpaCurrency:"KRW"}:{})},previousDisplayRows:comparisonReports.filter(r=>r.provider!=="naver-searchad"&&r.adPerformance?.rows).flatMap(r=>r.adPerformance.rows),previousSearchRows:comparisonReports.flatMap(r=>r.provider==="naver-searchad"?(r.adPerformance?.rows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})):!r.adImport?(r.analysis?.rawRows||[]).map(row=>normalizeSearchRow(row,{...r,brand:project.brandName})):[]),displayRows:[],creativeVideoAnalyses:[],searchPolicy:{...(input.targetRoas!=null?{targetRoas:input.targetRoas}:{}),...(input.targetCpa!=null?{targetCpa:input.targetCpa}:{})},searchRows:[],searchKeywordSuggestions:[],visibility:[],visibilitySearchRows:[],candidates:[],searchDaily:[],activity:[],mentions:null,referencesContent:[],adLibraryRows:[],searchMonthly:[],sourceSnapshots:[],availability:Object.fromEntries([...sections].map(key=>[key,false]))};
     // The request chooses explicit snapshots. Never mix two runs of the same source.
     const seen=new Set();
@@ -48,7 +49,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
         model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
       }
-      if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows);model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
+      if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows.filter(row=>!isBrandAccount(row,model)));model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
       if(report.tool==="content-reference"&&report.rows?.length) {
         model.referencesContent.push(...report.rows.filter(row=>(row.viewCount??0)>=50000).map(row=>({capturedAt:row.capturedAt||report.capturedAt||null,platform:row.platform||"YouTube",videoId:row.videoId||null,publishedAt:row.publishedAt||null,channelTitle:row.channelTitle||null,thumbnailUrl:row.thumbnailUrl||null,title:row.title||row.videoTitle||"제목 미제공",sourceUrl:row.sourceUrl||row.videoUrl||null,days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;model.availability.adtrends=true;
       }

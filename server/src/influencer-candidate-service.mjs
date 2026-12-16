@@ -12,13 +12,15 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
     let providerCalled = false;
     try {
       const history=repository.loadInfluencerRecommendationHistory?await repository.loadInfluencerRecommendationHistory({workspaceId,uid,projectId:input.projectId,platform:input.platform||'YouTube'}):{windowDays:90,sourceReportCount:0,legacyReportCount:0,platformRunCount:0,accountKeys:[]};
+      const sourceContext=repository.loadDetailedReportSources?await repository.loadDetailedReportSources({workspaceId,uid,projectId:input.projectId,reportIds:[]}):null;
+      const brandAccountNames=sourceContext?.profile?.brandName===input.brand&&sourceContext?.project?.brandName===input.brand?[input.brand,...(sourceContext.profile.competitors||[]).map(row=>row.name).filter(Boolean)]:[input.brand];
       const provider=input.platform&&input.platform!=="YouTube"?"apify":"youtube";
       const plaintextDataKey = await keyManager.decryptDataKey({ workspaceId: credentialScope(reserved.envelope,workspaceId), provider, encryptedDataKey: reserved.envelope.encryptedDataKey, keyVersion: reserved.envelope.keyVersion });
       let credentials;
       try { credentials = decryptCredentialPayload({ provider, envelope: reserved.envelope, plaintextDataKey }); }
       finally { plaintextDataKey.fill(0); }
       providerCalled = true;
-      const result = await search({ input:{...input,searchOffset:(input.searchOffset||0)+history.platformRunCount}, excludedAccountKeys:history.accountKeys, apiKey: credentials.apiKey, apifyToken:credentials.token });
+      const result = await search({ input:{...input,brandAccountNames,searchOffset:(input.searchOffset||0)+history.platformRunCount}, excludedAccountKeys:history.accountKeys, apiKey: credentials.apiKey, apifyToken:credentials.token });
       if(result.searchPlan?.discoveryBasis==='category-recent-performance')result.rows=result.rows.filter(row=>row.categoryPostCount>0&&row.collaborationDecision!=='제외 검토'&&/[가-힣]/.test([row.channelTitle,...(row.recentPosts||[]).map(p=>p.title||p.caption)].join(' ')));
       const candidates = result.rows.map(row=>({ ...row, platform:row.platform || "YouTube", channelUrl:row.channelUrl || (row.channelId ? "https://www.youtube.com/channel/"+encodeURIComponent(row.channelId) : null) }));
       const identified = candidates.filter(row=>row.channelUrl);

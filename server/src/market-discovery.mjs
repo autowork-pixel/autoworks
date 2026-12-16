@@ -25,3 +25,8 @@ export function marketDiscoveryQueries(input){
  return [...new Set([category,...terms.slice(1),category+' 사용법',category+' 추천 비교'])].filter(Boolean).slice(0,3);
 }
 export const TREND_MINIMUM_VIEWS=50000;
+
+export function isBrandAccount(row,{brand,brandAccountNames=[]}={}){
+ const name=norm(row.channelTitle||row.name);
+ return [brand,...brandAccountNames].filter(Boolean).some(value=>{const key=norm(value);return key.length>=2&&(name===key||(name.startsWith(key)&&(/^[a-z0-9]+$/.test(name.slice(key.length))||['공식','공식채널','코리아','프로페셔널'].includes(name.slice(key.length)))));});
+}

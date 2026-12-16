@@ -1,3 +1,4 @@
+import {isBrandAccount} from '../src/market-discovery.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {searchContentReferences} from '../src/content-reference.mjs';
 import {collectCandidateBatch} from '../src/candidate-discovery.mjs';
@@ -24,4 +25,12 @@ test('creator discovery merges three bounded searches before choosing ten distin
   return{ok:true,json:async()=>({items})};
  }});
  assert.equal(searches,3);assert.equal(hydrated,30);assert.equal(result.rows.length,10);assert.equal(new Set(result.rows.map(r=>r.channelId)).size,10);assert.ok(result.rows.every(r=>r.collaborationDecision==='우선 검토'));assert.equal(result.searchPlan.executedQueries.length,3);
+});
+
+test('known brand channels are excluded without rejecting independent product reviewers',()=>{
+ const context={brand:'사브와',brandAccountNames:['사브와','다슈']};
+ assert.equal(isBrandAccount({channelTitle:'다슈DASHU'},context),true);
+ assert.equal(isBrandAccount({channelTitle:'사브와 프로페셔널'},context),true);
+ assert.equal(isBrandAccount({channelTitle:'다슈 리뷰 채널'},context),false);
+ assert.equal(isBrandAccount({channelTitle:'남자 머리 손질',description:'다슈 협찬'},context),false);
 });

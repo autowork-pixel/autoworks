@@ -4,7 +4,7 @@ import {rankCandidates} from './report-intelligence.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null?'미수집':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:1});
 export function influencerReport(model){
- const input={brand:model.brand,keywords:model.candidateSearchPlan?.keywords||model.keywords||[],contextKeywords:model.candidateSearchPlan?.queries||[]};
+ const input={brandAccountNames:model.brandAccountNames||[],brand:model.brand,keywords:model.candidateSearchPlan?.keywords||model.keywords||[],contextKeywords:model.candidateSearchPlan?.queries||[]};
  const rows=rankCandidates((model.candidates||[]).map(row=>assessCandidate(row,{...input,contextKeywords:[...(input.contextKeywords||[]),...(row.discoveryQuery?[row.discoveryQuery]:[])]})),input).filter(r=>model.isSample||(r.categoryPostCount>0&&r.collaborationDecision!=='제외 검토')).slice(0,10);
  const history=model.candidateRecommendationHistory;
  const plan=model.candidateSearchPlan,terms=[...new Set([...(plan?.queries||[]),...rows.flatMap(r=>r.matchedKeywords||[])])].slice(0,8);

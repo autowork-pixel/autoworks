@@ -1,4 +1,4 @@
-import {marketTerms,marketTopicTerms,topicMatches,contentPerformance,marketDiscoveryQueries} from './market-discovery.mjs';
+import {marketTerms,marketTopicTerms,topicMatches,contentPerformance,marketDiscoveryQueries,isBrandAccount} from './market-discovery.mjs';
 import {excludeRecommended} from './recommendation-history.mjs';
 import {ApiError} from './domain.mjs';
 import {isAdPost} from './ad-disclosure.mjs';
@@ -23,7 +23,7 @@ export function assessCandidate(row,input){
  const er=views?complete.reduce((n,p)=>n+Number(p.likes)+Number(p.comments)+(row.platform==='X'?(number(p.shares)||0):0),0)/views*100:null;
  const corpus=[row.description,...recent.map(p=>[p.title,p.caption].filter(Boolean).join(' '))].filter(Boolean).join(' '),keywords=marketTopicTerms(input);
  const matched=keywords.filter(k=>topicMatches(corpus,[k])),excluded=(input.excludeKeywords||[]).filter(k=>corpus.toLowerCase().includes(k.toLowerCase()));
- const official=/(?:공식\s*(?:계정|채널|스토어)|official\s*(?:account|store)|쇼핑몰\s*공식)/i.test(row.description||'');
+ const official=isBrandAccount(row,input)||/(?:공식\s*(?:계정|채널|스토어)|official\s*(?:account|store)|쇼핑몰\s*공식)/i.test(row.description||'');
  const emails=corpus.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[],publicEmail=emails[0]||null;
  const performances=topicPosts.map(p=>contentPerformance(p,observedAt)).filter(Boolean);
  const momentum=performances.length?mean(performances.map(p=>p.viewsPerDay)):null;
