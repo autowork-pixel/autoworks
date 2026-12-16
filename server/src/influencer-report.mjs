@@ -1,4 +1,4 @@
-import {marketTopicTerms,topicMatches} from './market-discovery.mjs';
+import {marketTopicTerms,topicMatches,marketTerms} from './market-discovery.mjs';
 import {assessCandidate} from './candidate-discovery.mjs';
 import {rankCandidates} from './report-intelligence.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7,7 +7,7 @@ export function influencerReport(model){
  const input={brandAccountNames:model.brandAccountNames||[],brand:model.brand,keywords:model.candidateSearchPlan?.keywords||model.keywords||[],contextKeywords:model.candidateSearchPlan?.queries||[]};
  const rows=rankCandidates((model.candidates||[]).map(row=>assessCandidate(row,{...input,contextKeywords:[...(input.contextKeywords||[]),...(row.discoveryQuery?[row.discoveryQuery]:[])]})),input).filter(r=>model.isSample||(r.categoryPostCount>0&&r.collaborationDecision!=='제외 검토')).slice(0,10);
  const history=model.candidateRecommendationHistory;
- const plan=model.candidateSearchPlan,terms=[...new Set([...(plan?.queries||[]),...rows.flatMap(r=>r.matchedKeywords||[])])].slice(0,8);
+ const plan=model.candidateSearchPlan,terms=marketTerms({brand:model.brand,keywords:rows.flatMap(r=>[r.discoveryQuery,...(r.matchedKeywords||[])]).filter(Boolean)}).slice(0,8);
  const platforms=[...new Set(rows.map(r=>r.platform))];
  const summary='<div class="if-report-stats"><div><small>이번 탐색에서 확보</small><strong>'+rows.length+'<em>명</em></strong></div><div><small>먼저 살펴볼 계정</small><strong>'+rows.filter(r=>r.collaborationDecision==='우선 검토').length+'<em>명</em></strong></div><div><small>공개 이메일 확인</small><strong>'+rows.filter(r=>r.publicEmail).length+'<em>명</em></strong></div></div>';
  return '<section class="influencer-shortlist"><h2>누구와 협업하면 좋을까요?</h2>'+summary+(history?'<p class="meta">최근 '+esc(history.windowDays)+'일 추천 이력과 비교 · 이전 추천 '+esc(history.excludedCount)+'명 제외'+(history.legacyReportCount?' · 추천 ID가 없는 이전 보고서는 중복 확인 범위에서 제외':'')+'</p>':'')+(terms.length?'<div class="if-search-path"><span>카테고리·사용 장면 → 최근 콘텐츠 반응 → 협업 후보</span><p>'+terms.map(t=>'<b>'+esc(t)+'</b>').join('')+'</p></div>':'')+'<div class="platform-filters"><button data-platform="all">전체 '+rows.length+'</button>'+platforms.map(p=>'<button data-platform="'+esc(p)+'">'+esc(p)+'</button>').join('')+'</div><div class="table-wrap if-report-list"><table><thead><tr><th>계정 · 원본</th><th>최근 콘텐츠 반응</th><th>협업 판단 · 추천 이유</th><th>공개 연락</th></tr></thead><tbody>'+rows.map((r,i)=>{
