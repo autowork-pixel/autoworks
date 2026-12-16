@@ -55,6 +55,14 @@ export const repository = {
         if (chunks.size!==report.analysis.rawChunkCount) throw new ApiError("INVALID_INPUT","상세 원본 일부가 누락됐습니다.",409);
         report.analysis.rawRows=chunks.docs.flatMap(chunk=>chunk.data().rows);
       }
+      if (report.adPerformance?.searchTerms?.chunkCount) {
+        const count=report.adPerformance.searchTerms.chunkCount;
+        if(!Number.isInteger(count)||count<1||count>100)throw new ApiError('INVALID_INPUT','검색어 원본 개수를 확인할 수 없습니다.',409);
+        const chunks=await document.ref.collection('searchTerms').orderBy('index').get();
+        if(chunks.size!==count||chunks.docs.some((doc,index)=>doc.data().index!==index||!Array.isArray(doc.data().rows)))throw new ApiError('INVALID_INPUT','검색어 원본 일부가 누락됐습니다.',409);
+        report.adPerformance.searchTerms.rows=chunks.docs.flatMap(doc=>doc.data().rows);
+        if(report.adPerformance.searchTerms.rows.length!==report.adPerformance.searchTerms.rowCount)throw new ApiError('INVALID_INPUT','검색어 원본 행이 누락됐습니다.',409);
+      }
       reports.push({...report,sourceReportId:document.id});
     }
     return {project:project.data(),reports,profile:parseReportProfile(profile)};
@@ -204,11 +212,18 @@ export const repository = {
       if (!Number.isSafeInteger(runsReserved) || runsReserved < 1) throw new ApiError("USAGE_STATE_INVALID", "사용량 상태를 확인할 수 없습니다.", 503);
       const library = runDoc.data().tool === "ad-library";
       const succeeded = library ? Array.isArray(result?.rows) : Boolean(result?.rows?.length), timestamp = FieldValue.serverTimestamp();
+      let searchTerms=null;
+      if(succeeded&&result.searchTerms){
+        const rows=result.searchTerms.rows;if(!Array.isArray(rows)||rows.length>10000)throw new ApiError('PROVIDER_INVALID_RESPONSE','검색어 원본 행을 확인할 수 없습니다.',502);
+        const chunks=[];for(let i=0;i<rows.length;i+=100)chunks.push(rows.slice(i,i+100));
+        searchTerms={coverage:result.searchTerms.coverage||[],rowCount:rows.length,chunkCount:chunks.length,...(!chunks.length?{rows:[]}:{} )};
+        for(const [index,items]of chunks.entries())transaction.set(workspace.collection('reports').doc(runId).collection('searchTerms').doc(String(index).padStart(3,'0')),{index,rows:items});
+      }
       if (succeeded && library) transaction.set(workspace.collection("reports").doc(runId), {runId,projectId:runDoc.data().projectId,tool:"ad-library",status:"ready",title:"광고 소재 트렌드",summary:`${result.rows.length}개 공개 광고 소재`,provider:result.provider,source:result.source,country:result.country,query:result.query,capturedAt:result.capturedAt,rows:result.rows,createdAt:timestamp});
       if (succeeded && !library) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,
-        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(result.searchTerms?{searchTerms:result.searchTerms}:{}), detailSchemaVersion: 2 }, createdAt: timestamp
+        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(searchTerms?{searchTerms}:{}), detailSchemaVersion: 2 }, createdAt: timestamp
       });
       transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1,
         succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded),

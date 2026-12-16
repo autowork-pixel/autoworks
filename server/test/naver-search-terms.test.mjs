@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchNaverSearchTerms,mapTermReport,parseTsv} from '../src/naver-search-terms.mjs';
 import {searchAdAnalysis} from '../src/search-ad-analysis.mjs';
+import {fetchAdReport} from '../src/ad-report-client.mjs';
 const campaign={nccCampaignId:'cmp-1',name:'일반 상품',campaignTp:'SHOPPING'},credentials={customerId:'2553433',apiKey:'test-key',secretKey:Buffer.from('secret').toString('base64')};
 const perf=['20261215','2553433','cmp-1','grp-1','헤어 스프레이','ad-1','biz','12','01','media','MOBILE','100','10','1000','50','0'].join('\t');
 const conv=['20261215','2553433','cmp-1','grp-1','헤어 스프레이','ad-1','biz','12','01','media','MOBILE','1','purchase','2','50000'].join('\t');
@@ -23,4 +24,8 @@ test('campaign total and query details are not double counted',()=>{
  const row={platform:'naver-searchad',accountId:'2553433',currency:'KRW',campaign:'일반 상품',campaignId:'cmp-1',adType:'SHOPPING',attributionWindow:'same',conversionEventType:'same',cost:10000,clicks:100,impressions:1000,conversions:5,revenue:null};
  const scopes=searchAdAnalysis({brand:'우리 브랜드',searchRows:[row],searchTermRows:[{...row,keyword:'헤어 스프레이',granularity:'search-term',cost:1000,conversions:2,revenue:50000}]});
  assert.equal(scopes[0].metrics.cost,10000);assert.equal(scopes[0].keywords[0].metrics.cost,1000);assert.equal(scopes[0].keywordDataMissing,false);
+});
+test('full Naver client preserves campaign totals and attaches query exports',async()=>{
+ const result=await fetchAdReport({provider:'naver-searchad',input:{since:'2026-12-15',until:'2026-12-15'},credentials,sleep:async()=>{},fetchImpl:async(url,options)=>{const u=new URL(url);if(u.pathname==='/ncc/campaigns')return Response.json([campaign]);if(u.pathname==='/stats')return Response.json({data:[{dateStart:'2026-12-15',impCnt:100,clkCnt:10,salesAmt:1000,ccnt:2}]});if(u.pathname==='/stat-reports')return Response.json({reportJobId:1,status:'BUILT',downloadUrl:'https://api.searchad.naver.com/report-download'});return new Response(perf);}});
+ assert.equal(result.length,1);assert.equal(result[0].cost,1000);assert.equal(result.searchTerms.rows.length,1);
 });
