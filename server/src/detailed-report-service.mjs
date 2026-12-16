@@ -38,6 +38,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       if(Array.isArray(report.keywordSuggestions))model.searchKeywordSuggestions.push(...report.keywordSuggestions);
       if(report.creativeVideoAnalysis)model.creativeVideoAnalyses.push(report.creativeVideoAnalysis);
       if(report.adPerformance?.rows) {
+        if(report.provider==='naver-searchad'&&!comparisonReports.length&&report.adPerformance.previousRows?.length)model.previousSearchRows.push(...report.adPerformance.previousRows.map(row=>normalizeSearchRow(row,{provider:report.provider,brand:project.brandName,granularity:'campaign',conversionEventType:'전체 전환 · 구매 전용 아님'})));
         if(report.provider==="naver-searchad") {model.searchRows.push(...report.adPerformance.rows.map(row=>normalizeSearchRow(row,{...report,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})));model.searchTermRows??=[];model.searchTermCoverage??=[];model.searchTermRows.push(...(report.adPerformance.searchTerms?.rows||[]).map(row=>normalizeSearchRow(row,{...report,brand:project.brandName})));model.searchTermCoverage.push(...(report.adPerformance.searchTerms?.coverage||[]));model.availability.search=true;}
         else {model.displayRows.push(...report.adPerformance.rows);model.availability.display=true;}
       }
@@ -79,3 +80,4 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     return renderDetailedReport(model);
   }};
 }
+

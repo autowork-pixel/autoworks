@@ -71,16 +71,19 @@ async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(
   };
   const campaigns = await read("https://api.searchad.naver.com/ncc/campaigns","/ncc/campaigns");
   if (!Array.isArray(campaigns) || campaigns.length > 100) throw new ApiError("PROVIDER_INVALID_RESPONSE","네이버 캠페인 목록이 올바르지 않거나 100개를 초과했습니다.",502);
-  const rows = [];
+  const rows = [],previousRows=[];
+  const days=(Date.parse(input.until)-Date.parse(input.since))/86400000+1;
+  const comparisonSince=new Date(Date.parse(input.since)-days*86400000).toISOString().slice(0,10);
   for (const [index, campaign] of campaigns.entries()) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(campaign.nccCampaignId || "")) throw new ApiError("PROVIDER_INVALID_RESPONSE","네이버 캠페인 ID를 확인할 수 없습니다.",502);
     if (index) await sleep(500);
     const url = new URL("https://api.searchad.naver.com/stats");
-    url.searchParams.set("id",campaign.nccCampaignId);url.searchParams.set("fields",JSON.stringify(["impCnt","clkCnt","salesAmt","ccnt"]));
-    url.searchParams.set("timeRange",JSON.stringify({since:input.since,until:input.until}));url.searchParams.set("timeIncrement","1");
+    url.searchParams.set("id",campaign.nccCampaignId);url.searchParams.set("fields",JSON.stringify(["impCnt","clkCnt","salesAmt","ccnt","convAmt"]));
+    url.searchParams.set("timeRange",JSON.stringify({since:comparisonSince,until:input.until}));url.searchParams.set("timeIncrement","1");
     const payload = await read(url,"/stats");
-    rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:input.since,until:input.until}));
+    for(const row of mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:comparisonSince,until:input.until})){(row.date<input.since?previousRows:rows).push(row);}
   }
+  rows.previousRows=previousRows;
   rows.searchTerms = await fetchNaverSearchTerms({input,credentials,campaigns,fetchImpl,sleep});
   return rows;
 }
@@ -94,3 +97,4 @@ export async function fetchAdReport({ provider, input, credentials, fetchImpl = 
   if (!rows.length) throw new ApiError("PROVIDER_NO_DATA", "선택한 기간에 광고 성과 데이터가 없습니다.", 404);
   return rows;
 }
+

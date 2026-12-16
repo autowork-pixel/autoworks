@@ -223,7 +223,7 @@ export const repository = {
       if (succeeded && !library) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,
-        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(searchTerms?{searchTerms}:{}), detailSchemaVersion: 2 }, createdAt: timestamp
+        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(result.previousRows?{previousRows:result.previousRows}:{}), ...(searchTerms?{searchTerms}:{}), detailSchemaVersion: 3 }, createdAt: timestamp
       });
       transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1,
         succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded),
@@ -680,3 +680,5 @@ export const repository = {
     });
   }
 };
+
+

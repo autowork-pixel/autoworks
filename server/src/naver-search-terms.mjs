@@ -15,7 +15,7 @@ const day=v=>/^\d{8}$/.test(v)?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6):Stri
 export function mapTermReport(text,{type,date,customerId,campaigns}){
  const shopping=type!=='EXPKEYWORD',conversion=type==='SHOPPINGKEYWORD_CONVERSION_DETAIL',size=conversion?15:shopping?16:12;
  return parseTsv(text).map(c=>{if(c.length!==size||c[1]!==String(customerId)||day(c[0])!==date||!c[4]||c[4].length>500||!c[2]||!c[3])throw bad();const campaign=campaigns.find(r=>r.nccCampaignId===c[2])||{name:c[2]+' (현재 목록에 없는 캠페인)',campaignTp:shopping?'SHOPPING':'WEB_SITE'};
- const base={platform:'naver-searchad',accountId:String(customerId),currency:'KRW',campaignId:c[2],campaign:campaign.name,adType:campaign.campaignTp,adGroupId:c[3],keyword:c[4],date,device:c[shopping?10:6],placement:c[shopping?9:5],granularity:'search-term',attributionWindow:'네이버 전체 전환 · 구매 전용 아님 / 매출 미수집',conversionEventType:'전체 전환 · 구매 전용 아님'};
+ const base={platform:'naver-searchad',accountId:String(customerId),currency:'KRW',campaignId:c[2],campaign:campaign.name,adType:campaign.campaignTp,adGroupId:c[3],keyword:c[4],date,device:c[shopping?10:6],placement:c[shopping?9:5],granularity:'search-term',attributionWindow:'네이버 전체 전환 · 구매 전용 아님',conversionEventType:'전체 전환 · 구매 전용 아님'};
  return conversion?{...base,conversion:true,conversions:num(c[13]),revenue:num(c[14])}:{...base,impressions:num(c[shopping?11:8]),clicks:num(c[shopping?12:9]),cost:num(c[shopping?13:10]),conversions:null,revenue:null};});
 }
 export async function fetchNaverSearchTerms({input,credentials,campaigns,fetchImpl=fetch,sleep=ms=>new Promise(r=>setTimeout(r,ms)),budgetMs=40000}){
