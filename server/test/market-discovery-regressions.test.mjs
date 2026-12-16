@@ -24,3 +24,8 @@ test('API ranks explicitly name their source and never imply Powerlink rank',()=
  const h=naverVisibilityReport([{keyword:'test',web:{rank:13,title:'official',url:'https://example.com'}}]);
  assert.match(h,/웹문서 API 13위/);assert.match(h,/미수집: 통합검색 영역별 위치 · 파워링크/);
 });
+
+test('unrelated viral posts cannot inflate the category performance shown to customers',()=>{
+ const row=assessCandidate({platform:'YouTube',channelUrl:'https://www.youtube.com/@test',capturedAt:'2026-12-16',recentPosts:[{title:'헤어스프레이 사용법',date:'2026-12-15',views:2000,likes:20,comments:2},{title:'축구 경기',date:'2026-12-15',views:1000000,likes:20000,comments:1000}]},{brand:'사브와',keywords:['헤어스프레이']});
+ assert.equal(row.avgViews,2000);assert.equal(row.coverage.metricPosts,1);assert.notEqual(row.collaborationDecision,'우선 검토');
+});
