@@ -42,6 +42,12 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         if(report.provider==="naver-searchad") {model.searchRows.push(...report.adPerformance.rows.map(row=>normalizeSearchRow(row,{...report,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})));model.searchTermRows??=[];model.searchTermCoverage??=[];model.searchTermRows.push(...(report.adPerformance.searchTerms?.rows||[]).map(row=>normalizeSearchRow(row,{...report,brand:project.brandName})));model.searchTermCoverage.push(...(report.adPerformance.searchTerms?.coverage||[]));model.availability.search=true;}
         else {model.displayRows.push(...report.adPerformance.rows);model.availability.display=true;}
       }
+      if(report.provider==='naver-searchad'&&report.adPerformance?.keywordStats){
+        const source=report.adPerformance.keywordStats;model.naverAutoSources??=[];
+        model.naverAutoSources.push({...source,rows:source.rows.map(row=>({...row,brand:project.brandName})),previousRows:(source.previousRows||[]).map(row=>({...row,brand:project.brandName}))});
+        const shopping=(report.adPerformance.searchTerms?.rows||[]).filter(row=>row.adType==='SHOPPING');
+        if(shopping.length)model.naverAutoSources.push({kind:'search-term',source:'api',adType:'SHOPPING',since:report.since,until:report.until,accountId:source.accountId,rows:shopping.map(row=>({...row,brand:project.brandName}))});
+      }
       if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country})));model.availability.adtrends=true;}
       if(report.tool==="brand-mentions"&&Array.isArray(report.rows)){model.mentions={brand:report.query,since:report.since,until:report.until,sources:report.sources,counts:report.counts,rows:report.rows};model.availability.mentions=true;}
       if(report.naverConsole&&report.analysis?.rawRows?.length){model.naverConsoleSources??=[];model.naverConsoleSources.push({...report.naverConsole,rows:report.analysis.rawRows.map(row=>({...row,brand:project.brandName}))});model.availability.search=true;}
@@ -68,6 +74,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
       }
       if(report.searchDaily?.length) {model.searchDaily.push(...report.searchDaily.filter(row=>inKeywordScope(row.brand,scope)));model.availability.trends=true;}
     }
+    if(model.naverAutoSources)model.naverConsoleSources=model.naverAutoSources;
     if(scoped) for(const keyword of [profile.brandName,...(profile.competitors||[]).map(row=>row.name),...profile.subKeywords]) {
       if(!model.searchMonthly.some(row=>inKeywordScope(row.keyword,new Set([String(keyword).normalize("NFKC").replace(/\s+/g,"").toLowerCase()])))) model.searchMonthly.push({keyword,pc:null,mobile:null,total:null});
     }

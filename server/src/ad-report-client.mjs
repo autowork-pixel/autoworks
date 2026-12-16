@@ -6,6 +6,7 @@ import { buildMetaAdsInsightsUrl, mapMetaAdsInsights } from "./meta-ads-report.m
 
 import { naverAdHeaders, mapNaverCampaignStats } from "./naver-ad-report.mjs";
 import { fetchNaverSearchTerms } from "./naver-search-terms.mjs";
+import { fetchNaverKeywordStats } from "./naver-keyword-stats.mjs";
 
 async function providerJson(url, options, fetchImpl) {
   let response;
@@ -84,6 +85,7 @@ async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(
     for(const row of mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:comparisonSince,until:input.until})){(row.date<input.since?previousRows:rows).push(row);}
   }
   rows.previousRows=previousRows;
+  rows.keywordStats = await fetchNaverKeywordStats({input:{...input,accountId:credentials.customerId},campaigns,read,sleep});
   rows.searchTerms = await fetchNaverSearchTerms({input,credentials,campaigns,fetchImpl,sleep});
   return rows;
 }
@@ -97,4 +99,3 @@ export async function fetchAdReport({ provider, input, credentials, fetchImpl = 
   if (!rows.length) throw new ApiError("PROVIDER_NO_DATA", "선택한 기간에 광고 성과 데이터가 없습니다.", 404);
   return rows;
 }
-

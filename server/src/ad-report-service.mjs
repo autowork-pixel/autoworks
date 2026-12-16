@@ -22,7 +22,7 @@ export function createAdReportService({ repository, keyManager, fetchReport = fe
         stage = '성과 수집';
         const rows = await fetchReport({ provider: input.provider, input, credentials });
         stage = '성과 계산';
-        const result = { provider: input.provider, since: input.since, until: input.until, rows, ...(rows.previousRows?{previousRows:rows.previousRows}:{}), ...(rows.searchTerms?{searchTerms:rows.searchTerms}:{}), summary: summarizeAdPerformance(rows), detail: analyzeDisplay(rows) };
+        const result = { provider: input.provider, since: input.since, until: input.until, rows, ...(rows.previousRows?{previousRows:rows.previousRows}:{}), ...(rows.keywordStats?{keywordStats:rows.keywordStats}:{}), ...(rows.searchTerms?{searchTerms:rows.searchTerms}:{}), summary: summarizeAdPerformance(rows), detail: analyzeDisplay(rows) };
         stage = '결과 저장';
         const finished = await repository.finishAdReportRun({ workspaceId, runId: reserved.runId, result, providerCalled });
         return { runId: reserved.runId, status: finished.status, reused: false, ...result };
@@ -35,4 +35,3 @@ export function createAdReportService({ repository, keyManager, fetchReport = fe
     }
   };
 }
-

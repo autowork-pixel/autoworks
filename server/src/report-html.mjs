@@ -197,7 +197,7 @@ export function renderDetailedReport(model) {
     if(!selected.has(id))return;
     const available=model.availability?.[id]!==false;
     if(!available)body='<h2>'+esc(title)+'</h2><p>선택한 저장 결과에 이 분석의 상세 원본이 없습니다. 해당 분석을 실행하거나 원본 데이터를 연결해주세요.</p>';
-    if(id==='display'||id==='search'||id==='seo'||id==='influencers'||(id==='creative'&&available)){sections.push({id,title,body:(id==='search'&&model.naverConsoleSources?.length?'<header class="report-takeaway"><p>네이버 광고관리자 원본 분석</p><h2>실제 전환·매출로 검색어와 키워드를 다시 분석했어요.</h2><p>총 전환과 구매완료 전환을 구분해, 아래 원본별 제안에서 다음 할 일을 확인하세요.</p></header>':reportTakeaway(id,title,model,plainRecommendations))+body});return;}
+    if(id==='display'||id==='search'||id==='seo'||id==='influencers'||(id==='creative'&&available)){sections.push({id,title,body:(id==='search'&&model.naverConsoleSources?.length?'<header class="report-takeaway"><p>네이버 검색광고 상세 분석</p><h2>검색어·키워드별 전환과 매출을 분석했어요.</h2><p>총 전환과 구매완료 전환을 구분해, 아래 원본별 제안에서 다음 할 일을 확인하세요.</p></header>':reportTakeaway(id,title,model,plainRecommendations))+body});return;}
     const more=available&&id!=='trends'?plainRecommendations.filter(row=>row.section===id).slice(1,3):[];
     const original=available&&['display','search','seo','influencers','references'].includes(id)?'<details class="depth-original"><summary>전체 원본·'+esc(title)+' 상세 내역</summary>'+body+'</details>':body;
     sections.push({id,title,body:(id==="creative"&&available?"":reportTakeaway(id,title,model,plainRecommendations))+(id==="trends"?original+reportDepthHtml(id,model):reportDepthHtml(id,model))+(more.length?'<details class="block"><summary>다른 대상의 실행 제안 보기</summary>'+actionCards(more)+'</details>':'')+ (id==='trends'?'':original)});

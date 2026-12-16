@@ -6,7 +6,7 @@ const bad=()=>new ApiError('PROVIDER_INVALID_RESPONSE','네이버 검색어 보�
 export function parseTsv(text){
  if(typeof text!=='string'||text.length>5_000_000)throw bad();
  const rows=[];let row=[],cell='',quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(quoted||!cell)quoted=!quoted;else cell+=c;}
+ for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(quoted)quoted=false;else if(!cell&&/"(?:\t|\r?$)/.test(text.slice(i+1,text.indexOf('\n',i)<0?undefined:text.indexOf('\n',i))))quoted=true;else cell+=c;}
  else if(!quoted&&(c==='\t'||c==='\n')){row.push(cell.replace(/\r$/,''));cell='';if(c==='\n'){if(row.some(Boolean))rows.push(row);row=[];if(rows.length>100000)throw bad();}}else cell+=c;}
  if(quoted)throw bad();row.push(cell.replace(/\r$/,''));if(row.some(Boolean))rows.push(row);if(rows[0])rows[0][0]=rows[0][0].replace(/^\uFEFF/,'');return rows;
 }
@@ -34,6 +34,7 @@ export async function fetchNaverSearchTerms({input,credentials,campaigns,fetchIm
  const key=r=>JSON.stringify([r.date,r.campaignId,r.adGroupId,r.keyword,r.device,r.placement]),converted=new Map();
  for(const r of all.filter(r=>r.conversion)){const old=converted.get(key(r))||{conversions:0,revenue:0};old.conversions+=r.conversions;old.revenue+=r.revenue;converted.set(key(r),old);}
  const groups=new Map();for(const r of all.filter(r=>!r.conversion)){const k=key(r),old=groups.get(k);if(old){for(const m of ['cost','clicks','impressions'])old[m]+=r[m];}else groups.set(k,{...r});}
+ for(const r of all.filter(r=>r.conversion))if(!groups.has(key(r))){const {conversion,...base}=r;groups.set(key(r),{...base,cost:0,clicks:0,impressions:0});}
  for(const [k,r]of groups){if(r.adType==='SHOPPING'&&coverage.some(c=>c.date===r.date&&c.type==='SHOPPINGKEYWORD_CONVERSION_DETAIL'&&['complete','empty'].includes(c.status))){Object.assign(r,converted.get(k)||{conversions:0,revenue:0});}}
  if(groups.size>10000)throw bad();return {rows:[...groups.values()],coverage};
 }

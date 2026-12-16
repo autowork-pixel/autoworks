@@ -63,6 +63,14 @@ export const repository = {
         report.adPerformance.searchTerms.rows=chunks.docs.flatMap(doc=>doc.data().rows);
         if(report.adPerformance.searchTerms.rows.length!==report.adPerformance.searchTerms.rowCount)throw new ApiError('INVALID_INPUT','검색어 원본 행이 누락됐습니다.',409);
       }
+      if(report.adPerformance?.keywordStats?.chunkCount){
+        const source=report.adPerformance.keywordStats,count=source.chunkCount;
+        if(!Number.isInteger(count)||count<1||count>200)throw new ApiError('INVALID_INPUT','키워드 원본 개수를 확인할 수 없습니다.',409);
+        const chunks=await document.ref.collection('keywordStats').orderBy('index').get();
+        if(chunks.size!==count||chunks.docs.some((doc,index)=>doc.data().index!==index||!Array.isArray(doc.data().rows)))throw new ApiError('INVALID_INPUT','키워드 원본 일부가 누락됐습니다.',409);
+        const all=chunks.docs.flatMap(doc=>doc.data().rows);source.rows=all.filter(r=>!r.previous).map(({previous,...row})=>row);source.previousRows=all.filter(r=>r.previous).map(({previous,...row})=>row);
+        if(source.rows.length!==source.rowCount||source.previousRows.length!==source.previousRowCount)throw new ApiError('INVALID_INPUT','키워드 원본 행이 누락됐습니다.',409);
+      }
       reports.push({...report,sourceReportId:document.id});
     }
     return {project:project.data(),reports,profile:parseReportProfile(profile)};
@@ -213,7 +221,15 @@ export const repository = {
       if (!Number.isSafeInteger(runsReserved) || runsReserved < 1) throw new ApiError("USAGE_STATE_INVALID", "사용량 상태를 확인할 수 없습니다.", 503);
       const library = runDoc.data().tool === "ad-library";
       const succeeded = library ? Array.isArray(result?.rows) : Boolean(result?.rows?.length), timestamp = FieldValue.serverTimestamp();
-      let searchTerms=null;
+      let searchTerms=null,keywordStats=null;
+      if(succeeded&&result.keywordStats){
+        const source=result.keywordStats;
+        if(!Array.isArray(source.rows)||!Array.isArray(source.previousRows)||source.rows.length>10000||source.previousRows.length>10000)throw new ApiError('PROVIDER_INVALID_RESPONSE','키워드 원본 행을 확인할 수 없습니다.',502);
+        const all=[...source.rows.map(row=>({...row,previous:false})),...source.previousRows.map(row=>({...row,previous:true}))],chunks=[];
+        for(let i=0;i<all.length;i+=100)chunks.push(all.slice(i,i+100));
+        const {rows,previousRows,...metadata}=source;keywordStats={...metadata,rowCount:rows.length,previousRowCount:previousRows.length,chunkCount:chunks.length,...(!chunks.length?{rows:[],previousRows:[]}: {})};
+        for(const[index,items]of chunks.entries())transaction.set(workspace.collection('reports').doc(runId).collection('keywordStats').doc(String(index).padStart(3,'0')),{index,rows:items});
+      }
       if(succeeded&&result.searchTerms){
         const rows=result.searchTerms.rows;if(!Array.isArray(rows)||rows.length>10000)throw new ApiError('PROVIDER_INVALID_RESPONSE','검색어 원본 행을 확인할 수 없습니다.',502);
         const chunks=[];for(let i=0;i<rows.length;i+=100)chunks.push(rows.slice(i,i+100));
@@ -224,7 +240,7 @@ export const repository = {
       if (succeeded && !library) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,
-        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(result.previousRows?{previousRows:result.previousRows}:{}), ...(searchTerms?{searchTerms}:{}), detailSchemaVersion: 3 }, createdAt: timestamp
+        since: result.since, until: result.until, adPerformance: { rows: Array.from(result.rows), summary: result.summary, ...(result.previousRows?{previousRows:result.previousRows}:{}), ...(searchTerms?{searchTerms}:{}), ...(keywordStats?{keywordStats}:{}), detailSchemaVersion: 4 }, createdAt: timestamp
       });
       transaction.set(usage, { runsReserved: runsReserved - 1, runs: Number(current.runs || 0) + 1,
         succeeded: Number(current.succeeded || 0) + Number(succeeded), failed: Number(current.failed || 0) + Number(!succeeded),
