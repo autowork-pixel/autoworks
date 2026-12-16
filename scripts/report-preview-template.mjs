@@ -1,3 +1,5 @@
+import {renderSearchAdsPreview} from './search-ads-preview.mjs';
+export {renderSearchAdsPreview};
 // Shared sample for both public entry points. All figures are explicitly fictional.
 const spark = '<svg viewBox="0 0 260 74" aria-hidden="true"><path d="M0 65L38 58L75 60L112 40L148 46L185 25L222 29L260 12V74H0Z" fill="currentColor" opacity=".1"/><path d="M0 65L38 58L75 60L112 40L148 46L185 25L222 29L260 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 const dots = (own,total) => Array.from({length:total},(_,i)=>'<i'+(i<own?' class="owned"':'')+'></i>').join('');
@@ -33,5 +35,3 @@ export function renderPublicReportPreview(){
 </article></div></section>
 <!-- report-preview:end -->`;
 }
-
-export function renderSearchAdsPreview(){return "<section class=\"rv-detail\" id=\"preview-searchads\"><div class=\"rv-detail-heading\"><span class=\"rv-number\">06</span><div><p>검색광고 · 검색어별 구매 성과</p><h3>클릭은 모였는데,<br>구매로 이어지지 않는 검색어가 있어요.</h3></div></div><div class=\"rv-detail-layout\"><div class=\"rv-visual\"><div class=\"rv-figure-heading\"><strong>12<small>만 원</small></strong><span>구매가 확인되지 않은 검색어의 광고비</span></div><div class=\"if-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"검색광고 검색어별 성과 예시\"><table class=\"if-table\"><thead><tr><th>검색어</th><th>광고비 / 구매</th><th>구매당 비용</th></tr></thead><tbody><tr><td><strong>우리 브랜드</strong></td><td>6만 원 / 12건</td><td>5,000원</td></tr><tr><td><strong>제품 추천</strong></td><td>12만 원 / 0건</td><td>산출 불가</td></tr><tr><td><strong>제품 사용 후기</strong></td><td>9만 원 / 6건</td><td>15,000원</td></tr></tbody></table></div></div><div class=\"rv-reading\"><div><span>이 숫자의 의미</span><p>‘제품 추천’에 12만 원을 썼지만 구매는 확인되지 않았어요. 브랜드 검색어와 일반 검색어를 나눠 보면, 어디에 비용이 집중되는지 알 수 있어요.</p></div><div class=\"rv-next\"><span>다음에 해볼 일</span><p>‘제품 추천’의 실제 검색어와 연결 페이지를 먼저 확인하세요. 관련 없는 검색어는 제외 후보로 모으고, 구매 추적과 전환 반영 지연을 점검한 뒤 입찰을 조정하세요.</p><small>다음 확인 · 검색어별 구매 수와 구매당 비용</small><a href=\"./reports-sample.html#tab-search\">검색광고 전체 분석 보기 ↗</a></div></div></div></section>";}

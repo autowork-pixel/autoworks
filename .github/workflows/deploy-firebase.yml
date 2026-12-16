@@ -29,6 +29,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Synchronize public search ads example with the report
+        run: |
+          node scripts/sync-search-ads-preview.mjs
+          node --test tests/search-ads-preview.test.js
       - run: npm run test:html
       - run: npm run test:pricing
       - run: npm run test:links

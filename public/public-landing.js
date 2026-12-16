@@ -79,3 +79,10 @@
   window.addEventListener("pagehide", stop);
   window.addEventListener("pageshow", sync);
 })();
+
+document.querySelectorAll('.home-search-report').forEach(section=>{
+  section.querySelectorAll('[data-home-search-filter]').forEach(button=>button.addEventListener('click',()=>{
+    section.querySelectorAll('[data-home-search-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    section.querySelectorAll('[data-home-search-status]').forEach(row=>{row.hidden=button.dataset.homeSearchFilter!=='all'&&row.dataset.homeSearchStatus!==button.dataset.homeSearchFilter;});
+  }));
+});
