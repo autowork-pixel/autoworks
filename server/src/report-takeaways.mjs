@@ -8,12 +8,12 @@ const number = value => Number(value).toLocaleString('ko-KR',{maximumFractionDig
 
 function takeaway(id, model, recommendations) {
   const missing = {problem:'아직 이 분석의 결론을 낼 자료가 부족해요.',action:'분석 원본과 집계 기간을 연결한 뒤 다시 확인하세요.'};
-  if(model.availability?.[id] === false) return missing;
+  if(model.availability?.[id] === false) return id==='search'?{problem:'검색광고 수집 결과가 이 보고서에 포함되지 않았어요.',action:'API 연결 저장과 성과 수집 완료는 별개예요. 분석하기 화면에서 검색광고 실행 결과와 오류를 확인하고 해당 항목만 다시 실행해주세요.'}:missing;
   const advice = recommendations.filter(row => row.section === id);
   if(id==='influencers') {
     const rows=model.candidates||[],ready=rows.filter(r=>r.collaborationDecision==='우선 검토');
     if(!rows.length&&model.candidateRecommendationHistory)return {problem:'이번 탐색에서 새로 추천할 계정을 확보하지 못했어요.',action:'최근 90일 추천된 '+(model.candidateRecommendationHistory.excludedCount||0)+'명을 제외했어요. 이전 계정으로 채우지 않고 다음 파생 검색어로 탐색해보세요.'};
-    return {problem:ready.length?'브랜드와 관련된 콘텐츠를 만들고 반응도 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 최근 콘텐츠를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
+    return {problem:ready.length?'같은 카테고리에서 최근 콘텐츠 반응이 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 최근 콘텐츠를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
   }
   if(id==='display') {
     const scopes=analyzeAdDepth(model.displayRows||[],model.previousDisplayRows||[],model.displayPolicy||{}).sort((a,b)=>(b.metrics.cost||0)-(a.metrics.cost||0));

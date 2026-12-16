@@ -18,7 +18,7 @@ const mean=values=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.l
 function safeProfile(value,platform){try{const u=new URL(value),hosts={YouTube:['www.youtube.com','youtube.com'],Instagram:['www.instagram.com','instagram.com'],X:['x.com','www.x.com','twitter.com','www.twitter.com']};if(u.protocol!=='https:'||!hosts[platform]?.includes(u.hostname)||u.username||u.password||u.port)return null;const path=u.pathname.replace(/\/$/,'');if(platform==='YouTube'?!/^\/(?:channel\/[\w-]+|@[\w.-]+)$/.test(path):!/^\/[\w.]{1,30}$/.test(path)||/^\/(p|reel|explore|home|search|intent)$/i.test(path))return null;u.search='';u.hash='';return u.href;}catch{return null}}
 export function assessCandidate(row,input){
  const observedAt=Date.parse(row.capturedAt||'')||Date.now();
- const recent=(row.recentPosts||[]).filter(p=>{const age=(observedAt-Date.parse(p.date||p.publishedAt||''))/86400000;return Number.isFinite(age)&&age>=0&&age<=90;}).slice(0,10),comments=(row.commentSamples||[]).slice(0,100),valid=recent.filter(p=>number(p.views)>0);
+ const recent=(row.recentPosts||[]).filter(p=>{const age=(observedAt-Date.parse(p.date||p.publishedAt||''))/86400000;return !Number.isFinite(age)||(age>=0&&age<=90);}).slice(0,10),comments=(row.commentSamples||[]).slice(0,100),valid=recent.filter(p=>number(p.views)>0);
  const complete=valid.filter(p=>number(p.likes)!==null&&number(p.comments)!==null),views=complete.reduce((n,p)=>n+Number(p.views),0);
  const er=views?complete.reduce((n,p)=>n+Number(p.likes)+Number(p.comments)+(row.platform==='X'?(number(p.shares)||0):0),0)/views*100:null;
  const corpus=[row.description,...recent.map(p=>p.caption||p.title)].filter(Boolean).join(' '),keywords=marketTerms(input);
@@ -27,7 +27,7 @@ export function assessCandidate(row,input){
  const emails=corpus.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[],publicEmail=emails[0]||null;
  const performances=recent.map(p=>contentPerformance(p,observedAt)).filter(Boolean);
  const momentum=performances.length?mean(performances.map(p=>p.viewsPerDay)):null;
- const categoryPostCount=recent.filter(p=>keywords.some(k=>String(p.title||p.caption||'').toLowerCase().includes(k.toLowerCase()))).length;
+ const categoryPostCount=recent.filter(p=>Number.isFinite(Date.parse(p.date||p.publishedAt||''))&&keywords.some(k=>String(p.title||p.caption||'').toLowerCase().includes(k.toLowerCase()))).length;
  const performanceScore=performances.length?performances.reduce((n,p)=>n+p.score,0)/performances.length:0;
  const status=excluded.length||official?'제외 검토':!matched.length?'관련성 확인':categoryPostCount>=2&&performances.length>=3?'우선 검토':'반응 확인';
  const {authenticity:retiredAssessment,...candidate}=row;

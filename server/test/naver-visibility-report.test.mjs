@@ -16,7 +16,7 @@ test('검색어별로 영역별 점유와 실행 제안을 분리해 보여준�
 });
 test('블로그·웹 API만 있으면 첫 화면 영역 점유를 만들지 않는다',()=>{
  const h=naverVisibilityReport([{keyword:'우리 제품',web:{rank:2,url:'https://example.com/p',title:'제품 정보'},blog:null}]);
- assert.match(h,/2위/);assert.match(h,/이 원본에 포함되지 않아 점유율을 만들지 않습니다/);
+ assert.match(h,/2위/);assert.match(h,/미수집: 통합검색 영역별 위치 · 파워링크/);
  assert.ok(!h.includes('class="seo-areas"'));assert.match(h,/사용법을 설명/);
 });
 test('검색어·제목을 이스케이프하고 비밀이 있는 원본 URL은 링크로 만들지 않는다',()=>{

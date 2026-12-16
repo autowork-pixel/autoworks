@@ -27,7 +27,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     form.append(node("h3", "1. 분석할 항목 선택"));
     const settings = node("div"); settings.className = "analysis-settings";
     const field = (title, control) => { const label = node("label", title); label.append(control); settings.append(label); return control; };
-    const keyword = field("콘텐츠·광고 소재를 탐색할 키워드", node("select")); brandSearchScope(profile).forEach(word => keyword.append(new Option(word, word)));
+    const keyword = field("네이버 노출·공개 광고 점검 검색어", node("select")); brandSearchScope(profile).forEach(word => keyword.append(new Option(word, word)));
     const since = field("광고 성과 시작일", node("input")); since.type = "date";
     const until = field("광고 성과 종료일", node("input")); until.type = "date";
     const targetRoas = field("목표 ROAS (%) · 선택", node("input")); targetRoas.type="number";targetRoas.min="0.1";targetRoas.max="100000";targetRoas.step="any";targetRoas.placeholder="예: 200";
@@ -36,7 +36,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const end = new Date(today + "T00:00:00Z"); end.setUTCDate(end.getUTCDate()-1); until.value = end.toISOString().slice(0,10);
     end.setUTCDate(end.getUTCDate()-6); since.value = end.toISOString().slice(0,10);
     const keywordFields=node("div"),adFields=node("div"),adDates=node("div"),adOptions=node("details");keywordFields.className=adDates.className="analysis-settings";
-    keywordFields.append(keyword.closest("label"));keywordFields.append(node("p","선택한 검색어를 기준으로 노출·콘텐츠·협업 후보를 찾습니다."));
+    keywordFields.append(keyword.closest("label"));keywordFields.append(node("p","이 검색어는 네이버 노출·공개 광고 점검에 사용합니다. 트렌드 영상과 협업 후보는 등록한 업종("+profile.industry+")을 기준으로 찾습니다."));
     adDates.append(since.closest("label"),until.closest("label"));adOptions.append(node("summary","광고 목표 설정 · 선택"),targetRoas.closest("label"),targetCpa.closest("label"));adFields.append(adDates,adOptions);
     settings.className="analysis-conditions";settings.append(node("h3","2. 분석 조건"),keywordFields,adFields);settings.hidden=true;
     const choices = node("fieldset"), legend = node("legend", "필요한 항목을 여러 개 선택할 수 있어요"); choices.className = "analysis-choices"; choices.append(legend);
