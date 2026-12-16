@@ -18,3 +18,10 @@ export function marketTopicTerms(input){
  return [...new Set([...terms,...groups.filter(([rule])=>rule.test(joined)).flatMap(([, ...words])=>words)])];
 }
 export function topicMatches(value,terms){const haystack=norm(value);return terms.some(term=>norm(term)&&haystack.includes(norm(term)));}
+
+export function marketDiscoveryQueries(input){
+ const terms=marketTerms(input),category=terms[0]||'';
+ if(/헤어|모발|머리|스프레이|스타일링/.test(terms.join(' ')))return ['남자 머리 손질','헤어 볼륨 앞머리 고정','헤어 스타일링'];
+ return [...new Set([category,...terms.slice(1),category+' 사용법',category+' 추천 비교'])].filter(Boolean).slice(0,3);
+}
+export const TREND_MINIMUM_VIEWS=50000;

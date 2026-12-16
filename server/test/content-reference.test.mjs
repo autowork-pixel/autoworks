@@ -17,7 +17,7 @@ test("최근 인기 영상 검색 결과에 출처·시각·공개 지표와 참
     const endpoint = new URL(url); calls.push(endpoint);
     assert.equal(endpoint.searchParams.get("key"), "secret-key");
     if (calls.length === 1) return { ok: true, json: async () => ({ items: [{ id: { videoId } }] }) };
-    return { ok: true, json: async () => ({ items: [{ id: videoId, snippet: { title: "마케팅 자동화 레퍼런스", channelTitle: "채널", publishedAt: "2026-11-01T00:00:00Z", thumbnails: { medium: { url: "https://i.ytimg.com/example.jpg" } } }, statistics: { viewCount: "1000", likeCount: "80", commentCount: "20" } }] }) };
+    return { ok: true, json: async () => ({ items: [{ id: videoId, snippet: { title: "마케팅 자동화 레퍼런스", channelTitle: "채널", publishedAt: "2026-11-01T00:00:00Z", thumbnails: { medium: { url: "https://i.ytimg.com/example.jpg" } } }, statistics: { viewCount: "50000", likeCount: "4000", commentCount: "1000" } }] }) };
   } });
   assert.equal(calls[0].pathname.endsWith("/search"), true);
   assert.equal(calls[0].searchParams.get("order"), "viewCount");

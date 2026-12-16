@@ -1,4 +1,4 @@
-import {marketTerms,marketTopicTerms,topicMatches,contentPerformance} from './market-discovery.mjs';
+import {marketTerms,marketTopicTerms,topicMatches,contentPerformance,marketDiscoveryQueries} from './market-discovery.mjs';
 import {excludeRecommended} from './recommendation-history.mjs';
 import {ApiError} from './domain.mjs';
 import {isAdPost} from './ad-disclosure.mjs';
@@ -44,8 +44,17 @@ export async function collectCandidateBatch({input,apiKey,apifyToken,excludedAcc
  const eligible=r=>{const n=r.subscriberCount??r.followers;return n!=null&&n>=input.subscriberMin&&n<=input.subscriberMax};
  if(plan.platform==='YouTube'){
   if(!apiKey)throw new ApiError('PROVIDER_CREDENTIAL_REQUIRED','YouTube API 연결이 필요합니다.',409);
-  const search=await yt('search',{part:'snippet',type:'video',maxResults:'10',q:plan.query,order:'viewCount',publishedAfter:new Date(Date.parse(capturedAt)-90*86400000).toISOString(),regionCode:'KR',relevanceLanguage:'ko',safeSearch:'moderate'}),ids=[...new Set((search.items||[]).map(r=>r.snippet?.channelId||r.id?.channelId).filter(id=>/^[\w-]{1,128}$/.test(id||'')))].slice(0,10);
-  if(ids.length){const channels=await yt('channels',{part:'snippet,statistics,contentDetails',id:ids.join(',')});rows=(channels.items||[]).filter(c=>ids.includes(c.id)).map(c=>({platform:'YouTube',platformAccountId:c.id,channelId:c.id,channelTitle:text(c.snippet?.title),description:text(c.snippet?.description),channelUrl:'https://www.youtube.com/channel/'+encodeURIComponent(c.id),subscriberCount:c.statistics?.hiddenSubscriberCount?null:number(c.statistics?.subscriberCount),thumbnailUrl:c.snippet?.thumbnails?.medium?.url||null,uploads:c.contentDetails?.relatedPlaylists?.uploads||null,capturedAt})).filter(eligible).slice(0,10);
+  const rotated=plan.queries.slice(plan.searchOffset%plan.queries.length).concat(plan.queries.slice(0,plan.searchOffset%plan.queries.length));
+  const searches=[...new Set([plan.query,...marketDiscoveryQueries(input),...rotated])].slice(0,3),channelIds=new Set();
+  plan.executedQueries=[];
+  for(const query of searches){
+    const search=await yt('search',{part:'snippet',type:'video',maxResults:'10',q:query,order:'viewCount',publishedAfter:new Date(Date.parse(capturedAt)-90*86400000).toISOString(),regionCode:'KR',relevanceLanguage:'ko',safeSearch:'moderate'});
+    plan.executedQueries.push(query);
+    for(const item of search.items||[]){const id=item.snippet?.channelId||item.id?.channelId;if(/^[\w-]{1,128}$/.test(id||''))channelIds.add(id);}
+  }
+  const ids=[...channelIds].slice(0,30);plan.searchResultLimit=30;plan.maximumQueries=3;
+
+  if(ids.length){const channels=await yt('channels',{part:'snippet,statistics,contentDetails',id:ids.join(',')});rows=(channels.items||[]).filter(c=>ids.includes(c.id)).map(c=>({platform:'YouTube',platformAccountId:c.id,channelId:c.id,channelTitle:text(c.snippet?.title),description:text(c.snippet?.description),channelUrl:'https://www.youtube.com/channel/'+encodeURIComponent(c.id),subscriberCount:c.statistics?.hiddenSubscriberCount?null:number(c.statistics?.subscriberCount),thumbnailUrl:c.snippet?.thumbnails?.medium?.url||null,uploads:c.contentDetails?.relatedPlaylists?.uploads||null,capturedAt})).filter(eligible).slice(0,30);
    rows=unseen(rows);await candidatePool(rows,async row=>{try{if(!row.uploads)return;const playlist=await yt('playlistItems',{part:'contentDetails',playlistId:row.uploads,maxResults:'10'}),videoIds=(playlist.items||[]).map(r=>r.contentDetails?.videoId).filter(id=>/^[\w-]{11}$/.test(id||'')).slice(0,10);if(!videoIds.length)return;const videos=await yt('videos',{part:'snippet,statistics,contentDetails',id:videoIds.join(',')});row.recentPosts=(videos.items||[]).slice(0,10).map(v=>({title:text(v.snippet?.title),caption:text(v.snippet?.description),date:v.snippet?.publishedAt||null,url:'https://www.youtube.com/watch?v='+v.id,views:number(v.statistics?.viewCount),likes:number(v.statistics?.likeCount),comments:number(v.statistics?.commentCount),isShort:shortDuration(v.contentDetails?.duration)}));}catch{warnings.push(row.channelTitle+': 최근 영상 일부 미수집')}delete row.uploads;});
   }
  }else{
@@ -62,5 +71,5 @@ export async function collectCandidateBatch({input,apiKey,apifyToken,excludedAcc
   }
  }
  rows=rows.map(r=>assessCandidate({...r,discoveryQuery:plan.query},{...input,contextKeywords:[...(input.contextKeywords||[]),plan.query]})).filter(r=>r.channelUrl);const unique=new Map(rows.map(r=>[r.channelUrl.toLowerCase().replace(/\/$/,''),r]));
- return {query:plan.query,searchPlan:plan,capturedAt,rows:[...unique.values()].slice(0,10),usage,warnings,historyExcludedCount,collectionSummary:'검색 10건 이내 · 중복·범위 제외 후 실제 확보한 계정만 표시'};
+ return {query:plan.query,searchPlan:plan,capturedAt,rows:[...unique.values()].filter(row=>row.collaborationDecision!=='제외 검토').sort((a,b)=>(b.collaborationDecision==='우선 검토')-(a.collaborationDecision==='우선 검토')||(b.performanceScore||0)-(a.performanceScore||0)||(b.categoryPostCount||0)-(a.categoryPostCount||0)).slice(0,10),usage,warnings,historyExcludedCount,collectionSummary:plan.platform==='YouTube'?'검색어별 10건 · 최대 3개 검색어 · 중복 채널을 합친 뒤 후보 최대 10명':'검색 10건 이내 · 중복·범위 제외 후 실제 확보한 계정만 표시'};
 }
