@@ -62,7 +62,13 @@ async function kakao({ input, credentials, fetchImpl }) {
 }
 
 async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
-  const campaigns = await providerJson("https://api.searchad.naver.com/ncc/campaigns", { headers: naverAdHeaders(credentials,"/ncc/campaigns") }, fetchImpl);
+  // Report the non-secret account identifier actually read from the encrypted connection.
+  const customerId=/^\d{1,20}$/.test(String(credentials.customerId||""))?String(credentials.customerId):"형식 확인 필요";
+  const read=async(url,path)=>{
+    try{return await providerJson(url,{headers:naverAdHeaders(credentials,path)},fetchImpl);}
+    catch(error){if(error instanceof ApiError)throw new ApiError(error.code,error.message+" 연결 고객 ID: "+customerId,error.status);throw error;}
+  };
+  const campaigns = await read("https://api.searchad.naver.com/ncc/campaigns","/ncc/campaigns");
   if (!Array.isArray(campaigns) || campaigns.length > 100) throw new ApiError("PROVIDER_INVALID_RESPONSE","네이버 캠페인 목록이 올바르지 않거나 100개를 초과했습니다.",502);
   const rows = [];
   for (const [index, campaign] of campaigns.entries()) {
@@ -71,7 +77,7 @@ async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(
     const url = new URL("https://api.searchad.naver.com/stats");
     url.searchParams.set("id",campaign.nccCampaignId);url.searchParams.set("fields",JSON.stringify(["impCnt","clkCnt","salesAmt","ccnt"]));
     url.searchParams.set("timeRange",JSON.stringify({since:input.since,until:input.until}));url.searchParams.set("timeIncrement","1");
-    const payload = await providerJson(url,{headers:naverAdHeaders(credentials,"/stats")},fetchImpl);
+    const payload = await read(url,"/stats");
     rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:input.since,until:input.until}));
   }
   return rows;
