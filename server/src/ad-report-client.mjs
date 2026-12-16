@@ -5,6 +5,7 @@ import { buildKakaoMomentReportUrl, mapKakaoMomentReport } from "./kakao-moment-
 import { buildMetaAdsInsightsUrl, mapMetaAdsInsights } from "./meta-ads-report.mjs";
 
 import { naverAdHeaders, mapNaverCampaignStats } from "./naver-ad-report.mjs";
+import { fetchNaverSearchTerms } from "./naver-search-terms.mjs";
 
 async function providerJson(url, options, fetchImpl) {
   let response;
@@ -80,6 +81,7 @@ async function naver({ input, credentials, fetchImpl, sleep = ms => new Promise(
     const payload = await read(url,"/stats");
     rows.push(...mapNaverCampaignStats(payload,{accountId:credentials.customerId,campaignId:campaign.nccCampaignId,campaignName:campaign.name,campaignType:campaign.campaignTp,since:input.since,until:input.until}));
   }
+  rows.searchTerms = await fetchNaverSearchTerms({input,credentials,campaigns,fetchImpl,sleep});
   return rows;
 }
 

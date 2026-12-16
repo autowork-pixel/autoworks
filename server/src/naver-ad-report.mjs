@@ -2,10 +2,10 @@ import { ApiError } from "./domain.mjs";
 import { createSearchAdSignature } from "./naver-searchad.mjs";
 import { normalizeAdPerformanceRows } from "./ad-performance.mjs";
 
-export function naverAdHeaders(credentials, pathname, timestamp = Date.now()) {
+export function naverAdHeaders(credentials, pathname, timestamp = Date.now(), method = "GET") {
   const value = String(timestamp);
   return { "content-type": "application/json; charset=UTF-8", "x-timestamp": value, "x-api-key": credentials.apiKey,
-    "x-customer": credentials.customerId, "x-signature": createSearchAdSignature({ timestamp: value, method: "GET", path: pathname, secretKey: credentials.secretKey }) };
+    "x-customer": credentials.customerId, "x-signature": createSearchAdSignature({ timestamp: value, method, path: pathname, secretKey: credentials.secretKey }) };
 }
 
 export function mapNaverCampaignStats(payload, context) {
