@@ -12,8 +12,8 @@ test('검색어 분할 행은 합산 후 비율을 재계산하고 비용 없는
 test('미집계 전환은 0으로 바꾸지 않고 확대·전환 없음 판정을 막는다',()=>{
  const k=analyze([{...base,conversions:null,revenue:null}])[0].keywords[0];assert.equal(k.metrics.conversions,null);assert.equal(k.metrics.roas,null);assert.equal(k.decision,'추적 확인');assert.equal(k.issues.length,1);
 });
-test('소량 클릭은 입찰 하향·확대 대상이 아니며 일반 검색어만 확대한다',()=>{
- let s=analyze([{...base,clicks:8,conversions:0,revenue:0}])[0];assert.equal(s.keywords[0].decision,'표본 확인');
+test('소량 클릭에도 구체적 점검을 제안하되 비효율을 단정하지 않고 일반 검색어만 확대한다',()=>{
+ let s=analyze([{...base,clicks:8,conversions:0,revenue:0}])[0];assert.equal(s.keywords[0].decision,'추가 지출 점검');assert.match(s.keywords[0].reason,/확정하지/);assert.doesNotMatch(s.keywords[0].action,/입찰가를 10% 낮춰/);
  s=analyze([{...base,keyword:'휴대 용품',cost:10000,revenue:100000,conversions:10},{...base,keyword:'일반 용품',cost:90000,revenue:0,conversions:0},{...base,keyword:'우리 브랜드 제품',cost:10000,revenue:1e6}])[0];
  assert.equal(s.keywords.find(k=>k.keyword==='휴대 용품').decision,'소규모 확대 검토');assert.ok(!s.keywords.find(k=>k.keyword.includes('우리 브랜드')).issues.some(i=>i.decision==='소규모 확대 검토'));
 });
@@ -42,3 +42,4 @@ test('원본 저장은 기기·유형·상품·지면·전환 미집계를 보�
  const out=normalizeWeeklyAdReport(input).analysis;assert.equal(out.total.conv,null);assert.equal(out.rawRows[0].sku,'제품');assert.equal(out.rawRows[0].adType,'WEB_SITE');assert.equal(out.rawRows[0].device,'MO');
  assert.throws(()=>normalizeWeeklyAdReport({...input,analysis:{...input.analysis,rawRows:[{...raw,clicks:1e16}]}}));
 });
+
