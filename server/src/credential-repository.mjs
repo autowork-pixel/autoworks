@@ -30,9 +30,13 @@ export function createCredentialRepository({ database, serverTimestamp }) {
   }
 
   return {
-    saveCredential({ workspaceId, uid, provider, document }) {
+    loadOwnCredential({workspaceId,uid,provider}){
+      return ownedTransaction({workspaceId,uid,provider,operation:async({transaction,credential})=>{const snapshot=await transaction.get(credential);return snapshot.exists?snapshot.data():null;}});
+    },
+    saveCredential({ workspaceId, uid, provider, document, expectedCiphertext }) {
       return ownedTransaction({ workspaceId, uid, provider, operation: async ({ transaction, credential, audit, timestamp }) => {
         const before = await transaction.get(credential);
+        if(expectedCiphertext&&(!before.exists||before.data().ciphertext!==expectedCiphertext))throw new ApiError('INVALID_INPUT','연결 정보가 변경됐습니다. 새로고침 후 다시 시도해주세요.',409);
         transaction.set(credential, credentialDocument(document, timestamp));
         transaction.set(audit, {
           action: before.exists ? "provider_credential.rotated" : "provider_credential.connected",

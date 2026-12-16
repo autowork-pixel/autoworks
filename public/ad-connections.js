@@ -56,6 +56,19 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
       if (!operator&&["meta-ads", "naver-searchad", "google-ads"].includes(provider.id)) {
         const report = node("a", "광고 성과 조회하기 →"); report.href = `./weekly-ad.html?provider=${provider.id}`; card.append(report);
       }
+      if(provider.id==="naver-searchad"&&!operator){
+        const updateId=node("button","고객 ID만 변경");updateId.type="button";
+        updateId.onclick=async()=>{
+          if(!current(captured)||active!==generation||!apiBase)return;
+          const customerId=form.elements.namedItem("customerId").value.trim();
+          if(!/^\d{1,20}$/.test(customerId)){result.textContent="SA API 사용 관리 화면의 CUSTOMER_ID 숫자를 입력해주세요.";return;}
+          updateId.disabled=true;result.textContent="기존 키를 유지하고 고객 ID를 변경하고 있습니다.";
+          try{const response=await request(provider.id,"PUT",captured,{customerId});if(!current(captured)||active!==generation)return;displayStatus(response);result.textContent="고객 ID "+response.customerId+"로 변경했습니다. 기존 API 키·시크릿은 유지했습니다.";onSaved?.(captured);}
+          catch(error){if(current(captured)&&active===generation)result.textContent=error.message;}
+          finally{if(current(captured)&&active===generation)updateId.disabled=false;}
+        };
+        form.append(updateId);
+      }
       root.append(card);
       const displayStatus = value => { badge.textContent = value.status === "active" ? "등록됨 " + (value.apiKeyHint || "") : value.status === "attention" ? "확인 필요" : "미등록"; };
       statuses.push({ provider: provider.id, displayStatus });
