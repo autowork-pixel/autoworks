@@ -143,6 +143,7 @@ export const repository = {
         projectId: input.projectId, runId: run.id, tool: "weekly-ad", status: "ready", title: "주간 광고 분석",
         summary: `광고비 ${Math.round(input.analysis.total.cost).toLocaleString("ko-KR")}원 · ROAS ${input.analysis.total.roas==null?"미집계":input.analysis.total.roas.toFixed(1)+"%"}`,
         sourceName: input.sourceName, sheet: input.sheet, analysisMode: "브라우저 계산·고객 제출",
+        ...(input.naverConsole?{naverConsole:input.naverConsole,provider:'naver-console-'+input.naverConsole.kind,sourceType:'naver-console-csv',since:input.naverConsole.since,until:input.naverConsole.until}:{}),
         ...(input.adPlatform?{adImport:true,provider:input.adPlatform,platformName:input.platformName}:{}),
         analysis: storedAnalysis, createdAt: timestamp
       });
@@ -680,5 +681,3 @@ export const repository = {
     });
   }
 };
-
-

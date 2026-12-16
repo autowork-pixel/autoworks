@@ -1,4 +1,5 @@
 import {searchAdReport} from './search-ad-report.mjs';
+import {renderConsoleSearchReport} from './naver-console-report.mjs';
 import {influencerReport} from './influencer-report.mjs';
 import {creativeRecommendationOverview} from './creative-recommendations.mjs';
 import { creativeVideoReports, unmatchedCreativeVideoReports } from './creative-video-report.mjs';
@@ -196,14 +197,18 @@ export function renderDetailedReport(model) {
     if(!selected.has(id))return;
     const available=model.availability?.[id]!==false;
     if(!available)body='<h2>'+esc(title)+'</h2><p>선택한 저장 결과에 이 분석의 상세 원본이 없습니다. 해당 분석을 실행하거나 원본 데이터를 연결해주세요.</p>';
-    if(id==='display'||id==='search'||id==='seo'||id==='influencers'||(id==='creative'&&available)){sections.push({id,title,body:reportTakeaway(id,title,model,plainRecommendations)+body});return;}
+    if(id==='display'||id==='search'||id==='seo'||id==='influencers'||(id==='creative'&&available)){sections.push({id,title,body:(id==='search'&&model.naverConsoleSources?.length?'<header class="report-takeaway"><p>네이버 광고관리자 원본 분석</p><h2>실제 전환·매출로 검색어와 키워드를 다시 분석했어요.</h2><p>총 전환과 구매완료 전환을 구분해, 아래 원본별 제안에서 다음 할 일을 확인하세요.</p></header>':reportTakeaway(id,title,model,plainRecommendations))+body});return;}
     const more=available&&id!=='trends'?plainRecommendations.filter(row=>row.section===id).slice(1,3):[];
     const original=available&&['display','search','seo','influencers','references'].includes(id)?'<details class="depth-original"><summary>전체 원본·'+esc(title)+' 상세 내역</summary>'+body+'</details>':body;
     sections.push({id,title,body:(id==="creative"&&available?"":reportTakeaway(id,title,model,plainRecommendations))+(id==="trends"?original+reportDepthHtml(id,model):reportDepthHtml(id,model))+(more.length?'<details class="block"><summary>다른 대상의 실행 제안 보기</summary>'+actionCards(more)+'</details>':'')+ (id==='trends'?'':original)});
   };
   put("display","디스플레이 광고",displayOverview(model,plainRecommendations));
   put("creative","광고 소재 트렌드",creativeVideoReports(model.creativeVideoAnalyses||[])+adLibraryReport(model.adLibraryRows||[],model.referencesContent||[],[]));
-  put("search","검색광고",searchAdReport(model));
+  if(model.naverConsoleSources?.length){
+    const baseline=searchAdReport({...model,searchTermRows:[]});const cut=baseline.indexOf('<div class="sa-source-gap">');
+    const sourceBody=model.naverConsoleSources.slice().sort((a,b)=>a.kind==='search-term'?-1:1).map(renderConsoleSearchReport).join('');
+    put('search','검색광고',(cut>=0?baseline.slice(0,cut)+'</section>':baseline)+sourceBody);
+  }else put("search","검색광고",searchAdReport(model));
   put("seo","네이버 검색 노출",naverVisibilityReport(model.visibilitySearchRows||[],{measurements:model.visibility||[],isSample:model.isSample}));
   put("influencers","인플루언서 후보",influencerReport(model));
   put("trends","브랜드 검색량 추이",'<h2>일별 수치</h2><p>최근 14일 · 브랜드와 경쟁사의 일별 검색량</p>'+(daily.series.length?lines(daily.series)+skuSearchComparison(model,'daily')+graphNotes.daily+table(["날짜",...daily.series.map(s=>s.label)],daily.dates.map((date,i)=>[date,...daily.series.map(s=>num(s.values[i]))])):'<p>비교할 일별 원본이 없습니다.</p>'+skuSearchComparison(model,'daily'))+'<h3>주간 합계로 보는 긴 흐름</h3>'+lines(trends.map(s=>({label:s.brand,labels:s.weeks.map(w=>w.week.slice(5)),values:s.weeks.map(w=>w.value)})))+skuSearchComparison(model,'weekly')+graphNotes.weekly+'<h3>전체 주차 실적</h3>'+table(["주차",...trends.map(t=>t.brand)],(trends[0]?.weeks||[]).map(w=>[w.week,...trends.map(t=>num(t.weeks.find(x=>x.week===w.week)?.value))]))+marketMentionStack(model.activity,model.isSample)+(model.mentions?brandMentionReport(model.mentions):''));

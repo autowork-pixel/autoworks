@@ -3,6 +3,7 @@ import {aggregateMetrics} from './report-intelligence.mjs';
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 import { normalizeDisplayUpload } from "./display-upload.mjs";
+import {normalizeNaverConsoleCsv} from './naver-console-report.mjs';
 
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 const metrics = ["impr", "click", "cost", "conv", "revenue"];
@@ -54,6 +55,11 @@ export function normalizeWeeklyAdReport(body) {
     throw new ApiError("INVALID_INPUT", "프로젝트 또는 요청 식별자가 올바르지 않습니다.");
   }
   const sourceName = label(body.sourceName, "sourceName", 120);
+  if(body.consoleCsv!=null){
+    if(typeof body.consoleCsv!=='string'||Buffer.byteLength(body.consoleCsv,'utf8')>2*1024*1024||!sourceName.endsWith('.csv')||/[/\\]/.test(sourceName))throw new ApiError('INVALID_INPUT','네이버 원본 CSV 파일을 확인해주세요.');
+    const source=normalizeNaverConsoleCsv(body.consoleCsv),m=aggregateMetrics(source.rows);
+    return{projectId,idempotencyKey,sourceName,sheet:source.kind==='search-term'?'검색어 보고서':'키워드 보고서',naverConsole:{since:source.since,until:source.until,accountId:source.accountId,kind:source.kind},analysis:{rowCount:source.rows.length,rawRows:source.rows,total:{impr:m.impressions,click:m.clicks,cost:m.cost,conv:m.conversions,revenue:m.revenue,roas:m.roas},campaigns:[],waste:[],winners:[]}};
+  }
   if (!/\.xlsx$/i.test(sourceName) || /[/\\]/.test(sourceName)) throw new ApiError("INVALID_INPUT", "Excel 파일 이름이 올바르지 않습니다.");
   const sheet = label(body.sheet, "sheet", 80);
   const analysis = body.analysis;
