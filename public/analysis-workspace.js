@@ -1,15 +1,14 @@
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
-import { mountCreativeVideo } from './creative-video.js?v=20261216-library';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
 import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261216-category2";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261216-thumbnails";
 
-export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences, loadAssetFile }) {
-  let generation = 0, abort, creativeEditor;
+export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences }) {
+  let generation = 0, abort;
   const node = (tag, text = "") => { const item = document.createElement(tag); item.textContent = text; return item; };
-  function reset() { generation++; abort?.abort(); creativeEditor?.destroy(); root.replaceChildren(); }
-  async function load({ profile, projects, reports, initialAssetPath='' }, captured = context()) {
+  function reset() { generation++; abort?.abort(); root.replaceChildren(); }
+  async function load({ profile, projects, reports }, captured = context()) {
     reset(); const active = generation, valid = () => active === generation && current(captured);
     if (!captured.user || !captured.workspaceId || !profile?.brandName) return;
     abort = new AbortController(); const signal = abort.signal;
@@ -60,13 +59,6 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const htmlButton = node("button", "HTML 다운로드"), pdfButton = node("button", "PDF 저장 / 인쇄"); htmlButton.type = pdfButton.type = "button";
     const frame = node("iframe"); frame.title = "브랜드 분석 결과"; frame.sandbox = "allow-scripts allow-modals"; frame.referrerPolicy = "no-referrer";
     toolbar.append(htmlButton, pdfButton); output.append(toolbar, frame); const savedActions=node("div");savedActions.className="analysis-saved-actions";savedActions.append(node("span","새 수집 없이 이전 결과를 확인하려면"),saved);root.append(savedActions,form,output);
-    const followup=node("section");followup.className="analysis-followup";followup.append(node("h3","04 광고 소재 분석·수정 추천"));root.append(followup);
-    creativeEditor=mountCreativeVideo({root:followup,projects,reports:()=>reports,request,valid,onSaved:refreshReports,assets:()=>profile.assets||[],brandName:profile.brandName,initialAssetPath,loadAssetFile,ensureProject:async()=>{
-      if(!project){const result=await(await request('projects',{name:profile.brandName+' 분석',brandName:profile.brandName,keywords:profile.subKeywords||[]})).json();if(!valid())throw Error('로그인 상태가 변경됐습니다.');project={id:result.projectId,brandName:profile.brandName};projects.push(project);}return project;
-    }});
-    const libraryAction=node('button','자료실 원본으로 분석·수정 추천받기');libraryAction.type='button';libraryAction.onclick=()=>creativeEditor.open();groupNodes.get('creative')?.append(libraryAction);
-    const consoleBox=node('details'),consoleTitle=node('summary','네이버 검색어·키워드 원본으로 분석하기'),consoleInput=node('input'),consoleSave=node('button','네이버 원본 CSV 분석하기'),consoleStatus=node('p');consoleInput.type='file';consoleInput.accept='.csv';consoleInput.multiple=true;consoleInput.setAttribute('aria-label','네이버 검색어·키워드 원본 CSV');consoleSave.type='button';consoleBox.append(consoleTitle,node('p','광고관리자에서 내려받은 검색어·키워드 보고서를 함께 올리면 실제 전환·매출로 분석합니다.'),consoleInput,consoleSave,consoleStatus);root.insertBefore(consoleBox,output);
-    consoleSave.onclick=async()=>{if(busy||!valid())return;const files=[...consoleInput.files];if(!files.length||files.length>2){consoleStatus.textContent='CSV 원본을 1~2개 선택해주세요.';return;}busy=true;consoleSave.disabled=true;try{if(!project)throw Error('브랜드 프로젝트를 먼저 설정해주세요.');for(const file of files){if(file.size>2*1024*1024)throw Error('CSV 파일은 2MB 이하여야 합니다.');await request('weekly-ad-reports',{projectId:project.id,idempotencyKey:crypto.randomUUID(),sourceName:file.name,consoleCsv:await file.text()});}await refreshReports();await render(latestAnalysisSources(reports,project.id,['search']),['search']);consoleStatus.textContent='원본의 전환·매출로 다시 분석했습니다.';}catch(error){consoleStatus.textContent=error.message;}finally{busy=false;consoleSave.disabled=false;}};
     const updateConditions=()=>{const picked=[...controls.values()].filter(item=>item.check.checked);const ads=picked.some(item=>["meta","google","naver"].includes(item.id));const keywordNeeded=picked.some(item=>["seo","adtrends","references","influencers","instagram-creators","x-creators"].includes(item.id));
       settings.hidden=!ads&&!keywordNeeded;keywordFields.hidden=!keywordNeeded;adFields.hidden=!ads;keyword.disabled=!keywordNeeded;for(const input of [since,until,targetRoas,targetCpa])input.disabled=!ads;
       connect.hidden=![...controls.values()].some(item=>["meta","google","naver"].includes(item.id)&&item.available===false);

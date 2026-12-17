@@ -5,7 +5,7 @@ import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261216-thumbnails";
 import {createAdConnections} from "./ad-connections.js?v=20261216-customer-id";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261216-navercsv";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261217-auto-only";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-supportfold";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -148,8 +148,6 @@ async function renderAssets() {
       } catch { if (current(captured)) message("파일을 열지 못했어요. 저장소 연결과 권한을 확인해주세요."); }
     });
     card.append(button);
-    const analyze=textNode('button','04 광고 소재에서 분석·수정 추천받기');
-    analyze.type='button';analyze.addEventListener('click',()=>{if(!current(captured))return;openTab('overview');refreshCustomerTools(captured,asset.path);});card.append(analyze);
     $("assetList").append(card);
   }
 }
@@ -191,17 +189,12 @@ $("assetForm").addEventListener("submit", async event => {
     if (current(captured)) { $("uploadAsset").disabled = false; state.upload = null; }
   }
 });
-function refreshCustomerTools(captured,initialAssetPath='') {
+function refreshCustomerTools(captured) {
   const apiBase=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
   connectionsEditor ||= createAdConnections({root:$("adConnectionForms"),context,current,apiBase,onSaved:actor=>{if(current(actor))analysisEditor?.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},actor);}});
-  analysisEditor ||= createAnalysisWorkspace({root:$("analysisWorkspace"),context,current,apiBase,sdk,db,loadAssetFile:async asset=>{
-    const actor=context();if(!actor.user||!state.assets.some(row=>row.path===asset.path)||!asset.path.startsWith('report-assets/'+actor.user.uid+'/'))throw Error('현재 계정 자료실의 원본을 선택해주세요.');
-    const blob=await sdk.getBlob(sdk.ref(storage,asset.path),(asset.kind==='video'?200:10)*1024*1024);
-    if(!current(actor))throw Error('로그인 상태가 변경됐습니다.');
-    return new File([blob],asset.name,{type:blob.type||asset.contentType});
-  },onReportsChanged:(reports,actor)=>{if(current(actor)){state.reports=reports;renderReports();}},saveDeliveryPreferences:async(preferences,actor)=>{const profile={...state.savedProfile,deliveryPreferences:preferences};await saveProfile(profile,actor);if(current(actor))state.savedProfile=profile;}});
+  analysisEditor ||= createAnalysisWorkspace({root:$("analysisWorkspace"),context,current,apiBase,sdk,db,onReportsChanged:(reports,actor)=>{if(current(actor)){state.reports=reports;renderReports();}},saveDeliveryPreferences:async(preferences,actor)=>{const profile={...state.savedProfile,deliveryPreferences:preferences};await saveProfile(profile,actor);if(current(actor))state.savedProfile=profile;}});
   connectionsEditor.load(captured);
-  analysisEditor.load({profile:state.savedProfile,projects:state.projects,reports:state.reports,initialAssetPath},captured);
+  analysisEditor.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},captured);
 }
 async function renderAccount(user,hostWorkspaceId=null) {
   connectionsEditor?.reset();analysisEditor?.reset();agentInquiry?.reset();archiveEditor.reset();
