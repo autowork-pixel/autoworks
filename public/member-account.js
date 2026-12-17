@@ -38,7 +38,7 @@ if (source) {
   const set = (id, value) => { const el=document.getElementById(id); if(el)el.textContent=value; };
   const sync = () => {
     const state=text('subscriptionState');
-    const subscription=state.includes('무료')?'검색량 무료':state.includes('만료')?'구독 만료':state.includes('기간 확인')?'이용 기간 확인 필요':state.includes('이용 중지')?'이용 중지':state.includes('결제 확인')?'결제 확인 필요':state.includes('자동결제 해지')?'다음 결제 해지됨':state.includes('이용 중')?'멤버십 이용 중':state.includes('해지됨')?'해지됨':state.slice(0,55)||'확인 중';
+    const subscription=state.includes('무료')?'검색량 무료':state.includes('만료')?'구독 만료':state.includes('기간 확인')?'이용 기간 확인 필요':state.includes('이용 중지')?'이용 중지':state.includes('결제 확인')?'결제 확인 필요':state.includes('다음 결제 해지됨')?'다음 결제 해지됨':state.includes('이용 중')?'멤버십 이용 중':state.includes('해지됨')?'해지됨':state.slice(0,55)||'확인 중';
     set('memberSubscriptionStatus',subscription);
     const runs=text('usageRunsRemaining'),keywords=text('usageLookupsRemaining');
     set('memberRunsRemaining',/^\d[\d,]*$/.test(runs)?runs+'회':runs||'확인 중');
@@ -59,3 +59,4 @@ document.addEventListener('click',event=>{
   target.style.scrollMarginTop='105px';target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   history.replaceState(null,'','#'+(tab||id));
 });
+

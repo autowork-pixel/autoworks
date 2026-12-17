@@ -10,7 +10,7 @@ export const FREE_SEARCH_PLAN = Object.freeze({
 
 export const STARTER_PLAN = Object.freeze({
   planId: "starter",
-  planLabel: "스타터",
+  planLabel: "오토웍스 멤버십",
   priceKrw: 39_000,
   vatIncluded: true,
   runLimit: 100,
@@ -44,3 +44,7 @@ export const PAID_PLANS = Object.freeze({
   premium: PREMIUM_PLAN
 });
 
+
+
+// New purchases are a single membership; legacy plans remain renewal-only.
+export const PURCHASE_PLANS=Object.freeze({starter:STARTER_PLAN});

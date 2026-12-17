@@ -54,7 +54,7 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
       else { guide.href=provider.guide;guide.target="_blank";guide.rel="noopener noreferrer"; }
       form.append(save, guide, result); card.append(details);
       if (!operator&&["meta-ads", "naver-searchad", "google-ads"].includes(provider.id)) {
-        const report = node("a", "광고 성과 조회하기 →"); report.href = `./weekly-ad.html?provider=${provider.id}`; card.append(report);
+        const report = node("a", "광고 성과 조회하기 →"); report.href = "./index.html#overview"; card.append(report);
       }
       if(provider.id==="naver-searchad"&&!operator){
         const updateId=node("button","고객 ID만 변경");updateId.type="button";
@@ -93,3 +93,4 @@ export function createAdConnections({ root, context, current, apiBase, onSaved, 
   }
   return { load, reset };
 }
+

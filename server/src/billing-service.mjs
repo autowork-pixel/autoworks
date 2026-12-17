@@ -1,6 +1,7 @@
+import {checkoutConsent} from './billing-policy.mjs';
 import { randomUUID } from "node:crypto";
 import { ApiError } from "./domain.mjs";
-import { PAID_PLANS } from "./plan-catalog.mjs";
+import { PAID_PLANS, PURCHASE_PLANS } from "./plan-catalog.mjs";
 import { encryptCredentialPayload } from "./credential-crypto.mjs";
 
 function id(value, name, min = 1, max = 128) { const text=String(value||"").trim(); if(text.length<min||text.length>max||!/^[A-Za-z0-9_-]+$/.test(text))throw new ApiError("INVALID_INPUT",`${name} 형식이 올바르지 않습니다.`); return text; }
@@ -19,12 +20,13 @@ function validatePayment(payment, session) {
 export function createBillingService({ repository, provider, keyManager, clientKey, webOrigin, randomUUIDImpl = randomUUID }) {
   if(!repository||!provider||!keyManager||typeof clientKey!=="string"||!clientKey||typeof webOrigin!=="string")throw new Error("Billing service configuration is incomplete");
   return {
-    async createSession({ workspaceId, uid, planId, idempotencyKey }) {
-      const plan=PAID_PLANS[planId]; if(!plan)throw new ApiError("INVALID_INPUT","지원하지 않는 요금제입니다.");
+    async createSession({ workspaceId, uid, planId, idempotencyKey, consent }) {
+      const plan=PURCHASE_PLANS[planId]; if(!plan)throw new ApiError("INVALID_INPUT","지원하지 않는 요금제입니다.");
+      const acceptedConsent=checkoutConsent(consent);
       const requestKey=id(idempotencyKey,"idempotencyKey",16,128),customerKey=randomUUIDImpl(),orderId=`aw_${randomUUIDImpl().replaceAll("-","")}`;
-      const session=await repository.createSession({workspaceId,uid,plan,idempotencyKey:requestKey,customerKey,orderId,issueIdempotencyKey:randomUUIDImpl(),chargeIdempotencyKey:randomUUIDImpl()});
+      const session=await repository.createSession({workspaceId,uid,plan,consent:acceptedConsent,idempotencyKey:requestKey,customerKey,orderId,issueIdempotencyKey:randomUUIDImpl(),chargeIdempotencyKey:randomUUIDImpl()});
       const suffix=`workspaceId=${encodeURIComponent(workspaceId)}&sessionId=${encodeURIComponent(session.sessionId)}`;
-      return {sessionId:session.sessionId,status:session.status,customerKey:session.customerKey,clientKey,planId:session.planId,amount:session.amount,orderName:`오토웍스 ${plan.planLabel} 월 구독`,successUrl:`${webOrigin}/billing-success.html?${suffix}`,failUrl:`${webOrigin}/billing-fail.html?${suffix}`,reused:session.reused};
+      return {sessionId:session.sessionId,status:session.status,customerKey:session.customerKey,clientKey,planId:session.planId,amount:session.amount,orderName:`${plan.planLabel} 월 구독`,successUrl:`${webOrigin}/billing-success.html?${suffix}`,failUrl:`${webOrigin}/billing-fail.html?${suffix}`,reused:session.reused};
     },
     async complete({ workspaceId, uid, sessionId, customerKey, authKey:oneTimeKey }) {
       id(sessionId,"sessionId"); id(customerKey,"customerKey",22,50); const key=authKey(oneTimeKey);
@@ -49,3 +51,4 @@ export function createBillingService({ repository, provider, keyManager, clientK
     cancel({workspaceId,uid}) { return repository.cancelSubscription({workspaceId,uid}); }
   };
 }
+

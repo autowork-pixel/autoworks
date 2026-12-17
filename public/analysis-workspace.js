@@ -1,3 +1,4 @@
+import {subscriptionPurchaseState} from './billing-state.js?v=20261217-ready';
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
 import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261216-category2";
@@ -12,7 +13,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     reset(); const active = generation, valid = () => active === generation && current(captured);
     if (!captured.user || !captured.workspaceId || !profile?.brandName) return;
     abort = new AbortController(); const signal = abort.signal;
-    let project = analysisProject(projects, profile), resultHtml = "", busy = false;
+    let project = analysisProject(projects, profile), resultHtml = "", busy = false, remainingRuns=null, paidAccess=false;
     const path = suffix => `${apiBase}/v1/workspaces/${encodeURIComponent(captured.workspaceId)}/${suffix}`;
     async function request(suffix, body) {
       if (!valid()) throw new Error("로그인 상태가 변경됐습니다.");
@@ -52,7 +53,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const cost=node("p","새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.");cost.className="analysis-cost";
     const connect=node("button","내 광고 계정 연결하기");connect.type="button";connect.dataset.open="connections";
     const actions=node("div");actions.className="analysis-actions";actions.append(submit,connect);
-    const updateCost=()=>{const count=[...controls.values()].filter(item=>item.check.checked&&!item.check.disabled).length;cost.textContent=count?`선택한 새 수집 ${count}개 · 공통 실행 ${count}회 차감 예정. 소재 AI 분석을 추가하면 요청마다 1회씩 별도 차감됩니다.`:"새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.";};
+    const updateCost=()=>{const count=[...controls.values()].filter(item=>item.check.checked&&!item.check.disabled).length;cost.textContent=count?`선택한 새 수집 ${count}개 · 공통 실행 ${count}회 차감 예정${remainingRuns===null?" · 남은 실행량 확인 필요":" · 현재 남은 실행 "+remainingRuns+"회"}. 저장된 결과 열람은 차감하지 않습니다.`:"새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.";};
     form.append(choices, settings, cost, actions, status, node("small", "새 수집은 구독과 사용량 한도 내에서 실행됩니다. 항목별 수집 기간과 출처는 결과에 표시합니다."), progress);
     const output = node("section"); output.className = "analysis-output"; output.hidden = true;
     const toolbar = node("div"); toolbar.className = "analysis-result-toolbar"; toolbar.append(node("h2", "분석 결과"));
@@ -108,6 +109,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     form.onsubmit = async event => {
       event.preventDefault(); if (busy || !valid()) return;
       const selected = [...controls.values()].filter(item=>item.check.checked && !item.check.disabled);
+      if(remainingRuns!==null&&selected.length>remainingRuns){status.textContent="남은 실행량보다 선택한 항목이 많습니다. 항목을 줄이거나 저장된 결과를 확인해주세요.";return;}
       if (!selected.length) { status.textContent="연결된 분석 항목을 선택해주세요."; return; }
       const days = (Date.parse(until.value)-Date.parse(since.value))/86400000+1;
       if (selected.some(item=>["meta","google","naver"].includes(item.id)) && (!Number.isFinite(days)||days<1||days>31||until.value>=today)) { status.textContent="광고 집계는 어제까지, 1~31일 범위로 선택해주세요."; return; }
@@ -146,14 +148,15 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       finally { if(valid()){window.dispatchEvent(new CustomEvent("autoworks-usage-refresh"));busy=false;saved.disabled=false;settings.querySelectorAll("input,select").forEach(item=>item.disabled=false);controls.forEach(item=>item.check.disabled=!item.available);updateConditions();submit.disabled=![...controls.values()].some(item=>item.available&&item.check.checked);} }
     };
     choices.onchange = () => { if (!busy){submit.disabled = ![...controls.values()].some(item=>item.available&&item.check.checked);updateCost();updateConditions();} };
+    try{const month=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit'}).format(new Date());const [usage,plan]=await Promise.all([sdk.getDoc(sdk.doc(db,'workspaces',captured.workspaceId,'usage',month)),sdk.getDoc(sdk.doc(db,'workspaces',captured.workspaceId,'subscriptions','current'))]);if(!valid())return;const data=usage.exists()?usage.data():{},limit=plan.exists()?plan.data().runLimit:30;paidAccess=plan.exists()&&subscriptionPurchaseState(plan.data()).reason==="current";const used=data.runs??0,reserved=data.runsReserved??0;if([limit,used,reserved].every(n=>Number.isSafeInteger(n)&&n>=0))remainingRuns=Math.max(0,limit-used-reserved);}catch{}
     const providers = [...new Set([...analysisChoices.flatMap(item=>item.providers),"apify","youtube"])], connected = {};
     await Promise.allSettled(providers.map(async provider => { try { connected[provider]=(await (await request(`provider-credentials/${provider}`)).json()).status==="active"; } catch { connected[provider]=false; } }));
     if (!valid()) return;
     controls.forEach(item => {
       const required = item.providers;
-      item.available=item.id==="mentions"?Boolean(connected.youtube||connected.apify||connected["naver-api-hub"]||connected["naver-search"]):Boolean(required && required.every(provider=>connected[provider])); item.check.disabled=!item.available; item.check.checked=false;
+      item.available=item.id==="mentions"?Boolean(connected.youtube||connected.apify||connected["naver-api-hub"]||connected["naver-search"]):Boolean(required && required.every(provider=>connected[provider])); if(!paidAccess&&item.id!=="trends")item.available=false; item.check.disabled=!item.available; item.check.checked=false;
       const privateAccount=required.some(provider=>['meta-ads','google-ads','naver-searchad'].includes(provider));
-      item.hint.textContent=item.available?(privateAccount?'내 광고 계정 연결됨':'오토웍스 제공'):(privateAccount?'내 광고 계정 연결 필요':'공통 데이터 연결 준비 중 · 운영자 확인 필요');
+      item.hint.textContent=!paidAccess&&item.id!=="trends"?"멤버십 이용 기간 확인 필요":item.available?(privateAccount?'내 광고 계정 연결됨':'오토웍스 제공'):(privateAccount?'내 광고 계정 연결 필요':'공통 데이터 연결 준비 중 · 운영자 확인 필요');
     });
     submit.disabled=true; updateCost();updateConditions(); status.textContent="선택한 항목만 새로 분석합니다.";
   }

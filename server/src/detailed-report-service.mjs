@@ -8,9 +8,9 @@ import { renderDetailedReport } from "./report-html.mjs";
 const sections = new Set(["display","search","seo","influencers","trends","mentions","adtrends","creative"]);
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
 export function normalizeDetailedReportRequest(body) {
-  if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 12 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
+  if (!body || !identifier.test(body.projectId || "") || !Array.isArray(body.reportIds) || !body.reportIds.length || body.reportIds.length > 120 || !body.reportIds.every(id=>identifier.test(id)) || !Array.isArray(body.sections) || !body.sections.length || !body.sections.every(section=>sections.has(section))) throw new ApiError("INVALID_INPUT","프로젝트와 분석 결과, 표시할 탭을 확인해주세요.");
   const comparisonReportIds=body.comparisonReportIds??[];
-  if(!Array.isArray(comparisonReportIds)||comparisonReportIds.some(id=>!identifier.test(id))||new Set([...body.reportIds,...comparisonReportIds]).size!==new Set(body.reportIds).size+comparisonReportIds.length||body.reportIds.length+comparisonReportIds.length>12)throw new ApiError("INVALID_INPUT","현재와 이전 비교 결과는 중복 없이 총 12개까지 선택해주세요.");
+  if(!Array.isArray(comparisonReportIds)||comparisonReportIds.some(id=>!identifier.test(id))||new Set([...body.reportIds,...comparisonReportIds]).size!==new Set(body.reportIds).size+comparisonReportIds.length||body.reportIds.length+comparisonReportIds.length>120)throw new ApiError("INVALID_INPUT","현재와 이전 비교 결과는 중복 없이 총 120개까지 선택해주세요.");
   const targetCpa=body.targetCpa;
   if(targetCpa!=null&&(typeof targetCpa!=="number"||!Number.isFinite(targetCpa)||targetCpa<=0||targetCpa>1e10))throw new ApiError("INVALID_INPUT","목표 구매당 비용을 확인해주세요.");
   const target = body.targetRoas;
@@ -88,3 +88,4 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     return renderDetailedReport(model);
   }};
 }
+

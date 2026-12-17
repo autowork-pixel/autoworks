@@ -71,7 +71,7 @@ export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,o
     if(!content.exists())throw Error('보고서 본문을 찾을 수 없습니다.');html=content.data().html;
    }else{
     if(!row.projectId)throw Error('이전 결과의 프로젝트 연결을 확인해야 합니다. 문의로 결과 날짜를 알려주세요.');
-    if(row.sources.length>12)throw Error('이 날짜의 원본이 12개를 초과합니다. 고급 설정에서 원본을 선택해 열어주세요.');
+    if(row.sources.length>120)throw Error('이 날짜에 120개가 넘는 서로 다른 원본이 있습니다. 고객센터로 날짜를 알려주세요.');
     const token=await actor.user.getIdToken();if(!stillCurrent())return;
     const response=await fetch(apiBase+'/v1/workspaces/'+encodeURIComponent(actor.workspaceId)+'/detailed-report',{method:'POST',signal:controller.signal,headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({projectId:row.projectId,reportIds:row.sources.map(source=>source.id),sections:['trends','display','seo','creative','influencers','search']})});
     if(!response.ok)throw Error('저장 결과를 열지 못했습니다. 원본과 접근 권한을 확인해주세요.');html=await response.text();
@@ -82,3 +82,4 @@ export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,o
  function update(rows){reports=mergeArchiveReports(reports,rows);render();}
  return {load,reset,update};
 }
+

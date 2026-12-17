@@ -33,10 +33,7 @@ for(const file of ['public/index.html','public/reports-next.html']) {
   const searchBody=heading('SEARCH INSIGHT','검색은 늘었지만, 경쟁사와의 차이는 남아 있어요.',change)+`<div class="demo-number"><strong>${searchValue}<small>회</small></strong><span>11/29 우리 브랜드 검색량</span></div><div class="demo-chart demo-matching-chart">${figure}</div><div class="demo-legend"><span>우리 브랜드</span><span>경쟁 A</span><span class="rival-b">경쟁 B</span></div>`+mentions+action(next(search))+link('preview-search','검색량 보고서 자세히 보기');
   html=html.replace(previous,panel('search','preview-search',searchBody));
 
-  const slots=[...seo.matchAll(/<span>(가격비교|플러스스토어|클립|인플루언서 탭)<\/span><strong>(\d+)<small> \/ (\d+)칸<\/small>/g)].map(([,name,own,total])=>({name,own:Number(own),total:Number(total)}));
-  if(slots.length!==4)throw new Error('Expected four search visibility surfaces.');
-  const seoTitle=seo.match(/<h3>([\s\S]*?)<\/h3>/)[1];
-  const seoBody=heading('SEARCH VISIBILITY',seoTitle,'검색 화면 점검')+`<div class="demo-visibility" role="img" aria-label="${slots.map(s=>`${s.name} ${s.total}칸 중 ${s.own}칸 노출`).join(', ')}">${slots.map(s=>`<div class="${s.own?'':'empty'}"><span>${s.name}</span><strong>${s.own}<small> / ${s.total}칸</small></strong><div class="demo-slot-dots" aria-hidden="true">${Array.from({length:s.total},(_,i)=>`<i${i<s.own?' class="owned"':''}></i>`).join('')}</div><small>${s.own?'우리 브랜드가 보이는 자리':'아직 보이지 않는 영역'}</small></div>`).join('')}</div><p class="demo-basis">‘제품 추천’ 검색 · PC 화면 · 확인한 슬롯 기준 · 가상 데이터</p>`+action(next(seo))+link('preview-seo','검색 노출 점검 자세히 보기');
+  const seoBody=heading('SEARCH VISIBILITY','공식 페이지와 사용 정보를 찾을 수 있나요?','블로그 · 웹문서')+'<div class="demo-number"><strong>3<small>위</small></strong><span>웹문서 검색 API에서 공식 페이지 확인</span></div><p>블로그에서는 공식 도메인이 포함된 글이 12위에 있어요.</p>'+action(next(seo))+link('preview-seo','검색 노출 보고서 자세히 보기');
   html=html.replace(section(html,'demo-content'),panel('content','preview-seo',seoBody));
   html=html.replace('<span>콘텐츠의 기회</span><strong>다음 콘텐츠는<br>무엇이 좋을까요?</strong>','<span>검색 노출</span><strong>우리 브랜드는<br>어디에 보일까요?</strong>');
 
@@ -57,3 +54,4 @@ for(const file of ['public/index.html','public/reports-next.html']) {
   writeFileSync(file,html);
   console.log(`${file}: all five demo summaries mapped to their detailed previews.`);
 }
+
