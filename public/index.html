@@ -356,7 +356,7 @@ import {subscriptionPurchaseState,BILLING_CONSENT_VERSION} from "./billing-state
       function renderSubscription(snapshot) {
         const state = document.getElementById("subscriptionState"), cancel = document.getElementById("subscriptionCancel"), start = document.getElementById("subscriptionStartArea");
         if (!snapshot.exists()) { state.textContent = "검색량 무료 · 월 30회 · 키워드 300개"; cancel.hidden = true; start.hidden = !apiBase; return; }
-        const data = snapshot.data(), labels = { pending: "시작 대기", trialing: "베타 이용 중", active: "이용 중", past_due: "결제 확인 필요", canceled: "해지됨", expired: "만료됨" };
+        const data = snapshot.data(); if(data.planId==="free-search"){state.textContent="검색량 무료 · 월 30회 · 키워드 300개";cancel.hidden=true;start.hidden=!apiBase;return;} const labels = { pending: "시작 대기", trialing: "베타 이용 중", active: "이용 중", past_due: "결제 확인 필요", canceled: "해지됨", expired: "만료됨" };
         start.hidden = !apiBase || !subscriptionPurchaseState(data).canStart;
         const now = new Date(), endDate = data.periodEnd?.toDate?.(), graceDate = data.graceEnd?.toDate?.();
         const validEnd = endDate instanceof Date && Number.isFinite(endDate.getTime());
