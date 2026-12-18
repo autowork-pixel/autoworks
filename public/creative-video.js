@@ -90,7 +90,7 @@ export function mountCreativeVideo({root,projects,reports,request,valid,onSaved,
   form.onsubmit=async event=>{
     event.preventDefault();if(!valid()||busy)return;
     const selected=selectedSource(),asset=selectedAsset(),mode=creativeAssetMode({hasPerformance:Boolean(selected),asset}),referenceReportIds=[...references.selectedOptions].map(o=>o.value);
-    if(!project.value){status.textContent='브랜드 분석을 먼저 실행해 프로젝트를 준비해주세요.';return;}
+    if(!project.value){try{await ensureProject?.();if(!valid())return;refresh();}catch(error){if(valid())status.textContent=error.message;return;}if(!project.value){status.textContent='브랜드 정보를 먼저 저장해주세요.';return;}}
     if(!confirmation.checked){status.textContent='선택한 원본의 분석·전송 동의를 확인해주세요.';return;}
     if(!referenceReportIds.length||referenceReportIds.length>6){status.textContent='분석할 광고·YouTube 트렌드 원본을 1~6개 선택해주세요.';return;}
     if(asset&&!selectedFile){status.textContent='자료실 원본을 다시 선택해 파일을 불러온 뒤 실행해주세요.';return;}
@@ -104,5 +104,5 @@ export function mountCreativeVideo({root,projects,reports,request,valid,onSaved,
       const pre=el('pre',result.markdown||'분석 이력에서 저장된 결과를 확인하세요.');pre.style.whiteSpace='pre-wrap';output.append(pre);await onSaved?.();window.dispatchEvent(new CustomEvent('autoworks-usage-refresh'));
     }catch(error){if(valid())status.textContent=error.message;}finally{if(valid())lock(false);}
   };
-  return {destroy:clearPreview,refresh,open:()=>{box.open=true;box.scrollIntoView({behavior:'smooth',block:'start'});}};
+  return {destroy:()=>{clearPreview();box.remove();},refresh,selectAsset:(path,sourceKey)=>{refresh();const matched=sources.find(item=>item.sourceKey===sourceKey);if(matched){source.value=matched.key;updateMode();}if(path&&library.some(asset=>asset.path===path)){assetSelect.value=path;void chooseAsset();}box.open=true;box.scrollIntoView({behavior:'smooth',block:'start'});},open:()=>{box.open=true;box.scrollIntoView({behavior:'smooth',block:'start'});}};
 }

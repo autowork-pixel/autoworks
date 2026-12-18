@@ -19,6 +19,7 @@ import { createAiBlogService } from "./ai-blog-service.mjs";
 import { createNaverVisibilityService } from "./naver-search-visibility-service.mjs";
 import { createContentPackService } from "./content-pack-service.mjs";
 import { createDetailedReportService } from "./detailed-report-service.mjs";
+import { createReportContextStore } from './report-context-store.mjs';
 import { createAdReportService } from "./ad-report-service.mjs";
 import { createHandler } from "./handler.mjs";
 import { createKmsKeyManager } from "./kms-key-manager.mjs";
@@ -62,7 +63,7 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   const creativeTrendPlanService=createCreativeTrendPlanService({repository});
   const creativeVideoService = createCreativeVideoService({repository,keyManager,model:config.openAiModel});
   const contentPackService = createContentPackService({ repository, keyManager, model: config.openAiModel });
-  const detailedReportService = createDetailedReportService({ repository });
+  const detailedReportService = createDetailedReportService({ repository,contextStore:createReportContextStore({database}) });
   const adReportService = createAdReportService({ repository, keyManager });
   const adLibraryService = createAdLibraryService({ repository, keyManager });
   const brandMentionService = createBrandMentionService({repository:createBrandMentionRepository({database,serverTimestamp}),keyManager});

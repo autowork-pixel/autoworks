@@ -126,7 +126,7 @@ function trendGraphNotes(model,daily,trends) {
   let dailyMeaning=Number.isFinite(first)&&Number.isFinite(last)?model.brand+'의 검색량은 '+daily.dates[0]+' '+num(first)+'회에서 '+daily.dates.at(-1)+' '+num(last)+'회로 '+(last>first?'늘었어요.':last<first?'줄었어요.':'같았어요.'):'시작일과 마지막 날의 검색량이 모두 없어 변화 폭은 비교하기 어려워요.';
   const competitor=daily.series.filter(row=>row!==own&&Number.isFinite(row.values.at(-1))).sort((a,b)=>b.values.at(-1)-a.values.at(-1))[0];
   if(competitor&&Number.isFinite(last)){const gap=competitor.values.at(-1)-last;dailyMeaning+=' 마지막 날 '+competitor.label+'보다 '+num(Math.abs(gap))+'회 '+(gap>0?'적어요.':gap<0?'많아요.':'차이가 없어요.');}
-  const weekly=trends.find(row=>row.brand===model.brand)||trends[0];
+  const weekly=trends.find(row=>row.brand===model.brand);
   const latestDate=(model.searchDaily||[]).filter(row=>row.brand===weekly?.brand).map(row=>row.date).sort().at(-1);
   const complete=(weekly?.weeks||[]).filter(row=>{const end=new Date(row.week+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+6);return Number.isFinite(row.value)&&latestDate&&end.toISOString().slice(0,10)<=latestDate;});
   const current=complete.at(-1),previous=complete.at(-2);

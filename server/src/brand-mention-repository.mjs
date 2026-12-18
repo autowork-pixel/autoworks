@@ -1,3 +1,5 @@
+import {prepareExternalWork} from './external-work-budget.mjs';
+import {parseReportProfile} from './report-keyword-policy.mjs';
 import { providerCredentialRef } from "./operator-credentials.mjs";
 import {ApiError,privateIdempotencyId} from "./domain.mjs";
 import {assertAutomationAllowed} from "./automation-control-policy.mjs";
@@ -23,12 +25,14 @@ export function createBrandMentionRepository({database,serverTimestamp,now=()=>n
         const digest=brandMentionDigest(input);if(requestDoc.exists){const previous=requestDoc.data();if(previous.requestDigest!==digest)throw new ApiError("INVALID_INPUT","같은 요청 식별자를 다른 조건에 사용할 수 없습니다.",409);return{runId:previous.runId,status:previous.status,reused:true}}
         const envelopes=Object.fromEntries(providerNames.map((name,index)=>[name,providerDocs[index].exists&&providerDocs[index].data().status==="active"&&providerDocs[index].data().ciphertext?providerDocs[index].data():null]));
         if(!envelopes.youtube&&!envelopes.apify&&!envelopes["naver-api-hub"]&&!envelopes["naver-search"])throw new ApiError("PROVIDER_CREDENTIAL_REQUIRED","오토웍스 공통 데이터 연결이 준비되지 않았습니다. 운영자에게 문의해주세요.",409);
+        const profile=parseReportProfile(await tx.get(workspace.collection("reportProfiles").doc("current")));
+        const external=await prepareExternalWork({transaction:tx,workspace,period:usage.id,digest,units:5,plan,now:now()});if(external.reused)return external;
         const capacity=reserveUsageCapacity({plan,usage:usageDoc.data()||{},requestedKeywords:0,allowZeroKeywords:true}),run=workspace.collection("runs").doc(),reservation=workspace.collection("usageReservations").doc(run.id),timestamp=serverTimestamp();
-        tx.set(run,{projectId:input.projectId,tool:"brand-mentions",toolLabel:"브랜드 언급 콘텐츠",status:"running",inputSummary:{brand:input.brand,periodDays:7},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});
+        external.commit(run.id);tx.set(run,{projectId:input.projectId,tool:"brand-mentions",toolLabel:"브랜드 언급 콘텐츠",status:"running",inputSummary:{brand:input.brand,periodDays:7},usagePeriod:usage.id,requestDocumentId:request.id,createdAt:timestamp,startedAt:timestamp});
         tx.set(reservation,{runId:run.id,status:"reserved",runs:1,keywordLookups:0,usagePeriod:usage.id,createdAt:timestamp});
         tx.set(usage,{runsReserved:capacity.nextRunsReserved,updatedAt:timestamp},{merge:true});
         tx.set(request,{runId:run.id,status:"running",requestDigest:digest,createdAt:timestamp});
-        return{runId:run.id,status:"running",reused:false,envelopes};
+        return{runId:run.id,status:"running",reused:false,envelopes,profile};
       });
     },
     async finish({workspaceId,runId,result,errorCode,providerCalls={}}){
@@ -37,7 +41,7 @@ export function createBrandMentionRepository({database,serverTimestamp,now=()=>n
         const [runDoc,reservationDoc]=await Promise.all([tx.get(run),tx.get(reservation)]);if(!runDoc.exists||!reservationDoc.exists||runDoc.data().tool!=="brand-mentions")throw new ApiError("INVALID_INPUT","실행을 찾을 수 없습니다.",404);
         if(runDoc.data().status!=="running"||reservationDoc.data().status!=="reserved")return{status:runDoc.data().status,reused:true};
         const usage=workspace.collection("usage").doc(reservationDoc.data().usagePeriod),usageDoc=await tx.get(usage),current=usageDoc.data()||{},reserved=Number(current.runsReserved||0);if(!Number.isSafeInteger(reserved)||reserved<1)throw new ApiError("USAGE_STATE_INVALID","사용량 상태를 확인할 수 없습니다.",503);
-        const succeeded=Boolean(result),timestamp=serverTimestamp();if(succeeded)tx.set(workspace.collection("reports").doc(runId),{runId,projectId:runDoc.data().projectId,tool:"brand-mentions",status:"ready",title:"브랜드 언급 콘텐츠",query:result.brand,summary:`최근 7일 확인 게시물 ${result.rows.length}건`,since:result.since,until:result.until,capturedAt:result.capturedAt,sources:result.sources,counts:result.counts,rows:result.rows,createdAt:timestamp});
+        const succeeded=Boolean(result),timestamp=serverTimestamp();if(succeeded)tx.set(workspace.collection("reports").doc(runId),{runId,projectId:runDoc.data().projectId,tool:"brand-mentions",status:"ready",title:"브랜드 언급 콘텐츠",query:result.brand,summary:`최근 7일 확인 게시물 ${result.rows.length}건`,since:result.since,until:result.until,capturedAt:result.capturedAt,sources:result.sources,counts:result.counts,rows:result.rows,uncertainRows:result.uncertainRows||[],relevancePolicy:result.relevancePolicy||null,createdAt:timestamp});
         const measured=name=>Number.isSafeInteger(providerCalls[name])&&providerCalls[name]>=0?providerCalls[name]:0;
         const youtubeCalls=measured("youtube"),apifyCalls=measured("apify"),naverCalls=measured("naver-search");
         tx.set(usage,{runsReserved:reserved-1,runs:Number(current.runs||0)+1,succeeded:Number(current.succeeded||0)+Number(succeeded),failed:Number(current.failed||0)+Number(!succeeded),brandMentionRuns:Number(current.brandMentionRuns||0)+1,youtubeCalls:Number(current.youtubeCalls||0)+youtubeCalls,youtubeQuotaUnits:Number(current.youtubeQuotaUnits||0)+youtubeCalls*100,apifyCalls:Number(current.apifyCalls||0)+apifyCalls,naverSearchCalls:Number(current.naverSearchCalls||0)+naverCalls,updatedAt:timestamp},{merge:true});

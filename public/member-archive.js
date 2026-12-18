@@ -1,5 +1,5 @@
 import {archiveCategories,integratedArchiveRows,mergeArchiveReports,readArchivePage} from './member-archive-model.js?v=20261216-integrated';
-import {customerReportDocument} from './report-document.js?v=20261216-no-print';
+import {customerReportDocument} from './report-document.js?v=20261218-service-fixes';
 const labels=new Map(archiveCategories),pageSize=30;
 export function createMemberArchive({root,context,current,getSdk,getDb,apiBase,onReportsLoaded}){
  let generation=0,requestGeneration=0,controller,reports=[],weekly=[],sources={},captured,busy=false,viewerHtml='',viewerTitle='';

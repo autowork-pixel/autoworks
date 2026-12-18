@@ -1,3 +1,4 @@
+import {scopedBrandMentions} from './brand-mention-relevance.mjs';
 import {isBrandAccount} from './market-discovery.mjs';
 import {normalizeSearchRow} from './search-ad-analysis.mjs';
 import { adCreativeKey } from './ad-report-scope.mjs';
@@ -17,9 +18,17 @@ export function normalizeDetailedReportRequest(body) {
   if (target != null && (typeof target !== "number" || !Number.isFinite(target) || target <= 0 || target > 100000)) throw new ApiError("INVALID_INPUT","목표 ROAS는 0 초과 100,000 이하의 숫자로 입력해주세요.");
   return {...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetCpa!=null?{targetCpa}:{}),...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
 }
-export function createDetailedReportService({repository,now=()=>new Date()}) {
+export function createDetailedReportService({repository,contextStore,renderReport=renderDetailedReport,now=()=>new Date()}) {
   return {async render({workspaceId,uid,input}) {
-    const loaded=await repository.loadDetailedReportSources({workspaceId,uid,...input,reportIds:[...(input.reportIds||[]),...(input.comparisonReportIds||[])]});
+    let loaded=await repository.loadDetailedReportSources({workspaceId,uid,...input,reportIds:[...(input.reportIds||[]),...(input.comparisonReportIds||[])]});
+    // Authorize and validate every original before reading its server-only context.
+    const snapshot=await contextStore?.get({workspaceId,input});
+    if(snapshot){
+      const comparisons=input.comparisonReportIds||snapshot.comparisonReportIds||[];
+      if(!input.comparisonReportIds&&comparisons.length)loaded=await repository.loadDetailedReportSources({workspaceId,uid,...input,reportIds:[...input.reportIds,...comparisons]});
+      input={...snapshot.policy,...input,...(comparisons.length?{comparisonReportIds:comparisons}:{})};
+      loaded={...loaded,profile:snapshot.profile};
+    }
     const {project,profile}=loaded;
     const reports=input.comparisonReportIds?.length?loaded.reports.slice(0,input.reportIds.length):loaded.reports;
     const comparisonReports=input.comparisonReportIds?.length?loaded.reports.slice(input.reportIds.length):[];
@@ -49,7 +58,7 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
         if(shopping.length)model.naverAutoSources.push({kind:'search-term',source:'api',adType:'SHOPPING',since:report.since,until:report.until,accountId:source.accountId,rows:shopping.map(row=>({...row,brand:project.brandName}))});
       }
       if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country})));model.availability.adtrends=true;}
-      if(report.tool==="brand-mentions"&&Array.isArray(report.rows)){model.mentions={brand:report.query,since:report.since,until:report.until,sources:report.sources,counts:report.counts,rows:report.rows};model.availability.mentions=true;}
+      if(report.tool==="brand-mentions"&&Array.isArray(report.rows)){model.mentions=scopedBrandMentions({brand:report.query,since:report.since,until:report.until,sources:report.sources,counts:report.counts,rows:report.rows,uncertainRows:report.uncertainRows||[]},profile?.brandName===project.brandName?profile:{brandName:project.brandName});model.availability.mentions=true;}
       if(report.naverConsole&&report.analysis?.rawRows?.length){model.naverConsoleSources??=[];model.naverConsoleSources.push({...report.naverConsole,rows:report.analysis.rawRows.map(row=>({...row,brand:project.brandName}))});model.availability.search=true;}
       else if(report.analysis?.rawRows?.length) {if(report.adImport){model.displayRows.push(...report.analysis.rawRows.map(importedDisplayRow));model.availability.display=true;}else{model.searchRows.push(...report.analysis.rawRows.map(row=>normalizeSearchRow(row,{...report,brand:project.brandName})));model.availability.search=true;}}
       if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements);model.availability.seo=true;}
@@ -85,7 +94,9 @@ export function createDetailedReportService({repository,now=()=>new Date()}) {
     model.availability.trends=model.availability.trends||Boolean(model.mentions);
     model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0||model.creativeVideoAnalyses.length>0;
 
-    return renderDetailedReport(model);
+    const html=renderReport(model);
+    if(!snapshot)await contextStore?.capture({workspaceId,uid,input,profile,now:now()});
+    return html;
   }};
 }
 

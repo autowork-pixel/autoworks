@@ -1,3 +1,4 @@
+import {scopedBrandMentions} from './brand-mention-relevance.mjs';
 import {createHash} from "node:crypto";
 import {ApiError} from "./domain.mjs";
 
@@ -41,13 +42,13 @@ function normalizeRows(platform,items,brand,since,until){
     if(!url||!publishedAt)continue;
     recognized++;
     if(publishedAt<since||publishedAt>until||!normalize(title+" "+(item.description||"")).includes(normalize(brand)))continue;
-    unique.set(url,{platform,title:title.slice(0,300),url,publishedAt});
+    unique.set(url,{platform,title:(title+" "+plain(item.description)).trim().slice(0,1200),url,publishedAt});
   }
   if(items.length&&!recognized)throw new ApiError("PROVIDER_INVALID_RESPONSE","게시물 원본과 게시일을 확인할 수 없습니다.",502);
   return [...unique.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,platform==="Blog"?100:50);
 }
 function responseItems(data){if(!data||!Array.isArray(data.items))throw new ApiError("PROVIDER_INVALID_RESPONSE","게시물 응답 목록을 확인할 수 없습니다.",502);return data.items;}
-export async function collectBrandMentions({brand,credentials,fetchImpl=fetch,now=()=>new Date(),onProviderCall=()=>{}}){
+export async function collectBrandMentions({brand,profile,credentials,fetchImpl=fetch,now=()=>new Date(),onProviderCall=()=>{}}){
   const captured=now(),until=captured.toISOString(),since=new Date(captured.getTime()-7*86400000).toISOString();
   // Record attempts before fetch, including rate limits and transport errors. Never pass credentials to the meter.
   const metered=(provider)=>async(url,options)=>{onProviderCall(provider);return fetchImpl(url,options);};
@@ -64,5 +65,5 @@ export async function collectBrandMentions({brand,credentials,fetchImpl=fetch,no
   const sources=Object.fromEntries(platforms.map((platform,index)=>[platform,!jobs[platform]?"미연결":settled[index].status==="fulfilled"?"수집됨":"수집 실패"]));
   const rows=settled.flatMap((item,index)=>item.status==="fulfilled"&&Array.isArray(item.value)?item.value:[]);
   if(!platforms.some(platform=>sources[platform]==="수집됨"))throw new ApiError("PROVIDER_UNAVAILABLE","연결된 게시물 수집 API가 없거나 모두 실패했습니다.",503);
-  return {brand,since,until,capturedAt:until,sources,counts:Object.fromEntries(platforms.map(platform=>[platform,sources[platform]==="수집됨"?rows.filter(row=>row.platform===platform).length:null])),rows};
+  return scopedBrandMentions({brand,since,until,capturedAt:until,sources,counts:Object.fromEntries(platforms.map(platform=>[platform,sources[platform]==="수집됨"?rows.filter(row=>row.platform===platform).length:null])),rows},profile||{brandName:brand});
 }

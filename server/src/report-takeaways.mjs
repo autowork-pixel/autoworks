@@ -54,8 +54,8 @@ function takeaway(id, model, recommendations) {
     return {problem:subjects.join('와 ')+'에서 다음 소재에 참고할 표현을 찾아봤어요.',action:angles.length?(angles.length>1?angles.slice(0,-1).join(', ')+' 및 '+angles.at(-1):angles[0])+'를 강조한 사례가 있어요. 우리 제품의 구매 이유가 가장 잘 드러나는 방식 하나를 골라 새 광고를 만들어보세요.':'아래 광고의 문구와 구성을 살펴보세요. 우리 제품의 구매 이유가 가장 잘 드러나는 표현 하나를 골라 새 광고를 만들어보세요.'};
   }
   if(advice.length) {
-    const selected = id === 'trends' ? advice.find(row => row.target === model.brand) || advice[0] : advice[0];
-    return selected;
+    const selected = id === 'trends' ? advice.find(row => row.target === model.brand) : advice[0];
+    if (selected) return selected;
   }
   const defaults = {
     search:['현재 진단 조건에서 우선 점검할 검색어가 추려지지 않았어요.','목표 구매당 비용과 전환 추적을 확인하고, 비용이 큰 검색어부터 상세 수치를 살펴보세요.'],

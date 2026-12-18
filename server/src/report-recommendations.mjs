@@ -65,7 +65,7 @@ export function buildPlainRecommendations(model) {
   }
   for(const series of weeklySearchSeries(model.searchDaily||[])) {
     const lastDate=(model.searchDaily||[]).filter(row=>row.brand===series.brand).map(row=>row.date).sort().at(-1);
-    const weeks=series.weeks.filter(week=>{const end=new Date(week.week+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+6);return end.toISOString().slice(0,10)<=lastDate;});
+    const weeks=series.weeks.filter(week=>{const end=new Date(week.week+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+6);return Number.isFinite(week.value)&&end.toISOString().slice(0,10)<=lastDate;});
     if(weeks.length<2) continue;
     const previous=weeks.at(-2),current=weeks.at(-1);if(previous.value==null||current.value==null||Date.parse(current.week)-Date.parse(previous.week)!==7*86400000)continue;const change=divide(current.value-previous.value,previous.value,100);
     if(change==null) continue;

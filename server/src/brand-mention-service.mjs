@@ -14,7 +14,7 @@ export function createBrandMentionService({repository,keyManager,collect=collect
         const key=await keyManager.decryptDataKey({workspaceId: credentialScope(envelope,workspaceId),provider,encryptedDataKey:envelope.encryptedDataKey,keyVersion:envelope.keyVersion});
         try{credentials[provider]=decryptCredentialPayload({provider,envelope,plaintextDataKey:key})}finally{key.fill(0)}
       }
-      const result=await collect({brand:input.brand,credentials,onProviderCall:provider=>{if(Object.hasOwn(providerCalls,provider))providerCalls[provider]++;}});
+      const result=await collect({brand:input.brand,profile:reserved.profile,credentials,onProviderCall:provider=>{if(Object.hasOwn(providerCalls,provider))providerCalls[provider]++;}});
       const finished=await repository.finish({workspaceId,runId:reserved.runId,result,providerCalls});
       return{runId:reserved.runId,status:finished.status,reused:false,...result};
     }catch(error){await repository.finish({workspaceId,runId:reserved.runId,errorCode:error instanceof ApiError?error.code:"PROVIDER_UNAVAILABLE",providerCalls});throw error}

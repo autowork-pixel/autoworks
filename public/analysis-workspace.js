@@ -1,19 +1,20 @@
+import {mountCreativeVideo} from './creative-video.js?v=20261218-service-fixes';
 import {subscriptionPurchaseState} from './billing-state.js?v=20261217-ready';
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
 import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261216-category2";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
-import { customerReportDocument } from "./report-document.js?v=20261216-thumbnails";
+import { customerReportDocument } from "./report-document.js?v=20261218-service-fixes";
 
-export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences }) {
-  let generation = 0, abort;
+export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, db, onReportsChanged, saveDeliveryPreferences, assets=()=>[], loadAssetFile }) {
+  let generation = 0, abort, creativeEditor, pendingAssetPath="", pendingSourceKey="";
   const node = (tag, text = "") => { const item = document.createElement(tag); item.textContent = text; return item; };
-  function reset() { generation++; abort?.abort(); root.replaceChildren(); }
+  function reset() { creativeEditor?.destroy();creativeEditor=null; generation++; abort?.abort(); root.replaceChildren(); }
   async function load({ profile, projects, reports }, captured = context()) {
     reset(); const active = generation, valid = () => active === generation && current(captured);
     if (!captured.user || !captured.workspaceId || !profile?.brandName) return;
     abort = new AbortController(); const signal = abort.signal;
-    let project = analysisProject(projects, profile), resultHtml = "", busy = false, remainingRuns=null, paidAccess=false;
+    let project = analysisProject(projects, profile), projectCreation, resultHtml = "", busy = false, remainingRuns=null, paidAccess=false;
     const path = suffix => `${apiBase}/v1/workspaces/${encodeURIComponent(captured.workspaceId)}/${suffix}`;
     async function request(suffix, body) {
       if (!valid()) throw new Error("로그인 상태가 변경됐습니다.");
@@ -53,27 +54,32 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const cost=node("p","새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.");cost.className="analysis-cost";
     const connect=node("button","내 광고 계정 연결하기");connect.type="button";connect.dataset.open="connections";
     const actions=node("div");actions.className="analysis-actions";actions.append(submit,connect);
-    const updateCost=()=>{const count=[...controls.values()].filter(item=>item.check.checked&&!item.check.disabled).length;cost.textContent=count?`선택한 새 수집 ${count}개 · 공통 실행 ${count}회 차감 예정${remainingRuns===null?" · 남은 실행량 확인 필요":" · 현재 남은 실행 "+remainingRuns+"회"}. 저장된 결과 열람은 차감하지 않습니다.`:"새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.";};
+    const updateCost=()=>{const count=[...controls.values()].filter(item=>item.check.checked&&!item.check.disabled).length;cost.textContent=count?`선택한 새 수집 ${count}개 · 공통 실행 최대 ${count}회 차감 예정${remainingRuns===null?" · 남은 실행량 확인 필요":" · 현재 남은 실행 "+remainingRuns+"회"}. 24시간 이내 같은 조건의 성공 결과는 재사용하며 차감하지 않습니다.`:"새로 수집할 항목을 선택해주세요. 저장된 결과 열람은 실행량을 차감하지 않습니다.";};
     form.append(choices, settings, cost, actions, status, node("small", "새 수집은 구독과 사용량 한도 내에서 실행됩니다. 항목별 수집 기간과 출처는 결과에 표시합니다."), progress);
     const output = node("section"); output.className = "analysis-output"; output.hidden = true;
     const toolbar = node("div"); toolbar.className = "analysis-result-toolbar"; toolbar.append(node("h2", "분석 결과"));
-    const htmlButton = node("button", "HTML 다운로드"), pdfButton = node("button", "PDF 저장 / 인쇄"); htmlButton.type = pdfButton.type = "button";
+    const htmlButton = node("button", "HTML 다운로드"); htmlButton.type = "button";
     const frame = node("iframe"); frame.title = "브랜드 분석 결과"; frame.sandbox = "allow-scripts allow-modals"; frame.referrerPolicy = "no-referrer";
-    toolbar.append(htmlButton, pdfButton); output.append(toolbar, frame); const savedActions=node("div");savedActions.className="analysis-saved-actions";savedActions.append(node("span","새 수집 없이 이전 결과를 확인하려면"),saved);root.append(savedActions,form,output);
+    toolbar.append(htmlButton); output.append(toolbar, frame); const savedActions=node("div");savedActions.className="analysis-saved-actions";savedActions.append(node("span","새 수집 없이 이전 결과를 확인하려면"),saved);const creativeRoot=node("section");creativeRoot.className="creative-analysis-workspace";root.append(savedActions,form,creativeRoot,output);
     const updateConditions=()=>{const picked=[...controls.values()].filter(item=>item.check.checked);const ads=picked.some(item=>["meta","google","naver"].includes(item.id));const keywordNeeded=picked.some(item=>["seo","adtrends","references","influencers","instagram-creators","x-creators"].includes(item.id));
       settings.hidden=!ads&&!keywordNeeded;keywordFields.hidden=!keywordNeeded;adFields.hidden=!ads;keyword.disabled=!keywordNeeded;for(const input of [since,until,targetRoas,targetCpa])input.disabled=!ads;
       connect.hidden=![...controls.values()].some(item=>["meta","google","naver"].includes(item.id)&&item.available===false);
     };
     htmlButton.onclick = () => { if (!resultHtml || !valid()) return; const url = URL.createObjectURL(new Blob([resultHtml], { type: "text/html;charset=utf-8" })), link = node("a"); link.href = url; link.download = `${profile.brandName}-분석결과.html`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
-    pdfButton.onclick = () => frame.contentWindow?.postMessage({ type: "AUTOWORKS_PRINT" }, "*");
+
     const sections = () => withProduction([...new Set([...controls.values()].filter(item => item.check.checked).map(item => item.section || item.id))]);
     const withProduction = selected => selected.filter(id=>!["production","references","mentions"].includes(id));
     async function render(ids, selected) {
       const comparisonReportIds=previousAdSources(reports,ids,project.id);
       const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(selected.some(id=>["display","search"].includes(id))&&targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}),...(selected.some(id=>["display","search"].includes(id))&&targetCpa.value.trim()?{targetCpa:Number(targetCpa.value)}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}) });
       const html = await response.text(); if (!valid()) return;
-      resultHtml = customerReportDocument(html,{web:true}); frame.srcdoc = resultHtml; output.hidden = false;
+      resultHtml = customerReportDocument(html,{web:true,printable:false}); frame.srcdoc = resultHtml; output.hidden = false;
       output.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    async function ensureProject() {
+      if(project)return project;
+      if(!projectCreation)projectCreation=(async()=>{const value=await (await request("projects",{name:profile.brandName+" 분석",brandName:profile.brandName,keywords:profile.subKeywords||[]})).json();if(!valid())throw Error("로그인 상태가 변경됐습니다.");project={id:value.projectId||value.id,brandName:profile.brandName};if(!project.id)throw Error("브랜드 프로젝트를 준비하지 못했습니다.");projects.push(project);return project;})().finally(()=>{projectCreation=null;});
+      return projectCreation;
     }
     async function refreshReports() {
       const result = await sdk.getDocs(sdk.query(sdk.collection(db,"workspaces",captured.workspaceId,"reports"),sdk.orderBy("createdAt","desc"),sdk.limit(50)));
@@ -118,10 +124,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       status.textContent="선택한 항목을 분석하고 있어요. 완료된 항목부터 결과를 준비합니다.";
       const ids = [], selectedSections = [...new Set(selected.map(item=>item.section||item.id))];
       try {
-        if (!project) {
-          const result = await (await request("projects", { name: profile.brandName+" 분석", brandName: profile.brandName, keywords: profile.subKeywords || [] })).json();
-          project = { id: result.projectId, brandName: profile.brandName }; projects.push(project);
-        }
+        await ensureProject();
         for (const choice of selected) {
           if (!valid()) break;
           const entry = node("li", choice.title+" · 시작"); progress.append(entry);
@@ -132,7 +135,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
             if (result.status !== "succeeded") throw new Error("완료되지 않았습니다. 저장된 실행 이력을 확인해주세요.");
             const id = result.reportId || result.resultReportId || result.runId;
             if (id) ids.push(id); entry.textContent = choice.title+" · 완료";
-          } catch(error) { if(valid())entry.textContent=choice.title+" · "+error.message; if(["SUBSCRIPTION_REQUIRED","USAGE_LIMIT_EXCEEDED","AUTH_REQUIRED"].includes(error.code))throw error; }
+          } catch(error) { if(valid())entry.textContent=choice.title+" · "+error.message; if(["SUBSCRIPTION_REQUIRED","USAGE_LIMIT_EXCEEDED","EXTERNAL_WORK_LIMIT","AUTH_REQUIRED"].includes(error.code))throw error; }
         }
         if (valid() && ids.length) { await render(ids,selectedSections); await refreshReports(); status.textContent=`${ids.length}개 분석이 완료됐습니다. 완료되지 않은 항목은 위 진행 내역에서 확인할 수 있어요.`; }
         else if(valid())status.textContent="완료된 분석이 없습니다. 연결 상태와 항목별 안내를 확인해주세요.";
@@ -149,7 +152,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     };
     choices.onchange = () => { if (!busy){submit.disabled = ![...controls.values()].some(item=>item.available&&item.check.checked);updateCost();updateConditions();} };
     try{const month=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit'}).format(new Date());const [usage,plan]=await Promise.all([sdk.getDoc(sdk.doc(db,'workspaces',captured.workspaceId,'usage',month)),sdk.getDoc(sdk.doc(db,'workspaces',captured.workspaceId,'subscriptions','current'))]);if(!valid())return;const data=usage.exists()?usage.data():{};paidAccess=plan.exists()&&subscriptionPurchaseState(plan.data()).reason==="current";const limit=paidAccess?plan.data().runLimit:30;const used=data.runs??0,reserved=data.runsReserved??0;if([limit,used,reserved].every(n=>Number.isSafeInteger(n)&&n>=0))remainingRuns=Math.max(0,limit-used-reserved);}catch{}
-    const providers = [...new Set([...analysisChoices.flatMap(item=>item.providers),"apify","youtube"])], connected = {};
+    const providers = [...new Set([...analysisChoices.flatMap(item=>item.providers),"apify","youtube","openai"])], connected = {};
     await Promise.allSettled(providers.map(async provider => { try { connected[provider]=(await (await request(`provider-credentials/${provider}`)).json()).status==="active"; } catch { connected[provider]=false; } }));
     if (!valid()) return;
     controls.forEach(item => {
@@ -158,7 +161,11 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       const privateAccount=required.some(provider=>['meta-ads','google-ads','naver-searchad'].includes(provider));
       item.hint.textContent=!paidAccess&&item.id!=="trends"?"멤버십 이용 기간 확인 필요":item.available?(privateAccount?'내 광고 계정 연결됨':'오토웍스 제공'):(privateAccount?'내 광고 계정 연결 필요':'공통 데이터 연결 준비 중 · 운영자 확인 필요');
     });
+    if(paidAccess&&connected.openai){
+      creativeEditor=mountCreativeVideo({root:creativeRoot,projects,reports:()=>reports,request,valid,brandName:profile.brandName,assets,loadAssetFile,initialAssetPath:pendingAssetPath,ensureProject,onSaved:refreshReports});
+      if(pendingSourceKey)creativeEditor.selectAsset(pendingAssetPath,pendingSourceKey);pendingAssetPath="";pendingSourceKey="";
+    }else{creativeRoot.append(node("h3","04 자료실 원본 분석·소재 추천"),node("p",!paidAccess?"소재 추천은 멤버십 이용 기간에 실행할 수 있습니다.":"소재 AI 연결을 준비 중입니다. 운영자에게 문의해주세요."));}
     submit.disabled=true; updateCost();updateConditions(); status.textContent="선택한 항목만 새로 분석합니다.";
   }
-  return { load, reset };
+  return { load, reset, openCreative(assetPath="",sourceKey=""){pendingAssetPath=assetPath;pendingSourceKey=sourceKey;if(creativeEditor){creativeEditor.selectAsset(assetPath,sourceKey);pendingAssetPath="";pendingSourceKey="";}} };
 }
