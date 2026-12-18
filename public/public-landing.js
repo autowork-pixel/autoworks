@@ -4,11 +4,13 @@
   if (!demo) return;
 
   const tabs = [...demo.querySelectorAll("[data-demo-tab]")];
-  const panels = [...demo.querySelectorAll("[data-demo-panel]")];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+  const pauseButton = demo.querySelector("[data-demo-pause]");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let selected = 0;
   let timer = null;
   let inView = false;
+  let manualPause = false;
 
   function stop() {
     clearInterval(timer);
@@ -21,7 +23,7 @@
       tab.setAttribute("aria-selected", String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
     });
-    panels.forEach((panel, i) => { panel.hidden = i !== index; });
+    panels.forEach((panel, i) => { if (panel) panel.hidden = i !== index; });
   }
 
   function sync() {
@@ -29,17 +31,26 @@
     const paused = !inView || document.hidden || root.hidden;
     demo.classList.toggle("is-paused", paused);
     root.classList.toggle("motion-paused", document.hidden || root.hidden);
-    if (!paused) timer = setInterval(() => show((selected + 1) % tabs.length), 6000);
+    const autoPaused = manualPause || reduce.matches;
+    demo.classList.toggle("demo-auto-paused", autoPaused);
+    if (pauseButton) {
+      pauseButton.setAttribute("aria-pressed", String(autoPaused));
+      pauseButton.textContent = autoPaused ? "자동 넘김 시작" : "자동 넘김 멈춤";
+      pauseButton.disabled = reduce.matches;
+    }
+    if (!paused && !autoPaused) timer = setInterval(() => show((selected + 1) % tabs.length), 6000);
   }
 
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => {
+      manualPause = true;
       show(index);
       sync();
     });
     tab.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
+      manualPause = true;
       const index = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
         : (selected + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
       show(index);
@@ -48,11 +59,15 @@
     });
   });
 
+  pauseButton?.addEventListener("click", () => { manualPause = !manualPause; sync(); });
+  reduce.addEventListener("change", sync);
+
   document.addEventListener("visibilitychange", sync);
-  new IntersectionObserver(entries => {
+  if ("IntersectionObserver" in window) new IntersectionObserver(entries => {
     inView = entries[0].isIntersecting;
     sync();
-  }, { threshold: .2 }).observe(demo);
+  }, { threshold: .05 }).observe(demo);
+  else inView = true;
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["hidden"] });
   show(0);
   sync();

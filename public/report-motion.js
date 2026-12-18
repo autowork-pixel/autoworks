@@ -11,6 +11,7 @@ function initReportMotion(root=document){
  const ensureVisible=()=>targets.forEach(reveal);
  reduce.addEventListener("change",event=>{if(event.matches){ensureVisible();observer.disconnect();}});
  window.addEventListener("beforeprint",ensureVisible);
- window.addEventListener("pagehide",()=>observer.disconnect(),{once:true});
+ window.addEventListener("pagehide",()=>observer.disconnect());
+ window.addEventListener("pageshow",event=>{if(event.persisted&&!reduce.matches)targets.filter(el=>!el.classList.contains("report-motion-visible")).forEach(el=>observer.observe(el));});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>initReportMotion());else initReportMotion();

@@ -869,3 +869,18 @@ to {
 @media(max-width:1000px){.home-sa-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.home-sa-kpis strong{font-size:20px}}
 @media(max-width:650px){.home-sa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.home-sa-actions{grid-template-columns:1fr}.home-sa-footer{display:block}.home-sa-scroll{margin-bottom:22px}}
 @media(prefers-reduced-motion:no-preference){.demo-panel:not([hidden]) .home-sa-kpis article,.demo-panel:not([hidden]) .home-sa-actions article{animation:demo-result-enter .5s both}.demo-panel:not([hidden]) .home-sa-actions article:nth-child(2){animation-delay:.15s}}
+
+/* Keep all six demo controls visible on phones; selection pauses auto-advance. */
+#publicView.landing-v2 .demo-auto-paused .demo-tabs button[aria-selected=true] i{animation:none;width:100%}
+#publicView.landing-v2 [data-demo-pause]{min-height:36px;touch-action:manipulation}
+@media(max-width:760px){
+  #publicView.landing-v2 #sample,#publicView.landing-v2 .rv-detail{scroll-margin-top:128px}
+  #publicView.landing-v2 .demo-layout{display:block;min-height:0}
+  #publicView.landing-v2 .demo-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px;overflow:visible;border-right:0;border-bottom:1px solid #e2eae5}
+  #publicView.landing-v2 .demo-tabs button{min-width:0;min-height:56px;padding:10px 5px;text-align:center;touch-action:manipulation}
+  #publicView.landing-v2 .demo-tabs button>span{font-size:12px;line-height:1.45;margin:0;word-break:keep-all;overflow-wrap:normal}
+  #publicView.landing-v2 .demo-tabs strong{display:none}
+  #publicView.landing-v2 .demo-stage{min-height:0;padding:22px 18px}
+  #publicView.landing-v2 .demo-chrome{justify-content:space-between;gap:8px}
+  #publicView.landing-v2 [data-demo-pause]{font-size:11px;padding:6px 9px}
+}
