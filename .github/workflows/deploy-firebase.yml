@@ -49,7 +49,7 @@ jobs:
         run: node scripts/ensure-brand-storage.mjs
       - name: Configure private brand asset browser downloads
         if: inputs.configure_brand_storage
-        run: gcloud storage buckets update gs://autoworks-c9a6a.firebasestorage.app --cors-file=storage.cors.json --quiet
+        run: node scripts/ensure-brand-storage-cors.mjs
       - name: Configure public development API origin
         env:
           API_BASE: https://autoworks-api-dev-beh42zoxia-du.a.run.app
