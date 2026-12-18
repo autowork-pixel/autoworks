@@ -22,5 +22,6 @@ body:has(#publicView:not([hidden]))>.aw-site-header{display:flex;height:80px;pad
  .aw-site-header .public-categories{order:3;position:static;transform:none;display:flex;width:100%;height:56px;justify-content:space-around;align-items:center;border-top:1px solid #edf1ee;margin:0!important;font-size:13px}
  .aw-site-header .public-categories>a,.aw-site-header .public-categories summary{padding:14px 0}
  .aw-site-header .aw-site-login,.aw-site-header .login{min-height:38px;padding-inline:18px}
+ body:has(#publicView[hidden])>.aw-site-header{height:72px!important;min-height:72px}
 }
 @media print{.aw-site-header{display:none!important}.report-sample-page .report-tabs{top:0}}
