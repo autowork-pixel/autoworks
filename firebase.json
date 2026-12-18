@@ -3,7 +3,6 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
-  "storage": {"rules": "storage.rules"},
   "hosting": {
     "public": "public",
     "ignore": [
@@ -42,7 +41,8 @@
       }
     ]
   },
-  "storage": {
+  "storage": [{
+    "bucket": "autoworks-c9a6a.firebasestorage.app",
     "rules": "storage.rules"
-  }
+  }]
 }
