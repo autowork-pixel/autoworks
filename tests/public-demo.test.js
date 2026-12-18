@@ -26,7 +26,7 @@ test('all six menu controls open their own panel, including search exposure and 
 });
 test('manual selection stays visible until the customer resumes auto-advance',()=>{
   const f=fixture();f.visible();assert.equal(f.hasTimer(),true);
-  f.tabs[5].handlers.click();assert.equal(f.hasTimer(),false);
+  f.tabs.at(-1).handlers.click();assert.equal(f.hasTimer(),false);
   f.pause.handlers.click();assert.equal(f.hasTimer(),true);
   f.advance();assert.equal(f.panels.get('demo-search').hidden,false);
 });

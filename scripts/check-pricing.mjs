@@ -10,7 +10,8 @@ for(const [attribute,value] of [['monthly-price',plan.priceKrw],['run-limit',pla
   assert.match(cards[0][0],new RegExp(`data-${attribute}="${value}"`),'Public allowances must match the server catalog.');
 }
 assert.match(html,new RegExp(`<strong>${plan.priceKrw.toLocaleString('ko-KR')}</strong>`),'Visible price must match checkout.');
-assert.ok(html.includes(`브랜드 검색량 월 ${free.runLimit}회 · 키워드 조회 ${free.keywordLookupLimit}개`));
+assert.ok(html.includes(`월 ${free.runLimit}회, 키워드 조회 ${free.keywordLookupLimit}개`),'Keep free allowances in the FAQ.');
+assert.ok(!html.includes('class="pricing-oti"'),'The removed free-analysis promotional block must not return.');
 assert.ok(!/스탠다드|프리미엄|data-plan-id="(?:standard|premium)"/.test(html),'Do not advertise deferred paid tiers.');
 assert.ok(html.includes('부가세 포함') && html.includes('공개 콘텐츠 수집용 API 비용은 멤버십에 포함'));
 assert.equal(readFileSync('public/PretendardVariable.woff2').subarray(0,4).toString(),'wOF2','Serve a real font, not a download error page.');

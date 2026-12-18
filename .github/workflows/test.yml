@@ -30,6 +30,7 @@ jobs:
       - run: npm run test:html
       - run: node --test tests/report-onboarding.test.js
       - run: node --test tests/public-demo.test.js
+      - run: node --test tests/public-report-navigation.test.js
       - run: npm run test:pricing
       - run: npm run test:links
       - run: npm run test:security

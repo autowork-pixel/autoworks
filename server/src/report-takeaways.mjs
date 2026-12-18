@@ -2,7 +2,7 @@ import {searchAdTakeaway} from './search-ad-analysis.mjs';
 import { analyzeAdDepth, analyzeSearchDepth } from "./report-depth.mjs";
 import { analyzeCreativeLearning } from './creative-learning.mjs';
 
-export const REPORT_SECTION_ORDER = ['trends','display','seo','creative','influencers','search','agent'];
+export const REPORT_SECTION_ORDER = ['trends','display','search','seo','creative','influencers','agent'];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number = value => Number(value).toLocaleString('ko-KR',{maximumFractionDigits:1});
 

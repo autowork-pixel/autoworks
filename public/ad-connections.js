@@ -2,7 +2,7 @@ import { connectionGuides, createConnectionGuide } from "./ad-connection-guides.
 export const providerDefinitions = [
   { id:"naver-api-hub",title:"브랜드 검색 추이 · 네이버 DataLab",copy:"01 브랜드·SKU 검색 추이 · 데이터랩 사용 권한이 있는 키",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
   { id:"naver-search",title:"검색 노출 · 네이버 검색 API",copy:"03 블로그·웹 검색 노출 · 네이버 검색 API 권한",guide:"https://developers.naver.com/apps/",fields:[["clientId","Client ID","text"],["clientSecret","Client Secret","password"]]},
-  { id:"youtube",title:"YouTube 공개 데이터",copy:"01 언급 · 04 참고 영상 · 05 인플루언서 후보",guide:"https://console.cloud.google.com/apis/library/youtube.googleapis.com",fields:[["apiKey","YouTube Data API Key","password"]]},
+  { id:"youtube",title:"YouTube 공개 데이터",copy:"01 언급 · 05 참고 영상 · 06 인플루언서 후보",guide:"https://console.cloud.google.com/apis/library/youtube.googleapis.com",fields:[["apiKey","YouTube Data API Key","password"]]},
   { id:"openai",title:"OpenAI · 소재 AI 분석",copy:"성과·브랜드·프레임·트렌드에 근거한 수정안과 신규 아이디어",guide:"https://platform.openai.com/api-keys",fields:[["apiKey","OpenAI API Key","password"]]},
   { id: "meta-ads", title: "Meta 광고", copy: "내 Facebook·Instagram 광고 성과", guide: "https://developers.facebook.com/docs/marketing-api/get-started/", fields: [["accessToken", "Access Token", "password"], ["adAccountId", "광고 계정 ID", "text"]] },
   { id: "naver-searchad", title: "네이버 검색광고", copy: "캠페인별 광고비·클릭·전환 성과", guide: "https://searchad.naver.com/", fields: [["apiKey", "API 라이선스", "password"], ["secretKey", "Secret Key", "password"], ["customerId", "고객 ID", "text"]] },

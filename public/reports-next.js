@@ -4,8 +4,8 @@ import {memberAccountTab} from './member-account.js?v=20261217-ready';
 import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261218-service-fixes";
-import {createAdConnections} from "./ad-connections.js?v=20261217-ready";
-import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261218-service-fixes";
+import {createAdConnections} from "./ad-connections.js?v=20261218-order";
+import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261218-order";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-supportfold";
 const $ = id => document.getElementById(id);
 const state = { projects: [], user: null, workspaceId: null, generation: 0, assets: [], reports: [], upload: null, profilePayload: null, savedProfile: null };
@@ -152,7 +152,7 @@ async function renderAssets() {
         button.replaceWith(media);
       } catch { if (current(captured)) message("파일을 열지 못했어요. 저장소 연결과 권한을 확인해주세요."); }
     });
-    const analyze=textNode("button","04 소재 분석·수정 추천");analyze.type="button";analyze.addEventListener("click",()=>{if(!current(captured))return;openTab("overview");history.replaceState(null,"","#overview");analysisEditor?.openCreative(asset.path);});
+    const analyze=textNode("button","05 소재 분석·수정 추천");analyze.type="button";analyze.addEventListener("click",()=>{if(!current(captured))return;openTab("overview");history.replaceState(null,"","#overview");analysisEditor?.openCreative(asset.path);});
     card.append(button,analyze);
     $("assetList").append(card);
   }

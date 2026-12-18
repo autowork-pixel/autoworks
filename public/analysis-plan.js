@@ -43,4 +43,4 @@ export function buildAnalysisJob(id, { profile, projectId, keyword, since, until
   throw new Error("지원하지 않는 분석입니다.");
 }
 
-export const analysisGroups = [{"id":"trends","number":"01","title":"브랜드 검색량 추이","copy":"브랜드·SKU의 검색 수요와 최근 언급"},{"id":"display","number":"02","title":"디스플레이 광고","copy":"Meta·Google 광고 성과와 기존 소재 진단"},{"id":"seo","number":"03","title":"네이버 검색 노출","copy":"선택한 검색어에서 브랜드가 보이는 영역"},{"id":"creative","number":"04","title":"광고 소재 트렌드","copy":"공개 광고와 참고 영상에서 다음 소재 찾기"},{"id":"influencers","number":"05","title":"인플루언서 후보","copy":"플랫폼별 후보 10명과 공개 반응 비교"},{"id":"search","number":"06","title":"검색광고","copy":"네이버 검색광고의 비용·클릭·구매 성과"}];
+export const analysisGroups = [{"id":"trends","number":"01","title":"브랜드 검색량 추이","copy":"브랜드·SKU의 검색 수요와 최근 언급"},{"id":"display","number":"02","title":"디스플레이 광고","copy":"Meta·Google 광고 성과와 기존 소재 진단"},{"id":"search","number":"03","title":"검색광고","copy":"네이버 검색광고의 비용·클릭·구매 성과"},{"id":"seo","number":"04","title":"네이버 검색 노출","copy":"선택한 검색어에서 브랜드가 보이는 영역"},{"id":"creative","number":"05","title":"광고 소재 트렌드","copy":"공개 광고와 참고 영상에서 다음 소재 찾기"},{"id":"influencers","number":"06","title":"인플루언서 후보","copy":"플랫폼별 후보 10명과 공개 반응 비교"}];

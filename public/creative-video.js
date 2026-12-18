@@ -20,7 +20,7 @@ export async function sampleVideo(file){
 const sourceKey=r=>JSON.stringify([r.platform,r.currency,r.attributionWindow,r.accountId,r.campaignId,r.adGroupId,r.adId,...(r.conversionEventType?[r.conversionEventType]:[])]);
 export function mountCreativeVideo({root,projects,reports,request,valid,onSaved,assets=()=>[],brandName='',loadAssetFile,initialAssetPath='',ensureProject}){
   const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
-  const box=el('details');box.className='card';box.open=Boolean(initialAssetPath);box.append(el('summary','04 광고 소재 분석 · 자료실 원본으로 수정안과 신규 제작안 받기'));
+  const box=el('details');box.className='card';box.open=Boolean(initialAssetPath);box.append(el('summary','05 광고 소재 분석 · 자료실 원본으로 수정안과 신규 제작안 받기'));
   const form=el('form'),field=(label,input)=>{const row=el('label',label);row.append(input);form.append(row);return input;};
   form.append(el('p','자료실의 영상·이미지와 브랜드 정보, 최신 트렌드를 함께 분석합니다. 광고 성과는 선택해 연결할 수 있어요. 추천 실행 시 분석 1회가 차감됩니다.'));
   const availableProjects=()=>projects.filter(p=>!brandName||p.brandName===brandName);
@@ -100,7 +100,7 @@ export function mountCreativeVideo({root,projects,reports,request,valid,onSaved,
       const media=original?(original.type.startsWith('video/')?{video:await sampleVideo(original)}:{image:await sampleImage(original)}):{};
       if(!valid())return;status.textContent='원본·브랜드·트렌드를 연결해 수정안과 신규 소재를 추천하고 있어요.';
       const r=await request('creative-video-runs',{mode,projectId:project.value,...(selected?{sourceReportId:selected.reportId,sourceKey:selected.sourceKey}:{}),...(asset?{assetPath:asset.path}:{}),referenceReportIds,...media,facts:facts.value,audience:audience.value,callToAction:cta.value,confirmSource:true,idempotencyKey:crypto.randomUUID()});
-      const result=await r.json();if(!valid())return;status.textContent='분석·수정 추천을 저장했습니다. 날짜별 통합보고서의 04 광고 소재에서 다시 볼 수 있어요.';
+      const result=await r.json();if(!valid())return;status.textContent='분석·수정 추천을 저장했습니다. 날짜별 통합보고서의 05 광고 소재에서 다시 볼 수 있어요.';
       const pre=el('pre',result.markdown||'분석 이력에서 저장된 결과를 확인하세요.');pre.style.whiteSpace='pre-wrap';output.append(pre);await onSaved?.();window.dispatchEvent(new CustomEvent('autoworks-usage-refresh'));
     }catch(error){if(valid())status.textContent=error.message;}finally{if(valid())lock(false);}
   };

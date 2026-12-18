@@ -74,7 +74,7 @@ test("상세 보고서는 선택한 원본과 사용자 컨텍스트로 생성�
   assert.match(html,/상세 원본이 없습니다/);
   assert.throws(()=>normalizeDetailedReportRequest({...input,reportIds:["../other"]}));
 });
-test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서로 상세 계층을 생성한다",()=>{
+test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서로 상세 계층을 생성한다",()=>{
   const html=renderDetailedReport(createSampleModel());
   assert.equal((html.match(/role="tabpanel"/g)||[]).length,7);
   assert.match(html,/검색어별로 무엇을 조정할까요/);
@@ -96,7 +96,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 다섯 항목 순서
   assert.doesNotMatch(html,/id="tab-summary"|id="panel-summary"/);
   assert.equal((html.match(/class="report-takeaway"/g)||[]).length,6);
   assert.equal((html.match(/class="report-panel">(?:<div class="creative-response">)?<header class="report-takeaway/g)||[]).length,6);
-  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,5),['trends','display','seo','creative','influencers']);
+  assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,6),['trends','display','search','seo','creative','influencers']);
   assert.match(html,/먼저 이렇게 해보세요/);
   const axisTicks=[...html.matchAll(/<text class="chart-y-tick"[^>]*>([^<]+)<\/text>/g)];
   assert.ok(axisTicks.length>0);

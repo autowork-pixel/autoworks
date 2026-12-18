@@ -1,8 +1,8 @@
-import {mountCreativeVideo} from './creative-video.js?v=20261218-service-fixes';
+import {mountCreativeVideo} from './creative-video.js?v=20261218-order';
 import {subscriptionPurchaseState} from './billing-state.js?v=20261217-ready';
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import { previousAdSources } from "./report-comparison.js?v=20261208-depth2";
-import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261216-category2";
+import { analysisChoices, analysisGroups, analysisProject, buildAnalysisJob, latestAnalysisSources } from "./analysis-plan.js?v=20261218-order";
 import { brandSearchScope } from "./report-keywords.js?v=20261206";
 import { customerReportDocument } from "./report-document.js?v=20261218-service-fixes";
 
