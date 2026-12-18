@@ -25,6 +25,9 @@ test('사브 와·사브와 손을 잡은 항공기 글은 헤어 브랜드 확�
  assert.equal(mentionRelevance({...wrong,title:'사브 와 KAI 항공기'},profile),'uncertain');
  const result=scopedBrandMentions({sources:{Blog:'수집됨',Instagram:'수집 실패'},rows:[wrong,right]},profile);
  assert.equal(result.counts.Blog,1);assert.equal(result.counts.Instagram,null);assert.deepEqual(result.rows.map(row=>row.url),[right.url]);assert.equal(result.uncertainRows.length,1);
+ assert.equal(mentionRelevance({title:'사브와이비 헤어 후기'},profile),'uncertain');
+ assert.equal(mentionRelevance({title:'사브와와 무관한 항공기 youtube.com',platform:'Blog'},{...profile,snsYoutube:'https://www.youtube.com/@savwapro'}),'uncertain');
+ assert.equal(mentionRelevance({title:'@savwapro 헤어 사용 후기'},{...profile,snsInstagram:'https://www.instagram.com/savwapro/'}),'confirmed');
 });
 test('기존 저장 보고서도 관련성 필터를 적용하고 잘못된 확정 언급을 정정한다',async()=>{
  const service=createDetailedReportService({repository:{loadDetailedReportSources:async()=>({project:{brandName:'사브와'},profile:{brandName:'사브와',industry:'헤어'},reports:[{tool:'brand-mentions',query:'사브와',sources:{Blog:'수집됨'},counts:{Blog:1},rows:[{platform:'Blog',title:'스웨덴 사브와 항공기',url:'https://blog.naver.com/a/1'}]}]})}});
