@@ -1,6 +1,7 @@
 // The accepted detailed preview is the source for its compact demo summaries.
 // Do not run the older report-preview template here: it predates the newer sections.
 import { readFileSync, writeFileSync } from 'node:fs';
+import {visibilityDemoPanel} from '../public/search-visibility-demo.js';
 
 function section(html,id) {
   const marker=html.indexOf(`id="${id}"`);
@@ -33,8 +34,7 @@ for(const file of ['public/index.html','public/reports-next.html']) {
   const searchBody=heading('SEARCH INSIGHT','검색은 늘었지만, 경쟁사와의 차이는 남아 있어요.',change)+`<div class="demo-number"><strong>${searchValue}<small>회</small></strong><span>11/29 우리 브랜드 검색량</span></div><div class="demo-chart demo-matching-chart">${figure}</div><div class="demo-legend"><span>우리 브랜드</span><span>경쟁 A</span><span class="rival-b">경쟁 B</span></div>`+mentions+action(next(search))+link('preview-search','검색량 보고서 자세히 보기');
   html=html.replace(previous,panel('search','preview-search',searchBody));
 
-  const seoBody=heading('SEARCH VISIBILITY','공식 페이지와 사용 정보를 찾을 수 있나요?','블로그 · 웹문서')+'<div class="demo-number"><strong>3<small>위</small></strong><span>웹문서 검색 API에서 공식 페이지 확인</span></div><p>블로그에서는 공식 도메인이 포함된 글이 12위에 있어요.</p>'+action(next(seo))+link('preview-seo','검색 노출 보고서 자세히 보기');
-  html=html.replace(section(html,'demo-content'),panel('content','preview-seo',seoBody));
+  html=html.replace(section(html,'demo-content'),visibilityDemoPanel());
   html=html.replace('<span>콘텐츠의 기회</span><strong>다음 콘텐츠는<br>무엇이 좋을까요?</strong>','<span>검색 노출</span><strong>우리 브랜드는<br>어디에 보일까요?</strong>');
 
   const creatives=[...ads.matchAll(/<article class="rv-creative[^\"]*">([\s\S]*?)<\/article>/g)].map(([,block])=>({
