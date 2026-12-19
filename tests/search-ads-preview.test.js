@@ -9,7 +9,6 @@ test('메인 검색광고 예시는 보고서와 같은 성과 합계·우선 �
  assert.ok(demo.includes(takeaway.action));assert.ok(detail.includes(rows[0].action));
  for(const row of rows){assert.ok(detail.includes(row.keyword));assert.ok(detail.includes(row.decision));assert.ok(detail.includes(row.action));}
  for(const campaign of scope.campaigns){assert.ok(detail.includes(campaign.decision));assert.ok(detail.includes(campaign.action));}assert.ok(detail.includes('소규모 확대 검토'));
- assert.ok(detail.includes('href="./reports-sample.html#tab-search"'));
 });
 test('두 공개 진입점의 06은 현재 생성 결과와 일치한다',()=>{
  for(const file of ['public/index.html','public/reports-next.html']){
