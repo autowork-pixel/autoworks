@@ -26,6 +26,7 @@
     "test:server": "node --test server/test/*.test.mjs",
     "verify:hosting": "node scripts/verify-hosting.mjs",
     "build:pricing": "node scripts/build-pricing.mjs",
+    "build:service-pages": "node scripts/build-service-pages.mjs",
     "test:pricing": "node scripts/check-pricing.mjs"
   },
   "devDependencies": {
