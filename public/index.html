@@ -488,6 +488,7 @@ import {subscriptionPurchaseState,BILLING_CONSENT_VERSION} from "./billing-state
         document.getElementById("accountData").classList.toggle("visible", signedIn);
         document.getElementById("inquiries").classList.toggle("visible", signedIn);
         document.getElementById("accountDeletion").classList.toggle("visible", signedIn);
+        if (!signedIn && location.hash==="#agent") { showAuth(); authMessage.textContent="AI 에이전트 제작 문의를 접수하려면 로그인해주세요. 로그인 후 문의 작성 화면으로 이어집니다."; }
         resetAccountUi();
         if (signedIn) {
           try {

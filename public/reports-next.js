@@ -1,7 +1,7 @@
 import {createMemberArchive} from "./member-archive.js?v=20261217-ready";
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import {memberAccountTab} from './member-account.js?v=20261217-ready';
-import {mountAgentInquiry} from './agent-inquiry.js?v=20261214-agent';
+import {mountAgentInquiry,openAgentInquiry as routeAgentInquiry} from './agent-inquiry.js?v=20261220-entry';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
 import {customerReportDocument} from "./report-document.js?v=20261218-service-fixes";
 import {createAdConnections} from "./ad-connections.js?v=20261218-order";
@@ -32,7 +32,7 @@ function openTab(name) {
 }
 document.querySelectorAll("#memberView [data-tab]").forEach(button => button.addEventListener("click", () => {openTab(button.dataset.tab);history.replaceState(null,"", "#"+resolveReportTab(button.dataset.tab,state.savedProfile));}));
 document.getElementById("memberView")?.addEventListener("click",event=>{const button=event.target.closest("[data-open]");if(!button)return;openTab(button.dataset.open);history.replaceState(null,"","#"+resolveReportTab(button.dataset.open,state.savedProfile));});
-window.addEventListener("hashchange",()=>{if(state.user&&["overview","brand","connections","assets","archive","agent","subscription","support","subscriptionCard","paymentCard","accountData","inquiries","accountDeletion"].includes(location.hash.slice(1)))openTab(location.hash.slice(1));});
+window.addEventListener("hashchange",()=>{if(location.hash==="#agent"){openAgentInquiry();return;}if(state.user&&["overview","brand","connections","assets","archive","agent","subscription","support","subscriptionCard","paymentCard","accountData","inquiries","accountDeletion"].includes(location.hash.slice(1)))openTab(location.hash.slice(1));});
 window.addEventListener("autoworks-member-tab",event=>{if(state.user)openTab(event.detail);});
 window.addEventListener('message',event=>{
   if(event.data?.type!=='AUTOWORKS_OPEN_CREATIVE'||!state.user)return;
@@ -41,7 +41,8 @@ window.addEventListener('message',event=>{
 });
 const archiveEditor=createMemberArchive({root:$("archiveReports"),context,current,getSdk:()=>sdk,getDb:()=>db,apiBase:String(window.AUTOWORKS_API_BASE||'').replace(/\/$/,''),onReportsLoaded:(reports,actor)=>{if(current(actor)){state.reports=currentMemberReports(reports);updateWorkspaceStats();renderComposition();}}});
 const agentInquiry=mountAgentInquiry({context,current,getSdk:()=>sdk,getDb:()=>db,getBrand:()=>state.savedProfile?.brandName});
-document.querySelectorAll('[data-agent-open]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();location.hash='agent';if(state.user){openTab('agent');document.getElementById('memberView')?.scrollIntoView({behavior:'smooth'});}else document.getElementById('login')?.click();}));
+function openAgentInquiry(){routeAgentInquiry({user:state.user,openTab});}
+document.querySelectorAll('[data-agent-open]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();history.replaceState(null,'','#agent');openAgentInquiry();}));
 function addCompetitor(data = {}) {
   if ($("competitorFields").children.length >= 5) return;
   const row = document.createElement("div");
@@ -222,7 +223,7 @@ async function renderAccount(user,hostWorkspaceId=null) {
   $("accountLabel").textContent = user?.displayName || user?.email || "";
 
   if (!user) { if(location.hash==="#agent"){message("AI 에이전트 제작 문의를 접수하려면 로그인해주세요.");document.getElementById("agentInquiryIntro")?.scrollIntoView({behavior:"smooth"});}else message("브랜드 정보를 등록하고 웹에서 분석 결과를 확인하세요."); return; }
-  openTab("brand");
+  openTab(location.hash==="#agent"?"agent":"brand");
   const generation = state.generation;
   message("로그인 계정의 비즈니스 정보를 확인하고 있어요.");
   try {
@@ -253,7 +254,8 @@ async function renderAccount(user,hostWorkspaceId=null) {
     archiveEditor.load(captured,results[1].status==="fulfilled"?results[1].value:null);
     refreshCustomerTools(captured);
     openTab(location.hash.slice(1)||"overview");
-    message(results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 분석할 항목을 선택해주세요.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
+    if(location.hash==="#agent")openAgentInquiry();
+    message(location.hash==="#agent"?"자동화하고 싶은 업무와 회신 연락처를 남겨주세요. 브랜드 등록 없이도 문의할 수 있습니다.":results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 분석할 항목을 선택해주세요.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
   } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
 }
 async function login() {
