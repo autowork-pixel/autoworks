@@ -32,7 +32,7 @@ jobs:
       - run: node --test tests/public-demo.test.js
       - run: node --test tests/public-report-navigation.test.js
       - run: node --test tests/search-visibility-demo.test.js
-      - run: node --test tests/payment-review-checkout.test.js
+      - run: node --test tests/payment-review-checkout.test.js tests/checkout-flow.test.js
       - run: npm run test:pricing
       - run: npm run test:links
       - run: npm run test:security

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const home=await readFile(new URL("../public/index.html",import.meta.url),"utf8"),success=await readFile(new URL("../public/billing-success.html",import.meta.url),"utf8"),failure=await readFile(new URL("../public/billing-fail.html",import.meta.url),"utf8"),service=await readFile(new URL("../server/src/billing-service.mjs",import.meta.url),"utf8");
 assert.match(home,/id="subscriptionStartArea" hidden/,"서버가 연결되기 전에는 결제 시작을 노출하지 않아야 합니다.");
-assert.match(home,/id="subscriptionConsent" type="checkbox"/,"월 자동결제에 대한 명시적 동의를 받아야 합니다.");
+assert.doesNotMatch(home,/id="subscriptionConsent"/,"결제 안내로 이동하는 화면에서 실제 결제 동의를 중복으로 받지 않아야 합니다.");
 assert.match(home,/window\.location\.assign\("\.\/checkout\.html"\)/,"신규 결제는 카카오페이 정기결제 신청 흐름으로 이동해야 합니다.");
 assert.doesNotMatch(home,/TossPayments|requestBillingAuth/,"신규 고객에게 이전 카드 등록창을 실행하지 않아야 합니다.");
 assert.match(service,/workspaceId=\$\{encodeURIComponent\(workspaceId\)\}/,"결제 반환 URL은 완료 API의 워크스페이스를 포함해야 합니다.");
