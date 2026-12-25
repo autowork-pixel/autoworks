@@ -1,0 +1,3 @@
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs';import {publicFooter} from './public-footer.mjs';
+for(const file of readdirSync('public').filter(f=>f.endsWith('.html'))){const path='public/'+file;let html=readFileSync(path,'utf8');const footer=publicFooter();if(/<footer\b[^>]*>[\s\S]*?<\/footer>/.test(html))html=html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/,footer);else html=html.replace('</body>',footer+'</body>');if(!html.includes('./site-footer.css'))html=html.replace('</head>','<link rel="stylesheet" href="./site-footer.css?v=202612-payment-review"></head>');writeFileSync(path,html);}
+console.log('공개 페이지 하단 사업자 정보 상시 표시 동기화');

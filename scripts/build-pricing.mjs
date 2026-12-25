@@ -1,3 +1,4 @@
+import {publicFooter} from './public-footer.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { FREE_SEARCH_PLAN as free, STARTER_PLAN as plan } from '../server/src/plan-catalog.mjs';
 import {publicHeader,publicNavigation} from './public-header.mjs';
@@ -5,7 +6,7 @@ import {publicHeader,publicNavigation} from './public-header.mjs';
 const number = n => n.toLocaleString('ko-KR');
 const source = readFileSync('public/index.html','utf8');
 const navigation = publicNavigation(source);
-const footer = source.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
+const footer = publicFooter();
 const html = `<!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -25,7 +26,7 @@ ${publicHeader(navigation)}
       <div class="pricing-card-top"><span>유료 요금제는 하나</span><span class="pricing-plan-tag">월 구독</span></div><h2>오토웍스 멤버십</h2><p class="pricing-card-lead">우리 브랜드를 꾸준히 살펴보는 시작.</p><p class="pricing-amount"><strong>${number(plan.priceKrw)}</strong><span>원 / 월</span></p><p class="pricing-tax">부가세 포함 · 신규 구독 기준 · 매월 자동결제</p>
       <dl class="pricing-limits"><div><dt>등록 브랜드</dt><dd>${plan.projectLimit}개</dd></div><div><dt>공통 분석 실행</dt><dd>월 ${number(plan.runLimit)}회</dd></div><div><dt>검색 키워드 조회</dt><dd>월 ${number(plan.keywordLookupLimit)}개</dd></div></dl>
       <ul class="pricing-includes"><li>6개 분석 항목 중 필요한 항목 선택</li><li>분석 결과 열람과 기록 확인</li><li>통합 분석 결과 HTML 저장·인쇄/PDF 저장</li></ul>
-      <a class="pricing-primary" href="./index.html#getting-started">브랜드 등록하고 시작하기 <span aria-hidden="true">↗</span></a><p class="pricing-checkout-note">브랜드 등록만으로 결제되지 않아요.<br>로그인 후 제공 항목과 결제 조건을 확인하세요.</p>
+      <a class="pricing-primary" href="./checkout.html">월 정기결제 신청하기 <span aria-hidden="true">↗</span></a><p class="pricing-checkout-note">신청 정보와 자동결제 조건을 먼저 확인하세요.<br>현재 가맹 심사·연동 전으로 실제 결제는 진행되지 않습니다.</p>
     </article>
   </section>
   <section class="pricing-scope" aria-labelledby="scopeHeading"><div class="pricing-section-heading"><span class="pricing-label">이런 분석을 할 수 있어요</span><h2 id="scopeHeading">우리 브랜드에 필요한 항목을 골라보세요.</h2><p>연결한 계정과 제공된 데이터에 따라 분석할 수 있는 항목이 달라져요.</p></div>

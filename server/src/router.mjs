@@ -1,6 +1,7 @@
-export function createRouter({ publicHandler, workerHandler, recoveryHandler, budgetAlertHandler, oauthHandler, adminHandler, accountDeletionHandler, accountDeletionPurgeHandler, billingHandler, billingRenewalHandler }) {
+export function createRouter({ paymentReviewHandler, publicHandler, workerHandler, recoveryHandler, budgetAlertHandler, oauthHandler, adminHandler, accountDeletionHandler, accountDeletionPurgeHandler, billingHandler, billingRenewalHandler }) {
   if (![publicHandler, workerHandler, recoveryHandler].every(handler => typeof handler === "function")) throw new Error("Router configuration is incomplete");
   return (request, response) => {
+    if (/^\/v1\/payment-review\//.test(request.url || "") && paymentReviewHandler) return paymentReviewHandler(request,response);
     if (/^\/v1\/auth\//.test(request.url || "") && oauthHandler) return oauthHandler(request, response);
     if (/^\/v1\/admin\//.test(request.url || "") && adminHandler) return adminHandler(request, response);
     if (/^\/v1\/account-deletion-requests(?:\/|$)/.test(request.url || "") && accountDeletionHandler) return accountDeletionHandler(request, response);

@@ -1,3 +1,4 @@
+import {createPaymentReviewService,createPaymentReviewRepository,createPaymentReviewHandler} from './payment-review.mjs';
 import {createCreativeTrendPlanService} from './creative-trend-plan.mjs';
 import { createCreativeVideoService } from './creative-video-service.mjs';
 import { createCorsHandler } from "./cors-handler.mjs";
@@ -105,7 +106,8 @@ export function createApplication({ config, database, serverTimestamp, verifyIdT
   const billingHandler = config.tossBilling ? createCorsHandler({ allowedOrigins: config.allowedOrigins, handler: createBillingHandler({ verifyIdToken, service: createBillingService({ repository:billingRepository, provider:billingProvider, keyManager, clientKey:config.tossBilling.clientKey, webOrigin:config.allowedOrigins[0] }), logger }) }) : null;
   const billingRenewalHandler = config.tossBilling ? createBillingRenewalHandler({ verifyTaskRequest, service:createBillingRenewalService({ repository:billingRepository, provider:billingProvider, keyManager }), logger }) : null;
   const budgetAlertHandler = config.budgetDisplayName ? createBudgetAlertHandler({ verifyTaskRequest, service: createBudgetAlertService({ repository: createBudgetAlertRepository({ database, serverTimestamp }), expectedBudgetDisplayName: config.budgetDisplayName }), logger }) : null;
-  return createRouter({ publicHandler, workerHandler, recoveryHandler, budgetAlertHandler, oauthHandler, adminHandler, accountDeletionHandler, accountDeletionPurgeHandler, billingHandler, billingRenewalHandler });
+  const paymentReviewHandler=createCorsHandler({allowedOrigins:config.allowedOrigins,handler:createPaymentReviewHandler({service:createPaymentReviewService({repository:createPaymentReviewRepository(database)}),logger})});
+  return createRouter({ paymentReviewHandler, publicHandler, workerHandler, recoveryHandler, budgetAlertHandler, oauthHandler, adminHandler, accountDeletionHandler, accountDeletionPurgeHandler, billingHandler, billingRenewalHandler });
 }
 
 

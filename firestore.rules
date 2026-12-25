@@ -16,6 +16,9 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/systemAdmins/$(request.auth.uid)).data.enabled == true));
     }
 
+    match /paymentReviewAccounts/{accountId} { allow read, write: if false; }
+    match /paymentReviewSessions/{sessionId} { allow read, write: if false; }
+
     match /systemAdmins/{uid} { allow read, write: if false; }
     match /{path=**}/paymentSummaries/{summaryId} {
       allow get, list: if isAdmin();

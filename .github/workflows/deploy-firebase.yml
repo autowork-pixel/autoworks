@@ -34,6 +34,8 @@ jobs:
           node scripts/sync-search-ads-preview.mjs
           node scripts/sync-visibility-preview.mjs
           node scripts/build-service-pages.mjs
+          node scripts/build-checkout.mjs
+          node scripts/sync-public-footer.mjs
           node --test tests/search-ads-preview.test.js
           node --test tests/search-visibility-demo.test.js
       - run: npm run test:html
