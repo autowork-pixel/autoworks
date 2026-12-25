@@ -19,6 +19,15 @@ jobs:
           workload_identity_provider: projects/823085494995/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: autoworks-github-deploy@autoworks-c9a6a.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
-      - run: node scripts/provision-payment-review.mjs
+      - name: Provision review-only account using existing runtime permissions
+        shell: bash
         env:
           PAYMENT_REVIEW_PASSWORD: ${{ secrets.PAYMENT_REVIEW_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export PAYMENT_REVIEW_IMAGE="$(gcloud run services describe autoworks-api-dev --project autoworks-c9a6a --region asia-northeast3 --format='value(spec.template.spec.containers[0].image)')"
+          node scripts/provision-payment-review.mjs
+          JOB="aw-payment-review-$GITHUB_RUN_ID"
+          trap 'gcloud run jobs delete "$JOB" --project autoworks-c9a6a --region asia-northeast3 --quiet || true' EXIT
+          gcloud run jobs replace "$RUNNER_TEMP/payment-review-job.json" --project autoworks-c9a6a --region asia-northeast3 --quiet
+          gcloud run jobs execute "$JOB" --project autoworks-c9a6a --region asia-northeast3 --wait --quiet
