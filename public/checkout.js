@@ -1,4 +1,4 @@
-import {reviewCheckoutPayload,reviewSessionValid,applicationErrors} from './checkout-model.js';
+import {reviewCheckoutPayload,reviewSessionValid,applicationErrors} from './checkout-model.js?v=20261225-checkout-flow';
 
 const get=id=>document.getElementById(id);
 const steps=['planStep','informationStep','confirmationStep'];
