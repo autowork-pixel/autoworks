@@ -9,9 +9,9 @@ export const analysisChoices = [
   { id: "naver", title: "네이버 검색광고", providers: ["naver-searchad"], tool: "weekly-ad", section: "search" },
   { id: "adtrends", section:"creative", title: "소재 개선을 위한 공개 광고 표본", providers: ["apify"], tool: "ad-library" },
   { id: "seo", title: "네이버 검색 노출 · 블로그·웹", providers: ["naver-search"], tool: "naver-visibility" },
-  { id: "influencers", title: "YouTube 협업 계정 · 최대 10건", providers: ["youtube"], tool: "influencer-candidate" },
-  { id: "instagram-creators", title: "Instagram 협업 계정 · 최대 10건", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
-  { id: "x-creators", title: "X 협업 계정 · 최대 10건", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
+  { id: "influencers", title: "YouTube 협업 계정 · 그룹별 5명", providers: ["youtube"], tool: "influencer-candidate" },
+  { id: "instagram-creators", title: "Instagram 협업 계정 · 그룹별 5명", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
+  { id: "x-creators", title: "X 협업 계정 · 그룹별 5명", providers: ["apify"], tool: "influencer-candidate", section:"influencers" },
   { id: "references", section:"creative", title: "광고 소재 트렌드 참고 영상", providers: ["youtube"], tool: "content-reference" }
 ];
 
@@ -40,7 +40,7 @@ export function buildAnalysisJob(id, { profile, projectId, keyword, since, until
   if (id === "mentions") return { path: "brand-mention-runs", body: { ...base, brand } };
   if (id === "adtrends") return { path: "ad-library-runs", body: { ...base, keyword, country: "KR", source: "apify", mediaType: "all", limit: 20 } };
   if (id === "seo") return { path: "naver-visibility-runs", body: { ...base, brand, aliases: [], keywords: [keyword], officialDomains: [profile.website], resultCount: 20 } };
-  if (["influencers","instagram-creators","x-creators"].includes(id)) return { path: "influencer-candidate-runs", body: { ...base, brand, platform:({influencers:"YouTube","instagram-creators":"Instagram","x-creators":"X"})[id], keywords: [profile.industry].filter(Boolean), contextKeywords: (profile.subKeywords||[]).filter(value=>!value.replace(/\s/g,"").includes(brand.replace(/\s/g,""))).slice(0,5), subscriberMin: 1000, subscriberMax: 1000000, candidateCount: 10 } };
+  if (["influencers","instagram-creators","x-creators"].includes(id)) return { path: "influencer-candidate-runs", body: { ...base, brand, platform:({influencers:"YouTube","instagram-creators":"Instagram","x-creators":"X"})[id], keywords: [profile.industry].filter(Boolean), contextKeywords: (profile.subKeywords||[]).filter(value=>!value.replace(/\s/g,"").includes(brand.replace(/\s/g,""))).slice(0,5), subscriberMin: 10000, subscriberMax: 1000000, candidateCount: 10 } };
   if (id === "references") return { path: "content-reference-runs", body: { ...base, brand, category: profile.industry, keywords: [profile.industry], target: "같은 카테고리 제품에 관심 있는 고객", strengths: [], periodDays, collectCount: 10 } };
   throw new Error("지원하지 않는 분석입니다.");
 }

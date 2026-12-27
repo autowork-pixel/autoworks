@@ -1,3 +1,4 @@
+import {selectCandidateBands,CANDIDATE_BANDS} from './candidate-bands.mjs';
 import {analysisWindow,inWindow} from './analysis-period.mjs';
 import {marketTerms,marketTopicTerms,topicMatches,contentPerformance,marketDiscoveryQueries,isBrandAccount} from './market-discovery.mjs';
 import {excludeRecommended} from './recommendation-history.mjs';
@@ -12,7 +13,7 @@ export function candidateSearchPlan(input){
  const sceneRules=[[/가글|구강|치약|입냄새/,'파우치 털기','직장인 아침루틴'],[/수면|코골이|숙면/,'부부 일상 브이로그','침실 루틴'],[/뷰티|스킨|화장|세럼|보습/,'스킨케어 루틴','파우치 털기'],[/헤어|모발|스타일링|스프레이/,'헤어 스타일링','남자 머리 손질'],[/청소|세제|생활용품/,'자취방 청소 루틴','살림템 사용 후기']];
  const scenes=sceneRules.filter(([rule])=>keywords.some(k=>rule.test(k))).flatMap(([, ...terms])=>terms);
  const queries=[...new Set([...contexts,...scenes,...keywords,...keywords.map(k=>k+' 사용 후기')])].slice(0,12);
- return {discoveryBasis:'category-recent-performance',brand:input.brand,keywords,queries,query:queries[(input.searchOffset||0)%queries.length],periodDays:input.periodDays??7,platform:input.platform||'YouTube',searchOffset:input.searchOffset||0,batchSize:10};
+ return {discoveryBasis:'category-recent-performance',brand:input.brand,keywords,queries,query:queries[(input.searchOffset||0)%queries.length],periodDays:input.periodDays??7,platform:input.platform||'YouTube',searchOffset:input.searchOffset||0,batchSize:10,followerBands:CANDIDATE_BANDS};
 }
 const shortDuration=value=>{const m=String(value||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return Boolean(m&&(Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0))<=180);};
 const mean=values=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null;
@@ -72,5 +73,6 @@ export async function collectCandidateBatch({input,apiKey,apifyToken,excludedAcc
   }
  }
  rows=rows.map(r=>assessCandidate({...r,discoveryQuery:plan.query},{...input,contextKeywords:[...(input.contextKeywords||[]),plan.query]})).filter(r=>r.channelUrl);const unique=new Map(rows.map(r=>[r.channelUrl.toLowerCase().replace(/\/$/,''),r]));
- return {query:plan.query,searchPlan:plan,capturedAt,rows:[...unique.values()].filter(row=>row.collaborationDecision!=='제외 검토').sort((a,b)=>(b.collaborationDecision==='우선 검토')-(a.collaborationDecision==='우선 검토')||(b.performanceScore||0)-(a.performanceScore||0)||(b.categoryPostCount||0)-(a.categoryPostCount||0)).slice(0,10),usage,warnings,historyExcludedCount,collectionSummary:plan.platform==='YouTube'?'검색어별 최대 50건 · 최대 3개 검색어 · 중복 채널을 합친 뒤 후보 최대 10명':'검색 10건 이내 · 중복·범위 제외 후 실제 확보한 계정만 표시'};
+ const shortlist=selectCandidateBands([...unique.values()].filter(row=>row.collaborationDecision!=='제외 검토'&&row.categoryPostCount>0).sort((a,b)=>(b.collaborationDecision==='우선 검토')-(a.collaborationDecision==='우선 검토')||(b.performanceScore||0)-(a.performanceScore||0)||(b.categoryPostCount||0)-(a.categoryPostCount||0)),[plan.platform]);plan.followerGroups=shortlist.groups;
+ return {query:plan.query,searchPlan:plan,capturedAt,rows:shortlist.rows,usage,warnings,historyExcludedCount,collectionSummary:plan.platform==='YouTube'?'검색어별 최대 50건 · 최대 3개 검색어 · 중복 채널을 합친 뒤 후보 최대 10명':'검색 10건 이내 · 중복·범위 제외 후 실제 확보한 계정만 표시'};
 }

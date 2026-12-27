@@ -1,3 +1,4 @@
+import {CANDIDATE_MIN_FOLLOWERS,CANDIDATE_MAX_FOLLOWERS} from './candidate-bands.mjs';
 import {analysisPeriod} from './analysis-period.mjs';
 import {collectCandidateBatch} from './candidate-discovery.mjs';
 import { createHash } from "node:crypto";
@@ -18,7 +19,7 @@ export function normalizeInfluencerCandidateInput(body) {
   const list=(value,label)=>{if(value===undefined)return [];if(!Array.isArray(value)||value.length>5)throw new ApiError('INVALID_INPUT',label+'는 최대 5개입니다.');return [...new Set(value.map(v=>text(v,label,80)))];};
   const contextKeywords=list(body.contextKeywords,'생활 장면 키워드'),excludeKeywords=list(body.excludeKeywords,'제외 키워드');
   const searchOffset=body.searchOffset??0;if(!Number.isSafeInteger(searchOffset)||searchOffset<0||searchOffset>10000)throw new ApiError('INVALID_INPUT','검색 순서를 확인해주세요.');
-  return { periodDays:analysisPeriod(body.periodDays??7),platform,contextKeywords,excludeKeywords,searchOffset, projectId: body.projectId, brand: text(body.brand, "브랜드", 80), keywords, subscriberMin: body.subscriberMin, subscriberMax: body.subscriberMax, candidateCount: 10, idempotencyKey: body.idempotencyKey };
+  return { periodDays:analysisPeriod(body.periodDays??7),platform,contextKeywords,excludeKeywords,searchOffset, projectId: body.projectId, brand: text(body.brand, "브랜드", 80), keywords, subscriberMin: CANDIDATE_MIN_FOLLOWERS, subscriberMax: CANDIDATE_MAX_FOLLOWERS, candidateCount: 10, idempotencyKey: body.idempotencyKey };
 }
 
 export function influencerCandidateDigest(input) {
