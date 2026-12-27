@@ -349,5 +349,5 @@ $("composeReport").addEventListener("submit",async event=>{
     const frame=document.createElement("iframe");frame.title="선택한 분석 결과";frame.sandbox="allow-scripts allow-modals";frame.referrerPolicy="no-referrer";frame.style.cssText="width:100%;height:85vh;border:1px solid #dce3eb";frame.srcdoc=customerReportDocument(html,{web:true});$("compositionOutput").replaceChildren(frame);
     $("composeStatus").textContent="선택한 분석 결과를 아래에 표시했어요. 파일 저장은 분석하기 화면에서 선택할 수 있습니다.";
   }catch(error){if(current(captured))$("composeStatus").textContent=error.message;}
-  finally{if(current(captured))renderCompositionSources();}
+  finally{composePeriod.disabled=false;if(current(captured))renderCompositionSources();}
 });
