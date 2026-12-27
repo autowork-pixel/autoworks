@@ -60,7 +60,7 @@ function takeaway(id, model, recommendations) {
   const defaults = {
     search:['현재 진단 조건에서 우선 점검할 검색어가 추려지지 않았어요.','목표 구매당 비용과 전환 추적을 확인하고, 비용이 큰 검색어부터 상세 수치를 살펴보세요.'],
     seo:['현재 원본에서 우선 공략할 빈 영역을 확정하지 못했어요.','주력 검색어의 기기·영역별 노출을 확인하고, 브랜드와 잘 맞는 영역부터 콘텐츠를 보강하세요.'],
-    trends:['비교할 연속 주차의 검색량이 충분하지 않아요.','같은 검색어·출처·기준의 일별 데이터를 더 모은 뒤 완전한 주끼리 비교하세요.']
+    trends:model.analysisWindow?['선택 기간과 이전 동일 기간을 비교할 검색량이 충분하지 않아요.','선택한 최근 '+model.analysisWindow.periodDays+'일과 이전 동일 기간의 미집계 날짜를 확인하세요. 과거의 다른 기간으로 대신 비교하지 않습니다.']:['비교할 연속 주차의 검색량이 충분하지 않아요.','같은 검색어·출처·기준의 일별 데이터를 더 모은 뒤 완전한 주끼리 비교하세요.']
   };
   const fallback = defaults[id];
   return fallback ? {problem:fallback[0],action:fallback[1]} : missing;

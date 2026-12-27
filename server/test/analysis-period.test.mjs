@@ -26,7 +26,7 @@ test('every collection choice receives the same selected window and rejected per
 test('old complete October weeks cannot stand in for a missing December period',()=>{
  const rows=[];for(let d=0;d<14;d++)rows.push({brand:'사브와',date:new Date(Date.UTC(2026,9,5+d)).toISOString().slice(0,10),value:20,basis:'추정',unit:'추정 검색 건',source:'test'});
  const model=scopeReportPeriod({brand:'사브와',generatedAt:'2026-12-27T01:00:00Z',selected:['trends'],searchDaily:rows,searchMonthly:[],availability:{trends:true}},7,'2026-12-26');assert.equal(periodSearchSummary(model).current,null);assert.equal(periodSearchSummary(model).previous,null);assert.equal(buildPlainRecommendations(model).some(row=>row.section==='trends'),false);
- const h=renderDetailedReport(model);assert.match(h,/미집계 날짜/);assert.doesNotMatch(h,/10\.6%|2026-10-05|주간 합계로 보는 긴 흐름/);assert.match(h,/최근 7일/);
+ const h=renderDetailedReport(model);assert.match(h,/미집계 날짜/);assert.doesNotMatch(h,/10\.6%|2026-10-05|주간 합계로 보는 긴 흐름|연속 주차|완전한 주끼리/);assert.match(h,/최근 7일/);
 });
 test('incomplete period totals remain unknown while complete observed zeroes are valid',()=>{
  const rows=Array.from({length:6},(_,d)=>({brand:'브랜드',date:new Date(Date.UTC(2026,11,21+d)).toISOString().slice(0,10),value:0}));
