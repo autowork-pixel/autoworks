@@ -18,7 +18,7 @@ test('creator discovery merges three bounded searches before choosing ten distin
  let searches=0,hydrated=0;
  const result=await collectCandidateBatch({input:{...input,platform:'YouTube',subscriberMin:1000,subscriberMax:100000,searchOffset:0},apiKey:'secret',now,fetchImpl:async raw=>{
   const u=new URL(raw);let items=[];
-  if(u.pathname.endsWith('/search')){const batch=searches++;assert.equal(u.searchParams.get('maxResults'),'10');items=Array.from({length:10},(_,i)=>({snippet:{channelId:'UC'+(batch*10+i)}}));}
+  if(u.pathname.endsWith('/search')){const batch=searches++;assert.equal(u.searchParams.get('maxResults'),'50');items=Array.from({length:10},(_,i)=>({snippet:{channelId:'UC'+(batch*10+i)}}));}
   else if(u.pathname.endsWith('/channels')){const ids=u.searchParams.get('id').split(',');hydrated=ids.length;items=ids.map(id=>({id,snippet:{title:'헤어 창작자 '+id,description:'머리 손질'},statistics:{subscriberCount:'5000'},contentDetails:{relatedPlaylists:{uploads:id}}}));}
   else if(u.pathname.endsWith('/playlistItems'))items=Array.from({length:3},(_,i)=>({contentDetails:{videoId:'video00000'+i}}));
   else if(u.pathname.endsWith('/videos'))items=u.searchParams.get('id').split(',').map(id=>({...video(id,2000,'2026-12-10'),contentDetails:{duration:'PT30S'}}));

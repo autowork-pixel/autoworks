@@ -53,3 +53,10 @@ test('노출 없음·관련성 부족·광고 미확인을 서로 구분하고 �
  const h=naverVisibilityReport([],{measurements:createSampleModel().visibility});
  assert.ok(!h.includes('검색어별 첫 화면 점유'));assert.ok(!h.includes('검색량 × 브랜드 적합성'));
 });
+
+
+test('실제 API 결과 목록은 검색어별로 시각화하고 미보관 순위는 다른 브랜드로 꾸미지 않는다',()=>{
+ const rows=[{keyword:'제품 A',web:{rank:2,title:'공식 A',url:'https://example.com',results:[{rank:1,title:'일반 A',url:'https://other.test',owned:false},{rank:2,title:'공식 A',url:'https://example.com',owned:true}]}},{keyword:'제품 B',web:{rank:6,title:'공식 B',url:'https://example.com/b'}}];
+ const h=naverVisibilityReport(rows);
+ assert.match(h,/id="seo-api-detail-1" hidden/);assert.match(h,/수집한 검색 결과 2개 펼치기/);assert.match(h,/실제 통합검색 화면 캡처가 아닙니다/);assert.match(h,/현재 네이버 검색 화면 열기/);assert.match(h,/기존 보관본에는 공식 결과의 순위만/);assert.doesNotMatch(h,/경쟁 브랜드 A|자사 2 \/ 6칸/);
+});
