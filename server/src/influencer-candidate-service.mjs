@@ -11,7 +11,7 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
     if (reserved.reused) return reserved;
     let providerCalled = false;
     try {
-      const history=repository.loadInfluencerRecommendationHistory?await repository.loadInfluencerRecommendationHistory({workspaceId,uid,projectId:input.projectId,platform:input.platform||'YouTube'}):{windowDays:90,sourceReportCount:0,legacyReportCount:0,platformRunCount:0,accountKeys:[]};
+      const history=repository.loadInfluencerRecommendationHistory?await repository.loadInfluencerRecommendationHistory({workspaceId,uid,projectId:input.projectId,platform:input.platform||'YouTube'}):{windowDays:30,sourceReportCount:0,legacyReportCount:0,platformRunCount:0,accountKeys:[]};
       const sourceContext=repository.loadDetailedReportSources?await repository.loadDetailedReportSources({workspaceId,uid,projectId:input.projectId,reportIds:[]}):null;
       const brandAccountNames=sourceContext?.profile?.brandName===input.brand&&sourceContext?.project?.brandName===input.brand?[input.brand,...(sourceContext.profile.competitors||[]).map(row=>row.name).filter(Boolean)]:[input.brand];
       const provider=input.platform&&input.platform!=="YouTube"?"apify":"youtube";
@@ -27,7 +27,7 @@ export function createInfluencerCandidateService({ repository, keyManager, searc
       const unidentified = candidates.filter(row=>!row.channelUrl).map(row=>({...row, selectionReason:"계정 식별 정보가 없어 수집원을 확인해야 합니다.",collectionStatus:"식별 정보 보완 필요"}));
       const filtered=excludeRecommended([...rankCandidates(identified,input),...unidentified],history.accountKeys);
       result.rows=filtered.rows.slice(0,10);
-      result.recommendationHistory={windowDays:90,sourceReportCount:history.sourceReportCount,legacyReportCount:history.legacyReportCount,excludedCount:(result.historyExcludedCount||0)+filtered.excludedCount};
+      result.recommendationHistory={windowDays:30,sourceReportCount:history.sourceReportCount,legacyReportCount:history.legacyReportCount,excludedCount:(result.historyExcludedCount||0)+filtered.excludedCount};
       result.recommendedAccounts=recommendedAccounts(result.rows);
       result.recommendedAccountIds=result.recommendedAccounts.map(r=>r.key);
       const finished = await repository.finishInfluencerCandidateRun({ workspaceId, runId: reserved.runId, result, providerCalled });

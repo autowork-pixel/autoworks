@@ -1,5 +1,5 @@
 import {ApiError} from './domain.mjs';
-export const RECOMMENDATION_WINDOW_DAYS=90;
+export const RECOMMENDATION_WINDOW_DAYS=30;
 export const RECOMMENDATION_HISTORY_LIMIT=500;
 const platformName=value=>({youtube:'YouTube',instagram:'Instagram',x:'X',twitter:'X'})[String(value||'').toLowerCase()]||null;
 export function candidateIdentity(row){

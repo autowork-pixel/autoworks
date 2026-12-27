@@ -28,7 +28,7 @@ test("보고서 링크와 제목은 HTML 실행을 허용하지 않는다",()=>{
 });
 
 test("초 단위 SNS 게시일과 날짜 문자열을 처리하고 추적 URL 중복을 제거한다",async()=>{
-  const stamp=new Date("2026-12-06T18:00:00Z").getTime();
+  const stamp=new Date("2026-12-06T10:00:00Z").getTime();
   const calls=[];
   const result=await collectBrandMentions({brand:"우리 브랜드",credentials:{apify:{token:"private"}},now:()=>new Date("2026-12-07T12:00:00Z"),onProviderCall:name=>calls.push(name),fetchImpl:async url=>({ok:true,json:async()=>String(url).includes("threads-scraper")?[
     {url:"https://www.threads.net/@brand/post/abc?utm_source=x",text:"우리브랜드 후기",timestamp:stamp/1000},
@@ -37,10 +37,10 @@ test("초 단위 SNS 게시일과 날짜 문자열을 처리하고 추적 URL �
     {url:"https://www.threads.com/@brand/post/old",text:"우리 브랜드",timestamp:stamp/1000-10*86400}
   ]:[]})});
   assert.equal(result.counts.Threads,1);
-  assert.equal(result.rows[0].publishedAt,"2026-12-06T18:00:00.000Z");
+  assert.equal(result.rows[0].publishedAt,"2026-12-06T10:00:00.000Z");
   assert.equal(result.rows[0].url,"https://www.threads.com/@brand/post/abc");
   assert.deepEqual(calls,["apify","apify","apify"]);
-  assert.match(brandMentionReport(result),/2026-12-07/);
+  assert.match(brandMentionReport(result),/2026-12-06/);
 });
 
 test("본문에서 브랜드를 찾되 비정상 공급자 응답은 0건으로 표시하지 않는다",async()=>{

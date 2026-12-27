@@ -327,6 +327,7 @@ function renderCompositionSources() {
   }
   $("composeSubmit").disabled=!items.length||!state.user||!window.AUTOWORKS_API_BASE;
 }
+const composePeriod=document.createElement("select");composePeriod.setAttribute("aria-label","보고서 전체 분석 기간");for(const days of [3,7,30])composePeriod.append(new Option("최근 "+days+"일",String(days)));composePeriod.value="7";const composePeriodLabel=document.createElement("label");composePeriodLabel.textContent="전체 분석 기간";composePeriodLabel.append(composePeriod);$("composeProject").closest("label")?.after(composePeriodLabel);
 $("composeProject").addEventListener("change",renderCompositionSources);
 $("composeReport").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -340,7 +341,7 @@ $("composeReport").addEventListener("submit",async event=>{
   try {
     const token=await captured.user.getIdToken();
     const base=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
-    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,sections,...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetRoas?{targetRoas:Number(targetRoas)}:{}),...(targetCpa?{targetCpa:Number(targetCpa)}:{})})});
+    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,periodDays:Number(composePeriod.value),sections,...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetRoas?{targetRoas:Number(targetRoas)}:{}),...(targetCpa?{targetCpa:Number(targetCpa)}:{})})});
     if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
     const html=await response.text();
     if(!current(captured)||projectId!==$("composeProject").value)return;

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 
-const periodValues = new Set([7, 28, 180]);
+const periodValues = new Set([3, 7, 30]);
 const roundingValues = new Set([1, 10, 100]);
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/;
 

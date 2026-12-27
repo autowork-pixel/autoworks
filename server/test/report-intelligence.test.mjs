@@ -102,7 +102,7 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.ok(axisTicks.length>0);
   assert.ok(axisTicks.every(match=>!match[1].includes(".")&&match[0].includes('text-anchor="end"')));
   assert.doesNotMatch(html,/계정 진정도|의심 점수|조회수 작업 의심/);
-  assert.match(html,/지난주와 비교해 검색량/);
+  assert.match(html,/이전 동일 기간과 비교해 검색량/);
   assert.match(html,/AI 에이전트 제작 문의/);
 });
 
@@ -123,7 +123,7 @@ test("검색량 그래프는 일별·주간·채널 순서이고 각 그래프�
   const panel=html.slice(html.indexOf('id="panel-display"'),html.indexOf('id="panel-seo"'));
   assert.ok(panel.indexOf('kpis')<panel.indexOf('display-efficiency'));
   assert.ok(panel.indexOf('display-efficiency')<panel.indexOf('creative-explorer'));
-  assert.match(panel,/지난주/);
+  assert.match(panel,/이전 동일 기간/);
   assert.doesNotMatch(panel,/Google Ads|네이버 GFA|카카오모먼트/);
   const incomplete=renderDetailedReport({...model,displayRows:model.displayRows.map(row=>({...row,revenue:null}))});
   assert.match(incomplete,/일부 성과만 확인된 상태/);
@@ -144,7 +144,7 @@ test("두 주 메타 예시는 원본 주간 합계와 동일하고 효율·규�
  assert.equal(sum(model.displayRows,'conversions'),55);
  const h=renderDetailedReport(model),p=h.slice(h.indexOf('id="panel-display"'),h.indexOf('id="panel-seo"'));
  assert.doesNotMatch(p,/제공된 두 주 Meta HTML|우리 브랜드 광고계정 ·|2026-11-24 ~ 2026-11-30 →|클릭률 1.5% →|소재 4개 예시|관찰일 |소재 원본과 설정은/);
- assert.match(p,/지난주 1,536,649원 · -51.5%/);
+ assert.match(p,/이전 동일 기간 1,536,649원 · -51.5%/);
  assert.match(p,/\+68.9%p/);
  assert.match(p,/효율은 좋아졌지만 매출 총액은 줄었어요/);
  assert.match(p,/26개에서 12개/);

@@ -1,3 +1,5 @@
+import {analysisPeriod,analysisWindow} from './analysis-period.mjs';
+import {scopeReportPeriod} from './report-period.mjs';
 import {scopedBrandMentions} from './brand-mention-relevance.mjs';
 import {isBrandAccount} from './market-discovery.mjs';
 import {normalizeSearchRow} from './search-ad-analysis.mjs';
@@ -16,7 +18,8 @@ export function normalizeDetailedReportRequest(body) {
   if(targetCpa!=null&&(typeof targetCpa!=="number"||!Number.isFinite(targetCpa)||targetCpa<=0||targetCpa>1e10))throw new ApiError("INVALID_INPUT","목표 구매당 비용을 확인해주세요.");
   const target = body.targetRoas;
   if (target != null && (typeof target !== "number" || !Number.isFinite(target) || target <= 0 || target > 100000)) throw new ApiError("INVALID_INPUT","목표 ROAS는 0 초과 100,000 이하의 숫자로 입력해주세요.");
-  return {...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetCpa!=null?{targetCpa}:{}),...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
+  const periodDays=analysisPeriod(body.periodDays??7);if(body.until)analysisWindow(periodDays,new Date(),body.until);
+  return {periodDays,...(body.until?{until:body.until}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetCpa!=null?{targetCpa}:{}),...(target != null ? {targetRoas:target} : {}),projectId:body.projectId,reportIds:[...new Set(body.reportIds)],sections:[...new Set(body.sections)]};
 }
 export function createDetailedReportService({repository,contextStore,renderReport=renderDetailedReport,now=()=>new Date()}) {
   return {async render({workspaceId,uid,input}) {
@@ -49,7 +52,7 @@ export function createDetailedReportService({repository,contextStore,renderRepor
       if(report.adPerformance?.rows) {
         if(report.provider==='naver-searchad'&&!comparisonReports.length&&report.adPerformance.previousRows?.length)model.previousSearchRows.push(...report.adPerformance.previousRows.map(row=>normalizeSearchRow(row,{provider:report.provider,brand:project.brandName,granularity:'campaign',conversionEventType:'전체 전환 · 구매 전용 아님'})));
         if(report.provider==="naver-searchad") {model.searchRows.push(...report.adPerformance.rows.map(row=>normalizeSearchRow(row,{...report,brand:project.brandName,granularity:"campaign",conversionEventType:"전체 전환 · 구매 전용 아님"})));model.searchTermRows??=[];model.searchTermCoverage??=[];model.searchTermRows.push(...(report.adPerformance.searchTerms?.rows||[]).map(row=>normalizeSearchRow(row,{...report,brand:project.brandName})));model.searchTermCoverage.push(...(report.adPerformance.searchTerms?.coverage||[]));model.availability.search=true;}
-        else {model.displayRows.push(...report.adPerformance.rows);model.availability.display=true;}
+        else {model.displayRows.push(...report.adPerformance.rows.map(row=>({since:report.since,until:report.until,...row})));model.availability.display=true;}
       }
       if(report.provider==='naver-searchad'&&report.adPerformance?.keywordStats){
         const source=report.adPerformance.keywordStats;model.naverAutoSources??=[];
@@ -57,16 +60,16 @@ export function createDetailedReportService({repository,contextStore,renderRepor
         const shopping=(report.adPerformance.searchTerms?.rows||[]).filter(row=>row.adType==='SHOPPING');
         if(shopping.length)model.naverAutoSources.push({kind:'search-term',source:'api',adType:'SHOPPING',since:report.since,until:report.until,accountId:source.accountId,rows:shopping.map(row=>({...row,brand:project.brandName}))});
       }
-      if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country})));model.availability.adtrends=true;}
+      if(report.tool==="ad-library"&&Array.isArray(report.rows)&&inKeywordScope(report.query,scope)){model.adLibraryRows.push(...report.rows.map(row=>({...row,query:report.query,country:report.country,capturedAt:row.capturedAt||report.capturedAt})));model.availability.adtrends=true;}
       if(report.tool==="brand-mentions"&&Array.isArray(report.rows)){model.mentions=scopedBrandMentions({brand:report.query,since:report.since,until:report.until,sources:report.sources,counts:report.counts,rows:report.rows,uncertainRows:report.uncertainRows||[]},profile?.brandName===project.brandName?profile:{brandName:project.brandName});model.availability.mentions=true;}
       if(report.naverConsole&&report.analysis?.rawRows?.length){model.naverConsoleSources??=[];model.naverConsoleSources.push({...report.naverConsole,rows:report.analysis.rawRows.map(row=>({...row,brand:project.brandName}))});model.availability.search=true;}
       else if(report.analysis?.rawRows?.length) {if(report.adImport){model.displayRows.push(...report.analysis.rawRows.map(importedDisplayRow));model.availability.display=true;}else{model.searchRows.push(...report.analysis.rawRows.map(row=>normalizeSearchRow(row,{...report,brand:project.brandName})));model.availability.search=true;}}
-      if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements);model.availability.seo=true;}
+      if(report.surfaceMeasurements?.length) {model.visibility.push(...report.surfaceMeasurements.map(row=>({...row,capturedAt:row.capturedAt||report.capturedAt})));model.availability.seo=true;}
       if(report.tool==="naver-visibility"&&Array.isArray(report.rows)) {
-        const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:report.capturedAt}));
+        const rows=report.rows.filter(row=>inKeywordScope(row.keyword,scope)).map(row=>({...row,capturedAt:row.capturedAt||report.capturedAt}));
         model.visibilitySearchRows.push(...rows);if(rows.length)model.availability.seo=true;
       }
-      if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows.filter(row=>!isBrandAccount(row,model)));model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
+      if(report.tool==="influencer-candidate"&&Array.isArray(report.rows)) {model.candidates.push(...report.rows.filter(row=>!isBrandAccount(row,model)).map(row=>({...row,capturedAt:row.capturedAt||report.capturedAt})));model.candidateSearchPlan=report.searchPlan||null;model.candidateRecommendationHistory=report.recommendationHistory||null;model.availability.influencers=true;}
       if(report.tool==="content-reference"&&report.rows?.length) {
         model.referencesContent.push(...report.rows.filter(row=>(row.viewCount??0)>=50000).map(row=>({capturedAt:row.capturedAt||report.capturedAt||null,platform:row.platform||"YouTube",videoId:row.videoId||null,publishedAt:row.publishedAt||null,channelTitle:row.channelTitle||null,thumbnailUrl:row.thumbnailUrl||null,title:row.title||row.videoTitle||"제목 미제공",sourceUrl:row.sourceUrl||row.videoUrl||null,days:Number.isFinite(Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))?Math.floor((Date.parse(row.capturedAt||report.capturedAt)-Date.parse(row.publishedAt))/86400000):"미확인",views:row.viewCount??null,likes:row.likeCount??null,comments:row.commentCount??null,reaction:"공개 지표 확인",reason:"선택한 저장 결과",idea:"브랜드 적용 방향 검토 필요"})));model.availability.references=true;model.availability.adtrends=true;
       }
@@ -94,6 +97,8 @@ export function createDetailedReportService({repository,contextStore,renderRepor
     model.availability.trends=model.availability.trends||Boolean(model.mentions);
     model.availability.creative=model.availability.adtrends||model.adLibraryRows.length>0||model.referencesContent.length>0||model.creativeVideoAnalyses.length>0;
 
+    const latest=reports.flatMap(report=>[report.until?.slice(0,10),report.capturedAt?.slice(0,10),...(report.adPerformance?.rows||report.analysis?.rawRows||report.searchDaily||report.creativeVideoAnalysis?.sourceRows||[]).map(row=>row.date||row.until)]).filter(Boolean).sort().at(-1);
+    scopeReportPeriod(model,input.periodDays??7,input.until||latest);
     const html=renderReport(model);
     if(!snapshot)await contextStore?.capture({workspaceId,uid,input,profile,now:now()});
     return html;

@@ -22,7 +22,7 @@ const validBody = {
   brand: "오토웍스",
   competitors: [],
   keywords: ["마케팅 자동화"],
-  displayPeriodDays: 28,
+  displayPeriodDays: 30,
   roundingUnit: 10,
   idempotencyKey: "random-request-key-0001"
 };
@@ -75,7 +75,7 @@ test("광고 API 보고서는 인증과 31일 기간 검증 뒤 실행한다", a
     received = value; return { runId: "run-ad", status: "succeeded", rows: [{ platform: "meta-ads", cost: 1000 }] };
   } } }, async base => {
     const url = `${base}/v1/workspaces/workspace-a/ad-report-runs`;
-    const body = { projectId: "project-a", provider: "meta-ads", since: "2026-10-01", until: "2026-10-31", idempotencyKey: "random-request-key-0001" };
+    const body = { projectId: "project-a", provider: "meta-ads", since: "2026-10-01", until: "2026-10-30", idempotencyKey: "random-request-key-0001" };
     assert.equal((await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).status, 401);
     assert.equal((await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer token" },
       body: JSON.stringify({ ...body, since: "2026-09-01" }) })).status, 400);
@@ -128,7 +128,7 @@ test("화제 콘텐츠 수집은 인증과 제한된 조건 검증 뒤에만 호
   await withServer({ verifyIdToken: async () => ({ uid: "user-a" }), repository: {}, contentReferenceService: { run: async value => {
     received = value; return { runId: "run-a", status: "succeeded", rows: [{ title: "영상" }] };
   } } }, async base => {
-    const url = `${base}/v1/workspaces/workspace-a/content-reference-runs`, body = { projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "담당자", strengths: [], periodDays: 28, collectCount: 5, idempotencyKey: "random-request-key-0001" };
+    const url = `${base}/v1/workspaces/workspace-a/content-reference-runs`, body = { projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "담당자", strengths: [], periodDays: 30, collectCount: 5, idempotencyKey: "random-request-key-0001" };
     assert.equal((await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).status, 401);
     assert.equal((await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer token" }, body: JSON.stringify({ ...body, collectCount: 100 }) })).status, 400);
     const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer token" }, body: JSON.stringify(body) });

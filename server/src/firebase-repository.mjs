@@ -238,7 +238,7 @@ export const repository = {
         searchTerms={coverage:result.searchTerms.coverage||[],rowCount:rows.length,chunkCount:chunks.length,...(!chunks.length?{rows:[]}:{} )};
         for(const [index,items]of chunks.entries())transaction.set(workspace.collection('reports').doc(runId).collection('searchTerms').doc(String(index).padStart(3,'0')),{index,rows:items});
       }
-      if (succeeded && library) transaction.set(workspace.collection("reports").doc(runId), {runId,projectId:runDoc.data().projectId,tool:"ad-library",status:"ready",title:"광고 소재 트렌드",summary:`${result.rows.length}개 공개 광고 소재`,provider:result.provider,source:result.source,country:result.country,query:result.query,capturedAt:result.capturedAt,rows:result.rows,createdAt:timestamp});
+      if (succeeded && library) transaction.set(workspace.collection("reports").doc(runId), {runId,projectId:runDoc.data().projectId,tool:"ad-library",status:"ready",title:"광고 소재 트렌드",summary:`${result.rows.length}개 공개 광고 소재`,provider:result.provider,source:result.source,country:result.country,query:result.query,periodDays:result.periodDays??7,since:result.since??null,until:result.until??null,capturedAt:result.capturedAt,rows:result.rows,createdAt:timestamp});
       if (succeeded && !library) transaction.set(workspace.collection("reports").doc(runId), {
         runId, projectId: runDoc.data().projectId, tool: "weekly-ad", sourceType: "api", provider: result.provider,
         status: "ready", title: "주간 광고 API 분석", summary: `${result.rows.length}개 캠페인·일자 성과`,

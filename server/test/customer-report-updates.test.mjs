@@ -32,8 +32,8 @@ test("기존 수집 원본의 임의 일반 키워드는 새 통합 보고서에
   assert.match(html, /사브와엘릭서/);
   assert.match(html, /사브와텍스처라이저/);
   assert.doesNotMatch(html, /헤어스프레이|14,150|<footer[\s>]/);
-  assert.match(html, /SKU 검색량 · 일별/);
-  assert.match(html, /SKU 검색량 · 주간 합계/);
+  assert.match(html, /SKU 검색량 · 최근 7일/);
+  assert.match(html, /선택 기간 합계/);assert.doesNotMatch(html,/주간 합계로 보는 긴 흐름/);
   assert.doesNotMatch(html, /최근 30일 검색량|다른 대상의 실행 제안 보기/);
 });
 

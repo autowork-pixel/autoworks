@@ -1,8 +1,9 @@
+import {analysisWindow} from './analysis-period.mjs';
 import { marketTerms, marketTopicTerms, topicMatches, contentPerformance, marketDiscoveryQueries, TREND_MINIMUM_VIEWS } from './market-discovery.mjs';
 import { createHash } from "node:crypto";
 import { ApiError } from "./domain.mjs";
 
-const periods = new Set([7, 28, 90, 180]);
+const periods = new Set([3, 7, 30]);
 
 function cleanText(value, label, maximum) {
   if (typeof value !== "string" || !value.trim() || value.length > maximum || /[\u0000-\u001f\u007f]/.test(value)) {
@@ -71,14 +72,14 @@ export async function searchContentReferences({ input, apiKey, fetchImpl = fetch
   const capturedAt=now(),queries=marketDiscoveryQueries(input),seen=new Set(),found=new Map(),executed=[];
   if(!marketTerms(input).length)throw new ApiError("INVALID_INPUT","브랜드 설정에 제품 카테고리나 용도 키워드를 입력해주세요.");
   let extended=false;
-  for(const periodDays of [30,90]){
+  for(const periodDays of [input.periodDays]){
     if(found.size>=input.collectCount)break;
-    extended=periodDays===90;
-    const publishedAfter=new Date(capturedAt.getTime()-periodDays*86400000).toISOString();
+    extended=false;
+    const window=analysisWindow(periodDays,capturedAt),publishedAfter=window.startAt;
     for(const query of queries){
       if(found.size>=input.collectCount)break;
       const endpoint=new URL("https://www.googleapis.com/youtube/v3/search");
-      endpoint.search=new URLSearchParams({part:"snippet",type:"video",order:"viewCount",maxResults:"25",q:query,publishedAfter,regionCode:"KR",relevanceLanguage:"ko",safeSearch:"moderate",key:apiKey}).toString();
+      endpoint.search=new URLSearchParams({part:"snippet",type:"video",order:"viewCount",maxResults:"25",q:query,publishedAfter,publishedBefore:window.endAt,regionCode:"KR",relevanceLanguage:"ko",safeSearch:"moderate",key:apiKey}).toString();
       const search=await youtubeJson(endpoint,fetchImpl);executed.push({query,periodDays});
       const ids=[...new Set((Array.isArray(search?.items)?search.items:[]).map(item=>item?.id?.videoId).filter(id=>/^[A-Za-z0-9_-]{11}$/.test(id)&&!seen.has(id)))].slice(0,25);
       ids.forEach(id=>seen.add(id));if(!ids.length)continue;
@@ -94,13 +95,13 @@ export async function searchContentReferences({ input, apiKey, fetchImpl = fetch
           publishedAt:item.snippet.publishedAt||null,viewCount:views,likeCount:likes,commentCount:comments,
           engagementRate:views&&likes!=null&&comments!=null?Number(((likes+comments)/views*100).toFixed(2)):null,capturedAt:capturedAt.toISOString()};
         const performance=contentPerformance(row,capturedAt.getTime());
-        if(views<TREND_MINIMUM_VIEWS||!performance||!/[가-힣]/.test(row.title)||!topicMatches(row.title,marketTopicTerms(input)))continue;
+        if(!item.snippet.publishedAt||Date.parse(item.snippet.publishedAt)<Date.parse(publishedAfter)||Date.parse(item.snippet.publishedAt)>Date.parse(window.endAt)||views<TREND_MINIMUM_VIEWS||!performance||!/[가-힣]/.test(row.title)||!topicMatches(row.title,marketTopicTerms(input)))continue;
         found.set(item.id,{...row,performance,discoveryQuery:query,discoveryPeriodDays:periodDays});
       }
     }
   }
   const rows=[...found.values()].sort((a,b)=>(a.performance.ageDays>30)-(b.performance.ageDays>30)||b.performance.score-a.performance.score).slice(0,input.collectCount);
-  if(!rows.length)throw new ApiError("PROVIDER_NO_DATA","관련 주제로 최근 90일까지 탐색했지만 조회수 5만 이상인 한국어 카테고리 영상을 확보하지 못했습니다. 낮은 조회수로 채우지 않습니다.",404);
-  return {query:queries.join(" · "),publishedAfter:new Date(capturedAt.getTime()-(extended?90:30)*86400000).toISOString(),capturedAt:capturedAt.toISOString(),rows,
-    collectionPolicy:{minimumViews:TREND_MINIMUM_VIEWS,primaryDays:30,fallbackDays:90,expanded:extended,executedQueries:executed,maximumSearchCalls:6}};
+  if(!rows.length)throw new ApiError("PROVIDER_NO_DATA","관련 주제로 선택한 기간을 탐색했지만 조회수 5만 이상인 한국어 카테고리 영상을 확보하지 못했습니다. 낮은 조회수로 채우지 않습니다.",404);
+  return {query:queries.join(" · "),periodDays:input.periodDays,publishedAfter:analysisWindow(input.periodDays,capturedAt).startAt,capturedAt:capturedAt.toISOString(),rows,
+    collectionPolicy:{minimumViews:TREND_MINIMUM_VIEWS,primaryDays:input.periodDays,fallbackDays:null,expanded:extended,executedQueries:executed,maximumSearchCalls:6}};
 }

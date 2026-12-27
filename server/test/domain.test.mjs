@@ -7,7 +7,7 @@ const valid = () => ({
   brand: "오토웍스",
   competitors: ["경쟁사"],
   keywords: ["오토웍스", "브랜드 자동화"],
-  displayPeriodDays: 28,
+  displayPeriodDays: 30,
   roundingUnit: 10,
   idempotencyKey: "random-request-key-0001"
 });

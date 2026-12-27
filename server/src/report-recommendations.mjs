@@ -1,3 +1,4 @@
+import {periodSearchSummary} from './report-period.mjs';
 import { adCreativeKey, adPeerScope } from "./ad-report-scope.mjs";
 import { aggregateMetrics, analyzeSearch, analyzeVisibility, divide, rankCandidates, weeklySearchSeries } from "./report-intelligence.mjs";
 
@@ -63,14 +64,15 @@ export function buildPlainRecommendations(model) {
     const candidate=candidates[0],name=candidate.channelTitle||candidate.name||"첫 번째 후보";
     recommendations.push({section:"influencers",area:"인플루언서 후보",target:name,problem:candidate.matchedKeywords.length?"소개나 최근 글에서 우리 검색어 ‘"+candidate.matchedKeywords.join(", ")+"’가 확인돼요. 하지만 실제 협업 성과는 아직 몰라요.":"팔로워 수는 보이지만 우리 제품과 맞는 글의 근거는 부족해요.",action:candidate.matchedKeywords.length?"최근 게시물 3개를 열어 제품이 자연스럽게 등장할 자리를 확인하고, 연락 가능 여부와 예상 비용을 적어보세요.":"먼저 최근 게시물 3개에서 제품과 맞는 주제가 있는지 확인한 뒤 후보를 남겨보세요.",evidence:"플랫폼 "+candidate.platform+" · 팔로워 "+((candidate.subscriberCount??candidate.followers)==null?"미확인":number(candidate.subscriberCount??candidate.followers)),check:"최근 게시물 적합도·협업 가능 여부"});
   }
-  for(const series of weeklySearchSeries(model.searchDaily||[])) {
+  if(model.analysisWindow){const value=periodSearchSummary(model);if(value?.current!=null&&value?.previous>0){const change=divide(value.current-value.previous,value.previous,100);recommendations.push({section:"trends",area:"브랜드 검색량",target:model.brand,problem:"이전 동일 "+value.periodDays+"일 대비 추정 검색량이 "+number(Math.abs(change))+"% "+(change<0?"줄었어요.":"늘었어요."),action:"선택 기간의 광고·게시물과 변화를 함께 확인하세요.",evidence:value.previousSince+" ~ "+value.previousUntil+" → "+value.since+" ~ "+value.until,check:"같은 길이·같은 기준의 기간"});}}
+  for(const series of model.analysisWindow?[]:weeklySearchSeries(model.searchDaily||[])) {
     const lastDate=(model.searchDaily||[]).filter(row=>row.brand===series.brand).map(row=>row.date).sort().at(-1);
     const weeks=series.weeks.filter(week=>{const end=new Date(week.week+"T00:00:00Z");end.setUTCDate(end.getUTCDate()+6);return Number.isFinite(week.value)&&end.toISOString().slice(0,10)<=lastDate;});
     if(weeks.length<2) continue;
     const previous=weeks.at(-2),current=weeks.at(-1);if(previous.value==null||current.value==null||Date.parse(current.week)-Date.parse(previous.week)!==7*86400000)continue;const change=divide(current.value-previous.value,previous.value,100);
     if(change==null) continue;
     const falling=change<=-10;
-    recommendations.push({section:"trends",area:"브랜드 검색량",target:series.brand,problem:falling?"지난주와 비교해 검색량이 "+number(Math.abs(change))+"% 줄었어요.":"지난주와 비교해 검색량이 "+(change>=0?number(change)+"% 늘었어요.":number(Math.abs(change))+"% 줄었어요."),action:falling?"지난주에 올린 글과 광고가 줄었는지 날짜별로 확인하고, 반응이 좋았던 주제의 콘텐츠를 다시 시험해보세요.":"이번 주에 올린 콘텐츠와 광고 날짜를 검색량 그래프에 표시해보세요. 어떤 활동 뒤에 관심이 움직였는지 다음 주에도 확인하세요.",evidence:previous.week+" "+number(previous.value)+" → "+current.week+" "+number(current.value)+" ("+series.unit+")",check:"다음 완전 주의 같은 기준 검색량"});
+    recommendations.push({section:"trends",area:"브랜드 검색량",target:series.brand,problem:falling?"이전 동일 기간과 비교해 검색량이 "+number(Math.abs(change))+"% 줄었어요.":"이전 동일 기간과 비교해 검색량이 "+(change>=0?number(change)+"% 늘었어요.":number(Math.abs(change))+"% 줄었어요."),action:falling?"이전 기간에 올린 글과 광고가 줄었는지 날짜별로 확인하고, 반응이 좋았던 주제의 콘텐츠를 다시 시험해보세요.":"이번 주에 올린 콘텐츠와 광고 날짜를 검색량 그래프에 표시해보세요. 어떤 활동 뒤에 관심이 움직였는지 다음 주에도 확인하세요.",evidence:previous.week+" "+number(previous.value)+" → "+current.week+" "+number(current.value)+" ("+series.unit+")",check:"다음 완전 주의 같은 기준 검색량"});
   }
   const reference=(model.referencesContent||[]).filter(row=>Number.isFinite(row.views)).sort((a,b)=>b.views-a.views)[0];
   if(reference) recommendations.push({section:"references",area:"화제 콘텐츠",target:reference.title||"콘텐츠",problem:"참고 콘텐츠 중 이 게시물의 조회수가 높아요. 조회수만으로 우리 제품에도 통할지는 알 수 없어요.",action:"이 콘텐츠의 첫 장면과 설명 방식을 살펴보고, 우리 제품에 맞는 한 가지 장면만 골라 짧은 초안을 만들어보세요.",evidence:"플랫폼 "+(reference.platform||"미확인")+" · 조회 "+number(reference.views)+"회 · 게시 후 "+(reference.days??"미확인")+"일",check:"새 초안의 조회수와 댓글 내용"});

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { adReportDigest, normalizeAdReportInput } from "../src/ad-report.mjs";
 
-const valid = { projectId: "project-a", provider: "meta-ads", since: "2026-10-01", until: "2026-10-31", idempotencyKey: "random-request-key-0001" };
+const valid = { projectId: "project-a", provider: "meta-ads", since: "2026-10-01", until: "2026-10-30", idempotencyKey: "random-request-key-0001" };
 
-test("광고 보고서 입력은 매체와 31일 기간을 제한한다", () => {
+test("광고 보고서 입력은 매체와 3·7·30일 기간을 제한한다", () => {
   assert.deepEqual(normalizeAdReportInput(valid), valid);
   for (const body of [
     { ...valid, provider: "naver-gfa" },

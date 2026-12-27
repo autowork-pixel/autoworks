@@ -3,7 +3,7 @@ import test from "node:test";
 import { encryptCredentialPayload } from "../src/credential-crypto.mjs";
 import { createContentReferenceService } from "../src/content-reference-service.mjs";
 
-const input = { projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "담당자", strengths: [], periodDays: 28, collectCount: 5, idempotencyKey: "random-request-key-0001" };
+const input = { projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "담당자", strengths: [], periodDays: 30, collectCount: 5, idempotencyKey: "random-request-key-0001" };
 
 test("고객 YouTube 키로 검색하고 결과·사용량 정산에는 키를 남기지 않는다", async () => {
   const key = Buffer.alloc(32, 3);

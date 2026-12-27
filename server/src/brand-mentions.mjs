@@ -1,3 +1,4 @@
+import {analysisPeriod,analysisWindow} from './analysis-period.mjs';
 import {scopedBrandMentions} from './brand-mention-relevance.mjs';
 import {createHash} from "node:crypto";
 import {ApiError} from "./domain.mjs";
@@ -26,9 +27,9 @@ export function brandMentionLink(value,platform){
 const dateValue=value=>{if(value==null||value==="")return null;const numeric=typeof value==="number"||/^\d{10,13}$/.test(value)?Number(value):null;const date=new Date(numeric==null?value:numeric<1e12?numeric*1000:numeric);return Number.isFinite(date.getTime())?date.toISOString():null};
 export function normalizeBrandMentionInput(body){
   if(!body||typeof body.projectId!=="string"||typeof body.idempotencyKey!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(body.projectId)||!/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)||typeof body.brand!=="string"||!body.brand.trim()||body.brand.length>80||/[\u0000-\u001f\u007f]/.test(body.brand))throw new ApiError("INVALID_INPUT","브랜드명과 프로젝트를 확인해주세요.");
-  return {projectId:body.projectId,brand:body.brand.trim(),idempotencyKey:body.idempotencyKey};
+  return {periodDays:analysisPeriod(body.periodDays??7),projectId:body.projectId,brand:body.brand.trim(),idempotencyKey:body.idempotencyKey};
 }
-export const brandMentionDigest=input=>createHash("sha256").update(JSON.stringify({tool:"brand-mentions",projectId:input.projectId,brand:input.brand})).digest("hex");
+export const brandMentionDigest=input=>createHash("sha256").update(JSON.stringify({tool:"brand-mentions",projectId:input.projectId,brand:input.brand,periodDays:input.periodDays??7})).digest("hex");
 async function getJson(url,options,fetchImpl){let response;try{response=await fetchImpl(url,{...options,redirect:"error",signal:AbortSignal.timeout(130000)})}catch{throw new ApiError("PROVIDER_UNAVAILABLE","공개 게시물 수집에 연결하지 못했습니다.",503)}if(!response.ok)throw new ApiError(response.status===429?"PROVIDER_RATE_LIMIT":"PROVIDER_UNAVAILABLE","공개 게시물 수집이 완료되지 않았습니다.",502);return response.json().catch(()=>{throw new ApiError("PROVIDER_INVALID_RESPONSE","게시물 응답 형식이 올바르지 않습니다.",502)})}
 async function apify(actor,input,token,fetchImpl){return getJson(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?timeout=120&memory=1024&maxTotalChargeUsd=0.5`,{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify(input)},fetchImpl)}
 function normalizeRows(platform,items,brand,since,until){
@@ -48,8 +49,8 @@ function normalizeRows(platform,items,brand,since,until){
   return [...unique.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,platform==="Blog"?100:50);
 }
 function responseItems(data){if(!data||!Array.isArray(data.items))throw new ApiError("PROVIDER_INVALID_RESPONSE","게시물 응답 목록을 확인할 수 없습니다.",502);return data.items;}
-export async function collectBrandMentions({brand,profile,credentials,fetchImpl=fetch,now=()=>new Date(),onProviderCall=()=>{}}){
-  const captured=now(),until=captured.toISOString(),since=new Date(captured.getTime()-7*86400000).toISOString();
+export async function collectBrandMentions({brand,profile,periodDays=7,credentials,fetchImpl=fetch,now=()=>new Date(),onProviderCall=()=>{}}){
+  const captured=now(),window=analysisWindow(periodDays,captured),until=window.endAt,since=window.startAt;
   // Record attempts before fetch, including rate limits and transport errors. Never pass credentials to the meter.
   const metered=(provider)=>async(url,options)=>{onProviderCall(provider);return fetchImpl(url,options);};
   const jobs={};
@@ -65,5 +66,5 @@ export async function collectBrandMentions({brand,profile,credentials,fetchImpl=
   const sources=Object.fromEntries(platforms.map((platform,index)=>[platform,!jobs[platform]?"미연결":settled[index].status==="fulfilled"?"수집됨":"수집 실패"]));
   const rows=settled.flatMap((item,index)=>item.status==="fulfilled"&&Array.isArray(item.value)?item.value:[]);
   if(!platforms.some(platform=>sources[platform]==="수집됨"))throw new ApiError("PROVIDER_UNAVAILABLE","연결된 게시물 수집 API가 없거나 모두 실패했습니다.",503);
-  return scopedBrandMentions({brand,since,until,capturedAt:until,sources,counts:Object.fromEntries(platforms.map(platform=>[platform,sources[platform]==="수집됨"?rows.filter(row=>row.platform===platform).length:null])),rows},profile||{brandName:brand});
+  return scopedBrandMentions({brand,periodDays,since,until,capturedAt:captured.toISOString(),sources,counts:Object.fromEntries(platforms.map(platform=>[platform,sources[platform]==="수집됨"?rows.filter(row=>row.platform===platform).length:null])),rows},profile||{brandName:brand});
 }

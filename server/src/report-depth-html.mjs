@@ -73,7 +73,7 @@ function searchDepth(model) {
 
 function demandDepth(model) {
   const d=analyzeSearchDemand(model.searchDaily||[],model.searchMonthly||[],model.brand);
-  return block('경쟁사와의 검색 격차가 좁혀졌나요?',kpis([['추적 검색어 내 자사 비중',pct(d.trackedShare),'전체 시장 점유율이 아닙니다.']])+table(['비교 검색어','이번 주 검색량 차이','전주 차이','격차 변화'],d.gaps.map(row=>[row.brand,signed(row.currentGap),signed(row.previousGap),row.previousGap==null?'비교 불가':signed(row.currentGap-row.previousGap)]))+text('비교 검색어−자사 검색량입니다.'));
+  return block('경쟁사와의 검색 격차가 좁혀졌나요?',kpis([['추적 검색어 내 자사 비중',pct(d.trackedShare),'전체 시장 점유율이 아닙니다.']])+table(['비교 검색어','선택 기간 검색량 차이','이전 기간 차이','격차 변화'],d.gaps.map(row=>[row.brand,signed(row.currentGap),signed(row.previousGap),row.previousGap==null?'비교 불가':signed(row.currentGap-row.previousGap)]))+text('비교 검색어−자사 검색량입니다.'));
 }
 
 function opportunityChart(rows) {

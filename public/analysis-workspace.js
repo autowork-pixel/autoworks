@@ -1,3 +1,4 @@
+import {analysisWindow} from './analysis-period.js?v=20261227-periods';
 import {mountCreativeVideo} from './creative-video.js?v=20261218-order';
 import {subscriptionPurchaseState} from './billing-state.js?v=20261217-ready';
 import {currentMemberReports} from './member-report-tools.js?v=20261215-operator';
@@ -20,7 +21,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       if (!valid()) throw new Error("로그인 상태가 변경됐습니다.");
       const token = await captured.user.getIdToken();
       if (!valid()) throw new Error("로그인 상태가 변경됐습니다.");
-      const response = await fetch(path(suffix), { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal });
+      const response = await fetch(path(suffix), { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(/(?:runs|creative-trend-plan)$/.test(suffix)?{...body,periodDays:Number(period.value)}:body) : undefined, signal });
       if (!response.ok) { const error = await response.json().catch(() => ({})); throw Object.assign(new Error(error.error?.message || "분석을 완료하지 못했습니다."), { code: error.error?.code }); }
       return response;
     }
@@ -29,8 +30,10 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const settings = node("div"); settings.className = "analysis-settings";
     const field = (title, control) => { const label = node("label", title); label.append(control); settings.append(label); return control; };
     const keyword = field("네이버 노출·공개 광고 점검 검색어", node("select")); brandSearchScope(profile).forEach(word => keyword.append(new Option(word, word)));
-    const since = field("광고 성과 시작일", node("input")); since.type = "date";
-    const until = field("광고 성과 종료일", node("input")); until.type = "date";
+    const since = document.createElement("input"); since.type="hidden";
+    const until = document.createElement("input"); until.type="hidden";
+    const period=field("전체 분석 기간",node("select"));for(const days of [3,7,30])period.append(new Option("최근 "+days+"일",String(days)));period.value="7";
+    const periodNote=node("p");const updatePeriod=()=>{const w=analysisWindow(Number(period.value));since.value=w.since;until.value=w.until;periodNote.textContent=w.since+" ~ "+w.until+" · 한국시간 어제까지 · 모든 항목에 적용";};period.onchange=updatePeriod;updatePeriod();
     const targetRoas = field("목표 ROAS (%) · 선택", node("input")); targetRoas.type="number";targetRoas.min="0.1";targetRoas.max="100000";targetRoas.step="any";targetRoas.placeholder="예: 200";
     const targetCpa=field("목표 구매당 비용 (원) · 선택",node("input"));targetCpa.type="number";targetCpa.min="1";targetCpa.max="10000000000";targetCpa.placeholder="예: 15000";
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
@@ -38,8 +41,8 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     end.setUTCDate(end.getUTCDate()-6); since.value = end.toISOString().slice(0,10);
     const keywordFields=node("div"),adFields=node("div"),adDates=node("div"),adOptions=node("details");keywordFields.className=adDates.className="analysis-settings";
     keywordFields.append(keyword.closest("label"));keywordFields.append(node("p","이 검색어는 네이버 노출·공개 광고 점검에 사용합니다. 트렌드 영상과 협업 후보는 등록한 업종("+profile.industry+")을 기준으로 찾습니다."));
-    adDates.append(since.closest("label"),until.closest("label"));adOptions.append(node("summary","광고 목표 설정 · 선택"),targetRoas.closest("label"),targetCpa.closest("label"));adFields.append(adDates,adOptions);
-    settings.className="analysis-conditions";settings.append(node("h3","2. 분석 조건"),keywordFields,adFields);settings.hidden=true;
+    adDates.append(since,until);adOptions.append(node("summary","광고 목표 설정 · 선택"),targetRoas.closest("label"),targetCpa.closest("label"));adFields.append(adDates,adOptions);
+    settings.className="analysis-conditions";settings.append(node("h3","2. 분석 조건"),period.closest("label"),periodNote,keywordFields,adFields);settings.hidden=true;
     const choices = node("fieldset"), legend = node("legend", "필요한 항목을 여러 개 선택할 수 있어요"); choices.className = "analysis-choices"; choices.append(legend);
     const controls = new Map();
     const groupNodes=new Map();
@@ -62,7 +65,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const frame = node("iframe"); frame.title = "브랜드 분석 결과"; frame.sandbox = "allow-scripts allow-modals"; frame.referrerPolicy = "no-referrer";
     toolbar.append(htmlButton); output.append(toolbar, frame); const savedActions=node("div");savedActions.className="analysis-saved-actions";savedActions.append(node("span","새 수집 없이 이전 결과를 확인하려면"),saved);const creativeRoot=node("section");creativeRoot.className="creative-analysis-workspace";root.append(savedActions,form,creativeRoot,output);
     const updateConditions=()=>{const picked=[...controls.values()].filter(item=>item.check.checked);const ads=picked.some(item=>["meta","google","naver"].includes(item.id));const keywordNeeded=picked.some(item=>["seo","adtrends","references","influencers","instagram-creators","x-creators"].includes(item.id));
-      settings.hidden=!ads&&!keywordNeeded;keywordFields.hidden=!keywordNeeded;adFields.hidden=!ads;keyword.disabled=!keywordNeeded;for(const input of [since,until,targetRoas,targetCpa])input.disabled=!ads;
+      settings.hidden=false;keywordFields.hidden=!keywordNeeded;adFields.hidden=!ads;keyword.disabled=!keywordNeeded;for(const input of [since,until,targetRoas,targetCpa])input.disabled=!ads;
       connect.hidden=![...controls.values()].some(item=>["meta","google","naver"].includes(item.id)&&item.available===false);
     };
     htmlButton.onclick = () => { if (!resultHtml || !valid()) return; const url = URL.createObjectURL(new Blob([resultHtml], { type: "text/html;charset=utf-8" })), link = node("a"); link.href = url; link.download = `${profile.brandName}-분석결과.html`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
@@ -71,7 +74,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
     const withProduction = selected => selected.filter(id=>!["production","references","mentions"].includes(id));
     async function render(ids, selected) {
       const comparisonReportIds=previousAdSources(reports,ids,project.id);
-      const response = await request("detailed-report", { projectId: project.id, reportIds: ids, sections: withProduction(selected), ...(selected.some(id=>["display","search"].includes(id))&&targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}),...(selected.some(id=>["display","search"].includes(id))&&targetCpa.value.trim()?{targetCpa:Number(targetCpa.value)}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}) });
+      const response = await request("detailed-report", { projectId: project.id, periodDays:Number(period.value), until:until.value, reportIds: ids, sections: withProduction(selected), ...(selected.some(id=>["display","search"].includes(id))&&targetRoas.value.trim() ? {targetRoas:Number(targetRoas.value)} : {}),...(selected.some(id=>["display","search"].includes(id))&&targetCpa.value.trim()?{targetCpa:Number(targetCpa.value)}:{}),...(comparisonReportIds.length?{comparisonReportIds}:{}) });
       const html = await response.text(); if (!valid()) return;
       resultHtml = customerReportDocument(html,{web:true,printable:false}); frame.srcdoc = resultHtml; output.hidden = false;
       output.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -87,7 +90,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       reports = currentMemberReports(result.docs.map(doc => ({ id: doc.id, ...doc.data() }))); onReportsChanged?.(reports,captured); return reports;
     }
     saved.onclick = async () => {
-      if (busy || !valid()) return; busy = true; saved.disabled = submit.disabled = true;
+      if (busy || !valid()) return; busy = true; period.disabled=true; saved.disabled = submit.disabled = true;
       output.hidden=true;resultHtml="";
       try {
         if (!project) throw new Error("아직 저장된 분석이 없습니다. 연결할 항목을 확인하고 첫 분석을 실행해주세요.");
@@ -98,7 +101,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
         if (!ids.length) throw new Error("선택한 항목에 저장된 결과가 없습니다. 새 분석을 실행해주세요.");
         await render(ids, selected); if (valid()) status.textContent = "저장된 최신 원본으로 분석했습니다. 새로 수집한 결과와 구분해 각 탭의 수집 날짜를 확인해주세요.";
       } catch(error) { if (valid()) status.textContent = error.message; }
-      finally { if (valid()) { busy = false; saved.disabled = false; submit.disabled = ![...controls.values()].some(item=>item.check.checked && !item.check.disabled); } }
+      finally { if (valid()) { busy = false; period.disabled=false; saved.disabled = false; submit.disabled = ![...controls.values()].some(item=>item.check.checked && !item.check.disabled); } }
     };
     const pause = ms => new Promise((resolve,reject) => { const done=()=>{signal.removeEventListener("abort",stop);resolve();}, timer=setTimeout(done,ms);function stop(){clearTimeout(timer);reject(new Error("분석 상태 확인을 중단했습니다."));} signal.addEventListener("abort",stop,{once:true}); });
     async function awaitRun(job, result, entry) {
@@ -118,8 +121,8 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
       if(remainingRuns!==null&&selected.length>remainingRuns){status.textContent="남은 실행량보다 선택한 항목이 많습니다. 항목을 줄이거나 저장된 결과를 확인해주세요.";return;}
       if (!selected.length) { status.textContent="연결된 분석 항목을 선택해주세요."; return; }
       const days = (Date.parse(until.value)-Date.parse(since.value))/86400000+1;
-      if (selected.some(item=>["meta","google","naver"].includes(item.id)) && (!Number.isFinite(days)||days<1||days>31||until.value>=today)) { status.textContent="광고 집계는 어제까지, 1~31일 범위로 선택해주세요."; return; }
-      busy = true; submit.disabled = saved.disabled = true; settings.querySelectorAll("input,select").forEach(item=>item.disabled=true); controls.forEach(item=>item.check.disabled=true); progress.replaceChildren();
+      if (selected.some(item=>["meta","google","naver"].includes(item.id)) && (!Number.isFinite(days)||![3,7,30].includes(days)||until.value>=today)) { status.textContent="집계 기간은 어제까지 최근 3일·7일·30일 중 선택해주세요."; return; }
+      busy = true; period.disabled=true; submit.disabled = saved.disabled = true; settings.querySelectorAll("input,select").forEach(item=>item.disabled=true); controls.forEach(item=>item.check.disabled=true); progress.replaceChildren();
       output.hidden=true;resultHtml="";
       status.textContent="선택한 항목을 분석하고 있어요. 완료된 항목부터 결과를 준비합니다.";
       const ids = [], selectedSections = [...new Set(selected.map(item=>item.section||item.id))];
@@ -129,7 +132,7 @@ export function createAnalysisWorkspace({ root, context, current, apiBase, sdk, 
           if (!valid()) break;
           const entry = node("li", choice.title+" · 시작"); progress.append(entry);
           try {
-            const job = buildAnalysisJob(choice.id, { profile, projectId: project.id, keyword: keyword.value, since: since.value, until: until.value, idempotencyKey: crypto.randomUUID() });
+            const job = buildAnalysisJob(choice.id, { profile, projectId: project.id, keyword: keyword.value, since: since.value, until: until.value, periodDays:Number(period.value), idempotencyKey: crypto.randomUUID() });
             const result = await awaitRun(job, await (await request(job.path,job.body)).json(), entry);
             if (!valid()) break;
             if (result.status !== "succeeded") throw new Error("완료되지 않았습니다. 저장된 실행 이력을 확인해주세요.");

@@ -1,3 +1,4 @@
+import {analysisPeriod,analysisWindow} from './analysis-period.mjs';
 import { ApiError } from "./domain.mjs";
 
 const euCountries = new Set(["DE", "FR", "IT", "ES", "NL", "BE", "IE", "AT", "SE", "DK", "FI", "PL", "PT", "GR", "CZ"]);
@@ -7,7 +8,7 @@ export function normalizeAdLibraryInput(body) {
     !["apify", "meta"].includes(body.source) || !["all", "image", "video"].includes(body.mediaType) ||
     !Number.isInteger(body.limit) || body.limit < 1 || body.limit > 50 || !/^[A-Z]{2}$/.test(body.country || "")) throw new ApiError("INVALID_INPUT", "광고 소재 검색 조건을 확인해주세요.");
   if (body.source === "meta" && !euCountries.has(body.country)) throw new ApiError("INVALID_INPUT", "공식 API의 일반 상업 광고는 EU 노출 국가를 선택해주세요. 국내 광고는 Apify 탐색을 이용하세요.");
-  return { projectId: body.projectId, idempotencyKey: body.idempotencyKey, keyword: body.keyword.trim(), country: body.country,
+  return { periodDays:analysisPeriod(body.periodDays??7), projectId: body.projectId, idempotencyKey: body.idempotencyKey, keyword: body.keyword.trim(), country: body.country,
     mediaType: body.mediaType, limit: body.limit, source: body.source, kind: "ad-library", provider: body.source === "meta" ? "meta-adlibrary" : "apify" };
 }
 
@@ -70,6 +71,6 @@ export async function fetchAdLibrary({ input, credentials, fetchImpl = fetch, no
   if (!response.ok) throw new ApiError(response.status === 429 ? "PROVIDER_RATE_LIMIT" : [400,401,403].includes(response.status) ? "PROVIDER_AUTH_FAILED" : "PROVIDER_UNAVAILABLE", "광고 라이브러리 접근 권한·잔액과 제공 범위를 확인해주세요.", 502);
   let payload;
   try { payload = await response.json(); } catch { throw new ApiError("PROVIDER_INVALID_RESPONSE", "광고 소재 응답을 읽지 못했습니다.", 502); }
-  const capturedAt = now().toISOString();
-  return { source: input.source, country: input.country, query: input.keyword, capturedAt, rows: mapAdLibraryRows(payload, { source: input.source, capturedAt, limit: input.limit }) };
+  const capturedAt = now().toISOString(),window=analysisWindow(input.periodDays??7,new Date(capturedAt));
+  return { source: input.source, country: input.country, query: input.keyword, capturedAt, periodDays:window.periodDays,since:window.since,until:window.until,rows: mapAdLibraryRows(payload, { source: input.source, capturedAt, limit: input.limit }).filter(row=>{const start=Date.parse(row.startDate||''),end=Date.parse(row.endDate||'');return Number.isFinite(start)&&start<=Date.parse(window.endAt)&&(row.active===true||Number.isFinite(end)&&end>=Date.parse(window.startAt));}) };
 }

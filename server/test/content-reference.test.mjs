@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { contentReferenceDigest, normalizeContentReferenceInput, searchContentReferences } from "../src/content-reference.mjs";
 
-const input = normalizeContentReferenceInput({ projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "브랜드 담당자", strengths: ["빠른 분석"], periodDays: 28, collectCount: 5, idempotencyKey: "random-request-key-0001" });
+const input = normalizeContentReferenceInput({ projectId: "project-a", brand: "오토웍스", category: "마케팅", keywords: ["자동화"], target: "브랜드 담당자", strengths: ["빠른 분석"], periodDays: 30, collectCount: 5, idempotencyKey: "random-request-key-0001" });
 
 test("콘텐츠 수집 조건을 제한하고 멱등키를 제외한 해시를 만든다", () => {
   assert.equal(input.keywords[0], "자동화");

@@ -19,7 +19,7 @@ export function normalizeAdReportInput(body) {
   }
   const since = date(body.since, "시작일"), until = date(body.until, "종료일");
   const days = Math.round((until - since) / 86_400_000) + 1;
-  if (days < 1 || days > 31) throw new ApiError("INVALID_INPUT", "광고 보고서 기간은 1~31일이어야 합니다.");
+  if (![3,7,30].includes(days)) throw new ApiError("INVALID_INPUT", "광고 보고서 기간은 최근 3일·7일·30일 중 선택해주세요.");
   return { projectId: body.projectId, provider: body.provider, since: body.since, until: body.until, idempotencyKey: body.idempotencyKey };
 }
 

@@ -1,8 +1,9 @@
+import {analysisWindow} from './analysis-period.js?v=20261227-periods';
 import { brandSearchScope, matchesProfileBrand } from "./report-keywords.js?v=20261206";
 
 export const analysisChoices = [
   { id: "trends", title: "브랜드·SKU 검색량", providers: ["naver-keywords", "naver-api-hub"], tool: "brand-search" },
-  { id: "mentions", section:"trends", title: "최근 7일 브랜드 언급 콘텐츠", providers: [], tool: "brand-mentions" },
+  { id: "mentions", section:"trends", title: "선택 기간 브랜드 언급 콘텐츠", providers: [], tool: "brand-mentions" },
   { id: "meta", title: "Meta 광고 성과", providers: ["meta-ads"], tool: "weekly-ad", section: "display" },
   { id: "google", title: "Google 광고 성과", providers: ["google-ads"], tool: "weekly-ad", section: "display" },
   { id: "naver", title: "네이버 검색광고", providers: ["naver-searchad"], tool: "weekly-ad", section: "search" },
@@ -30,16 +31,17 @@ export function latestAnalysisSources(reports, projectId, sections) {
   }).slice(0,12).map(row => row.id);
 }
 
-export function buildAnalysisJob(id, { profile, projectId, keyword, since, until, idempotencyKey }) {
+export function buildAnalysisJob(id, { profile, projectId, keyword, since, until, periodDays=7, idempotencyKey }) {
   if (!brandSearchScope(profile).includes(keyword)) throw new Error("브랜드 설정에 저장한 키워드를 선택해주세요.");
-  const base = { projectId, idempotencyKey }, brand = profile.brandName;
-  if (["meta","google","naver"].includes(id)) return { path: "ad-report-runs", body: { ...base, provider: {meta:"meta-ads",google:"google-ads",naver:"naver-searchad"}[id], since, until } };
-  if (id === "trends") return { path: "brand-search-runs", queued: true, body: { ...base, brand, competitors: (profile.competitors || []).map(row => row.name), keywords: profile.subKeywords || [], displayPeriodDays: 180, roundingUnit: 1 } };
+  const range=analysisWindow(periodDays,new Date(),until);
+  const base = { projectId, idempotencyKey, periodDays }, brand = profile.brandName;
+  if (["meta","google","naver"].includes(id)) return { path: "ad-report-runs", body: { ...base, provider: {meta:"meta-ads",google:"google-ads",naver:"naver-searchad"}[id], since:range.since, until:range.until } };
+  if (id === "trends") return { path: "brand-search-runs", queued: true, body: { ...base, brand, competitors: (profile.competitors || []).map(row => row.name), keywords: profile.subKeywords || [], displayPeriodDays: periodDays, roundingUnit: 1 } };
   if (id === "mentions") return { path: "brand-mention-runs", body: { ...base, brand } };
   if (id === "adtrends") return { path: "ad-library-runs", body: { ...base, keyword, country: "KR", source: "apify", mediaType: "all", limit: 20 } };
   if (id === "seo") return { path: "naver-visibility-runs", body: { ...base, brand, aliases: [], keywords: [keyword], officialDomains: [profile.website], resultCount: 20 } };
   if (["influencers","instagram-creators","x-creators"].includes(id)) return { path: "influencer-candidate-runs", body: { ...base, brand, platform:({influencers:"YouTube","instagram-creators":"Instagram","x-creators":"X"})[id], keywords: [profile.industry].filter(Boolean), contextKeywords: (profile.subKeywords||[]).filter(value=>!value.replace(/\s/g,"").includes(brand.replace(/\s/g,""))).slice(0,5), subscriberMin: 1000, subscriberMax: 1000000, candidateCount: 10 } };
-  if (id === "references") return { path: "content-reference-runs", body: { ...base, brand, category: profile.industry, keywords: [profile.industry], target: "같은 카테고리 제품에 관심 있는 고객", strengths: [], periodDays: 28, collectCount: 10 } };
+  if (id === "references") return { path: "content-reference-runs", body: { ...base, brand, category: profile.industry, keywords: [profile.industry], target: "같은 카테고리 제품에 관심 있는 고객", strengths: [], periodDays, collectCount: 10 } };
   throw new Error("지원하지 않는 분석입니다.");
 }
 
