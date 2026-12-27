@@ -33,3 +33,11 @@ test('후보 요약과 목록은 같은 기간·관련성 평가 결과를 사�
  const summary=reportTakeaway('influencers','협업 후보',model,[]),h=influencerReport(model);
  assert.match(summary,/확인된 1명/);assert.match(h,/후보 1명 · 확보·제외 내역/);assert.match(h,/최근 관련 콘텐츠 없음 1명/);assert.doesNotMatch(h,/channel\/UCold/);
 });
+
+
+test('후보의 수집된 실제 프로필 이미지를 표시하며 임의 호스트와 비밀 URL은 제외한다',()=>{
+ const source={platform:'YouTube',channelUrl:'https://www.youtube.com/channel/UCvalid',channelTitle:'창작자 <A>',subscriberCount:3000,capturedAt:'2026-12-27T01:00:00Z',recentPosts:[{title:'가글 사용법',date:'2026-12-25',views:2000,likes:20,comments:1}]};
+ const model={brand:'브랜드',keywords:['가글'],candidates:[{...source,thumbnailUrl:'https://yt3.ggpht.com/actual-avatar=s240-c'}]};
+ const h=influencerReport(model);assert.match(h,/<img class="if-profile-image"/);assert.match(h,/yt3.ggpht.com/);assert.match(h,/창작자 &lt;A&gt; 프로필 이미지/);
+ for(const thumbnailUrl of ['https://evil.test/x','https://yt3.ggpht.com/x?access_token=secret','javascript:alert(1)'])assert.doesNotMatch(influencerReport({...model,candidates:[{...source,thumbnailUrl}]}),/<img class="if-profile-image"/);
+});

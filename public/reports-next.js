@@ -4,7 +4,7 @@ import {memberReportSection,currentMemberReports} from './member-report-tools.js
 import {memberAccountTab} from './member-account.js?v=20261217-ready';
 import {mountAgentInquiry,openAgentInquiry as routeAgentInquiry} from './agent-inquiry.js?v=20261220-entry';
 import {parseSubKeywords} from "./report-keywords.js?v=20261206";
-import {customerReportDocument} from "./report-document.js?v=20261218-service-fixes";
+import {customerReportDocument} from "./report-document.js?v=20261227-profile-images";
 import {createAdConnections} from "./ad-connections.js?v=20261218-order";
 import {createAnalysisWorkspace} from "./analysis-workspace.js?v=20261218-order";
 import {isBrandSetupComplete,resolveReportTab} from "./report-onboarding.js?v=20261215-supportfold";

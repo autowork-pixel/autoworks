@@ -1,3 +1,5 @@
+import {renderDetailedReport} from '../src/report-html.mjs';
+import {createSampleModel} from '../fixtures/report-sample.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {normalizeNaverConsoleCsv,renderConsoleSearchReport,parseConsoleCsv} from '../src/naver-console-report.mjs';
 import {normalizeWeeklyAdReport} from '../src/weekly-ad-report.mjs';
@@ -10,4 +12,10 @@ test('CSV parser retains literal leading quotes; HTML escapes source content',()
 });
 test('server derives imported analysis from CSV rather than trusting submitted totals',()=>{
  const result=normalizeWeeklyAdReport({projectId:'p',idempotencyKey:'request-00000000001',sourceName:'search.csv',consoleCsv:csv,analysis:{total:{cost:999}}});assert.equal(result.analysis.total.cost,18721);assert.equal(result.analysis.total.conv,3);assert.equal(result.naverConsole.kind,'search-term');assert.throws(()=>normalizeWeeklyAdReport({projectId:'p',idempotencyKey:'request-00000000001',sourceName:'../search.csv',consoleCsv:csv}));assert.throws(()=>normalizeNaverConsoleCsv(csv.replace('총 전환수','not-conversions')));
+});
+
+test('콘솔 상세 표 앞에도 광고 유형이 있고 통합할 때 검색광고 전용 스타일을 유지한다',()=>{
+ const source={...normalizeNaverConsoleCsv(csv),source:'api',adType:'SHOPPING'};source.rows=source.rows.map(r=>({...r,adType:'SHOPPING'}));
+ const h=renderConsoleSearchReport(source);assert.match(h,/<th>광고 유형<\/th><th>쇼핑 실제 검색어/);assert.match(h,/<td class="console-type"[^>]*>쇼핑검색/);assert.match(h,/class="console-action"/);
+ const model=createSampleModel();model.naverConsoleSources=[source];model.selected=['search'];const report=renderDetailedReport(model);assert.match(report,/\.sa-kpis\{display:grid/);assert.match(report,/console-action/);
 });

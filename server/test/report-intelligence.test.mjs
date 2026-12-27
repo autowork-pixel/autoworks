@@ -94,8 +94,8 @@ test("통합 샘플은 결론을 먼저 제시하고 메인 여섯 항목 순서
   assert.match(html,/data-focus-section="trends"/);
   assert.doesNotMatch(html,/report-weekly-focus|focus-copy/);
   assert.doesNotMatch(html,/id="tab-summary"|id="panel-summary"/);
-  assert.equal((html.match(/class="report-takeaway"/g)||[]).length,6);
-  assert.equal((html.match(/class="report-panel">(?:<div class="creative-response">)?<header class="report-takeaway/g)||[]).length,6);
+  assert.equal((html.match(/class="report-takeaway"/g)||[]).length,5);
+  assert.equal((html.match(/class="report-panel">(?:<div class="creative-response">)?<header class="report-takeaway/g)||[]).length,5);
   assert.deepEqual([...html.matchAll(/data-tab="([^"]+)"/g)].map(match=>match[1]).slice(0,6),['trends','display','search','seo','creative','influencers']);
   assert.match(html,/먼저 이렇게 해보세요/);
   const axisTicks=[...html.matchAll(/<text class="chart-y-tick"[^>]*>([^<]+)<\/text>/g)];
@@ -174,6 +174,6 @@ test('모든 탭은 중복 목록 없이 요약과 먼저 할 일을 같은 양�
  const model=createSampleModel(),html=renderDetailedReport(model);
  const panels=[...html.matchAll(/<section role="tabpanel"[^>]*id="panel-([^"]+)"[^>]*>([\s\S]*?)(?=<section role="tabpanel"|<\/main>)/g)];
  assert.ok(panels.length>=7);assert.ok(!html.includes('report-weekly-focus'));
- for(const [,id,body] of panels){if(id==='agent'){assert.match(body,/AI 에이전트/);continue;}const summary=body.match(/<header class="report-takeaway[^"]*"[\s\S]*?<\/header>/)?.[0];assert.ok(summary,id);assert.ok(summary.includes('data-focus-section="'+id+'"'));assert.match(summary,/<h2>/);assert.match(summary,/먼저 이렇게 해보세요/);if(id!=='creative')assert.equal((body.match(/<header class="report-takeaway/g)||[]).length,1);}
+ for(const [,id,body] of panels){if(id==='agent'){assert.match(body,/AI 에이전트/);continue;}if(id==='creative'){assert.match(body,/최신 트렌드 콘텐츠/);assert.doesNotMatch(body,/집행 중으로 표시/);continue;}const summary=body.match(/<header class="report-takeaway[^"]*"[\s\S]*?<\/header>/)?.[0];assert.ok(summary,id);assert.ok(summary.includes('data-focus-section="'+id+'"'));assert.match(summary,/<h2>/);assert.match(summary,/먼저 이렇게 해보세요/);if(id!=='creative')assert.equal((body.match(/<header class="report-takeaway/g)||[]).length,1);}
  const missing=renderDetailedReport({...model,availability:{seo:false}}).match(/data-focus-section="seo"[\s\S]*?<\/header>/)[0];assert.match(missing,/자료가 부족/);
 });

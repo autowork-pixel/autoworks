@@ -140,3 +140,7 @@ fieldset.selection input{flex:none;width:18px;height:18px;margin:0;accent-color:
 .creative-list strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .report-depth[data-depth-section="production"] .depth-block:first-child .depth-table td:nth-child(n+3):nth-child(-n+6){white-space:nowrap}
 `;
+
+export const REPORT_FIX_STYLE = `
+.creative-detail .creative-metric-reading{grid-template-columns:minmax(0,1fr);width:100%}.creative-metric-reading>div{min-width:0}.creative-metric-reading p{max-width:80ch}.console-search table{table-layout:auto;height:auto}.console-search th,.console-search td{height:auto;padding:14px 16px;vertical-align:top}.console-search td{line-height:1.7}.console-search .console-action{min-width:340px;max-width:440px;white-space:normal}.console-search .console-action p{font-size:14px;margin:6px 0;line-height:1.7}.console-search .console-type{white-space:nowrap;min-width:110px;font-weight:700}.console-search td:nth-child(3){min-width:230px;white-space:normal}.console-search tbody tr{height:auto}.console-search .table-wrap{max-height:660px;overflow:auto}.console-search th{position:sticky;top:0;z-index:1}
+`;
