@@ -1,3 +1,4 @@
+import {analysisWindow} from './analysis-period.js?v=20261227-periods';
 import {createMemberArchive} from "./member-archive.js?v=20261217-ready";
 import {memberReportSection,currentMemberReports} from './member-report-tools.js?v=20261215-operator';
 import {memberAccountTab} from './member-account.js?v=20261217-ready';
@@ -336,12 +337,12 @@ $("composeReport").addEventListener("submit",async event=>{
   const comparisonReportIds=[...document.querySelectorAll('[name="composeComparison"]:checked')].map(input=>input.value);
   const sections=[...document.querySelectorAll('[name="reportSection"]:checked')].map(input=>input.value);
   if(!reportIds.length||reportIds.length+comparisonReportIds.length>12||!sections.length)return $("composeStatus").textContent="분석 결과 1~12개와 표시할 탭을 선택해주세요.";
-  $("composeSubmit").disabled=true;
+  $("composeSubmit").disabled=true;composePeriod.disabled=true;
   const targetRoas=$("composeTargetRoas")?.value.trim(),targetCpa=$("composeTargetCpa")?.value.trim();
   try {
     const token=await captured.user.getIdToken();
     const base=String(window.AUTOWORKS_API_BASE||"").replace(/\/$/,"");
-    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,periodDays:Number(composePeriod.value),sections,...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetRoas?{targetRoas:Number(targetRoas)}:{}),...(targetCpa?{targetCpa:Number(targetCpa)}:{})})});
+    const response=await fetch(base+"/v1/workspaces/"+encodeURIComponent(captured.workspaceId)+"/detailed-report",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({projectId,reportIds,periodDays:Number(composePeriod.value),until:analysisWindow(Number(composePeriod.value)).until,sections,...(comparisonReportIds.length?{comparisonReportIds}:{}),...(targetRoas?{targetRoas:Number(targetRoas)}:{}),...(targetCpa?{targetCpa:Number(targetCpa)}:{})})});
     if(!response.ok)throw new Error("보고서를 생성하지 못했습니다. 상세 보고서 서버 배포와 선택한 원본을 확인해주세요.");
     const html=await response.text();
     if(!current(captured)||projectId!==$("composeProject").value)return;
