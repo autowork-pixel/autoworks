@@ -3,11 +3,15 @@ import {assessCandidate} from './candidate-discovery.mjs';
 import {rankCandidates} from './report-intelligence.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null?'미수집':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:1});
-export function influencerReport(model){
+export function reportCandidateSelection(model){
  const input={periodDays:model.analysisWindow?.periodDays??model.candidateSearchPlan?.periodDays??7,brandAccountNames:model.brandAccountNames||[],brand:model.brand,keywords:model.candidateSearchPlan?.keywords||model.keywords||[],contextKeywords:model.candidateSearchPlan?.queries||[]};
  const assessed=rankCandidates((model.candidates||[]).map(row=>assessCandidate(row,{...input,contextKeywords:[...(input.contextKeywords||[]),...(row.discoveryQuery?[row.discoveryQuery]:[])]})),input),counts=new Map(),seen=new Set();
  const eligible=assessed.filter(r=>model.isSample||(r.categoryPostCount>0&&r.collaborationDecision!=='제외 검토'));
  const rows=eligible.filter(r=>{const key=(r.channelUrl||r.platformAccountId||r.channelId||r.handle||r.channelTitle||'').toLowerCase().replace(/\/$/,'');if(seen.has(key)||((counts.get(r.platform)||0)>=10))return false;seen.add(key);counts.set(r.platform,(counts.get(r.platform)||0)+1);return true;});
+ return {input,assessed,eligible,rows};
+}
+export function influencerReport(model){
+ const {input,assessed,eligible,rows}=reportCandidateSelection(model);
  const audit='<details class="if-collection-audit"'+(rows.length<10?' open':'')+'><summary>후보 '+rows.length+'명 · 확보·제외 내역</summary><p>연결된 기간 내 후보 원본 '+assessed.length+'명 → 최근 관련 콘텐츠와 계정 조건을 충족한 후보 '+eligible.length+'명 → 중복 제거 후 표시 '+rows.length+'명</p><p>최근 관련 콘텐츠 없음 '+assessed.filter(r=>!r.categoryPostCount).length+'명 · 공식·제외 키워드 검토 '+assessed.filter(r=>r.collaborationDecision==='제외 검토').length+'명 (제외 사유는 중복될 수 있습니다.)</p>'+((model.candidateSources||[]).map(source=>'<p>'+esc(source.platform)+' 저장 원본 '+source.count+'명'+(source.searchPlan?.executedQueries?.length?' · 검색어 '+source.searchPlan.executedQueries.length+'개':'')+'</p>'+(source.warnings?.length?'<p>일부 수집 실패 · '+source.warnings.map(esc).join(' · ')+'</p>':'')).join(''))+(rows.length<10?'<p>플랫폼별 최대 10명을 목표로 탐색합니다. 현재 저장 원본에서 조건을 충족한 후보만 표시합니다. 다른 기간의 계정으로 채우지 않습니다. 분석하기에서 같은 기간으로 다시 탐색하면 개선된 수집 방식이 적용됩니다.</p>':'')+'</details>';
  const history=model.candidateRecommendationHistory;
  const plan=model.candidateSearchPlan,terms=marketTerms({brand:model.brand,keywords:rows.flatMap(r=>[r.discoveryQuery,...(r.matchedKeywords||[])]).filter(Boolean)}).slice(0,8);

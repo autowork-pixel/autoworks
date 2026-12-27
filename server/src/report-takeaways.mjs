@@ -1,3 +1,4 @@
+import {reportCandidateSelection} from './influencer-report.mjs';
 import {searchAdTakeaway} from './search-ad-analysis.mjs';
 import { analyzeAdDepth, analyzeSearchDepth } from "./report-depth.mjs";
 import { analyzeCreativeLearning } from './creative-learning.mjs';
@@ -11,7 +12,7 @@ function takeaway(id, model, recommendations) {
   if(model.availability?.[id] === false) return id==='search'?{problem:'검색광고 수집 결과가 이 보고서에 포함되지 않았어요.',action:'API 연결 저장과 성과 수집 완료는 별개예요. 분석하기 화면에서 검색광고 실행 결과와 오류를 확인하고 해당 항목만 다시 실행해주세요.'}:missing;
   const advice = recommendations.filter(row => row.section === id);
   if(id==='influencers') {
-    const rows=model.candidates||[],ready=rows.filter(r=>r.collaborationDecision==='우선 검토');
+    const rows=reportCandidateSelection(model).rows,ready=rows.filter(r=>r.collaborationDecision==='우선 검토');
     if(!rows.length&&model.candidateRecommendationHistory)return {problem:'이번 탐색에서 새로 추천할 계정을 확보하지 못했어요.',action:'최근 30일 추천된 '+(model.candidateRecommendationHistory.excludedCount||0)+'명을 제외했어요. 이전 계정으로 채우지 않고 다음 파생 검색어로 탐색해보세요.'};
     return {problem:ready.length?'같은 카테고리에서 최근 콘텐츠 반응이 확인된 '+ready.length+'명부터 살펴보세요.':'최근 콘텐츠와 실제 댓글을 보고 협업할 계정을 골라보세요.',action:'추천 이유와 최근 콘텐츠를 함께 확인하세요. 제품을 쓰는 장면이 자연스러운 계정부터 공개된 연락처로 비용과 일정을 확인해보세요.'};
   }

@@ -1,3 +1,4 @@
+import {reportTakeaway} from '../src/report-takeaways.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {candidateSearchPlan,collectCandidateBatch,assessCandidate} from '../src/candidate-discovery.mjs';
 import {normalizeInfluencerCandidateInput} from '../src/influencer-candidate.mjs';
@@ -22,4 +23,13 @@ test('검색에서 발견한 기간 내 영상은 채널 최신 목록 밖이어
   return Response.json({items});
  }});
  assert.equal(result.rows[0].categoryPostCount,1);assert.ok(result.rows[0].recentPosts.some(p=>p.url.endsWith('found000001')));assert.equal(result.searchPlan.discoveredChannels,1);
+});
+
+
+test('후보 요약과 목록은 같은 기간·관련성 평가 결과를 사용한다',()=>{
+ const source={platform:'YouTube',channelUrl:'https://www.youtube.com/channel/UCvalid',channelTitle:'사용 후기',subscriberCount:3000,capturedAt:'2026-12-27T01:00:00Z',collaborationDecision:'우선 검토'};
+ const posts=Array.from({length:3},()=>({title:'가글 사용법',date:'2026-12-25T01:00:00Z',views:2000,likes:20,comments:1}));
+ const model={brand:'브랜드',selected:['influencers'],keywords:['가글'],candidates:[{...source,recentPosts:posts},{...source,channelUrl:'https://www.youtube.com/channel/UCold',recentPosts:posts.map(p=>({...p,date:'2026-10-01'}))}]};
+ const summary=reportTakeaway('influencers','협업 후보',model,[]),h=influencerReport(model);
+ assert.match(summary,/확인된 1명/);assert.match(h,/후보 1명 · 확보·제외 내역/);assert.match(h,/최근 관련 콘텐츠 없음 1명/);assert.doesNotMatch(h,/channel\/UCold/);
 });
