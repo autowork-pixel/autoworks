@@ -10,7 +10,7 @@ test('소재명이 같아도 다른 계정의 수정 제안을 붙이지 않는�
   const html = creativeExplorer(rows,recommendations);
   const second = html.slice(html.indexOf('id="creative-detail-1"'));
   assert.match(html,/영상 시작 100회 중/);
-  assert.doesNotMatch(second,/영상 시작 100회 중/);
+  assert.doesNotMatch(second,/본 사람이 20명/);
   assert.match(second,/근거가 부족/);
 });
 
@@ -50,4 +50,26 @@ test('같은 반응 분류라도 목표 충족과 미달을 실제 수치로 나
  const summaries=[...html.matchAll(/<header class="report-takeaway creative-selection-summary"[\s\S]*?<\/header>/g)].map(m=>m[0]);
  assert.match(summaries[0],/ROAS 300%/);assert.match(summaries[0],/목표 200%를 충족/);
  assert.match(summaries[1],/ROAS 100%/);assert.match(summaries[1],/목표 200%에는 못 미쳐/);
+});
+
+
+test('소재 지표는 합산 원본에서 CPC CPM CTR과 영상 시작 기준 유지율을 계산한다',()=>{
+ const base={platform:'meta-ads',currency:'KRW',accountId:'a',campaignId:'c',adGroupId:'g',adId:'x',attributionWindow:'7d'};
+ const rows=[{...base,cost:1000,impressions:1000,clicks:10,videoStarts:100,video3sViews:10},{...base,cost:9000,impressions:3000,clicks:90,videoStarts:900,video3sViews:190}];
+ const h=creativeExplorer(rows,[]);
+ const stats=h.match(/<div class="creative-stats">([\s\S]*?)<\/div><\/div>/)[1];
+ assert.match(stats,/CPC · 클릭당 비용<\/span><strong>100 KRW/);
+ assert.match(stats,/CPM · 1,000회 노출 비용<\/span><strong>2,500 KRW/);
+ assert.match(stats,/CTR · 클릭률<\/span><strong>2.5%/);
+ assert.match(stats,/3초 시청률<\/span><strong>20%/);
+ assert.doesNotMatch(stats,/구매당 비용|구매·전환/);
+ assert.match(h,/매출이 미집계라 구매 효율은 판단을 보류/);
+ assert.match(h,/첫 장면을 바꾼 버전을 시험/);
+ const missing=creativeExplorer([{...rows[0],clicks:0,videoStarts:0,video3sViews:0}],[]);
+ assert.match(missing,/CPC · 클릭당 비용<\/span><strong>미집계/);
+ assert.match(missing,/3초 시청률<\/span><strong>미집계/);
+ assert.doesNotMatch(missing,/Infinity|NaN|첫 장면을 바꾼 버전을 시험/);
+ const partial=creativeExplorer([rows[0],{...rows[1],cost:null,videoStarts:null}],[]);
+ assert.match(partial,/광고비<\/span><strong>미집계/);
+ assert.match(partial,/CPC · 클릭당 비용<\/span><strong>미집계/);
 });

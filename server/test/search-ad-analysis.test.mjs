@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {searchAdAnalysis,normalizeSearchRow,newSearchKeywords} from '../src/search-ad-analysis.mjs';
-import {searchAdReport} from '../src/search-ad-report.mjs';
+import {searchAdReport,searchAdTypeLabel} from '../src/search-ad-report.mjs';
 import {normalizeWeeklyAdReport} from '../src/weekly-ad-report.mjs';
 const base={platform:'naver-searchad',accountId:'a',currency:'KRW',attributionWindow:'클릭 후 7일',conversionEventType:'purchase',campaign:'일반_MO',adType:'WEB_SITE',keyword:'상품 추천',impressions:1000,clicks:100,cost:10000,conversions:5,revenue:30000,since:'2026-11-23',until:'2026-11-29'};
 const analyze=(rows,extra={})=>searchAdAnalysis({brand:'우리 브랜드',searchRows:rows,...extra});
@@ -43,3 +43,18 @@ test('원본 저장은 기기·유형·상품·지면·전환 미집계를 보�
  assert.throws(()=>normalizeWeeklyAdReport({...input,analysis:{...input.analysis,rawRows:[{...raw,clicks:1e16}]}}));
 });
 
+
+
+test('광고 유형은 캠페인과 검색어 표의 첫 열에서 원본 코드로 구분한다',()=>{
+ const rows=[{...base,campaign:'브랜드검색이라고 이름 붙인 파워링크',adType:'WEB_SITE'},{...base,campaign:'쇼핑 캠페인',adType:'SHOPPING'},{...base,campaign:'브랜드 캠페인',adType:'BRAND_SEARCH',cost:0},{...base,campaign:'브랜드검색 이름만 있음',adType:null}];
+ const h=searchAdReport({brand:'우리 브랜드',searchRows:rows});
+ assert.match(h,/<th>광고 유형<\/th><th>캠페인 · 검색 의도<\/th>/);
+ assert.match(h,/<th>광고 유형<\/th><th>검색어 · 캠페인<\/th>/);
+ assert.match(h,/<tr><td><span class="sa-ad-type" title="WEB_SITE">파워링크<\/span><\/td><td>브랜드검색이라고 이름 붙인 파워링크/);
+ assert.match(h,/<span class="sa-ad-type" title="SHOPPING">쇼핑검색<\/span>/);
+ assert.match(h,/<span class="sa-ad-type" title="BRAND_SEARCH">브랜드검색<\/span>/);
+ assert.match(h,/유형 미확인/);
+ assert.equal(searchAdTypeLabel('POWER_CONTENTS'),'파워컨텐츠');
+ assert.equal(searchAdTypeLabel('PLACE'),'플레이스');
+ assert.equal(searchAdTypeLabel('NEW_UNKNOWN'),'유형 미확인');
+});
