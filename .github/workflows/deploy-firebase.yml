@@ -1,6 +1,13 @@
 name: Deploy Firebase Hosting and rules
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'scripts/sync-public-report-preview.mjs'
+      - 'server/fixtures/public-preview.mjs'
+      - '.github/workflows/deploy-firebase.yml'
   workflow_dispatch:
     inputs:
       configure_brand_storage:
