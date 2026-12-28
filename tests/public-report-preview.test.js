@@ -16,6 +16,9 @@ test('all preview periods use the same bounded window for current and previous d
    assert.ok(previous.every(r=>r.date>=w.previousSince&&r.date<=w.previousUntil));
   }
   const summary=periodSearchSummary(m);assert.ok(summary.current>0&&summary.previous>0);
+  assert.ok(m.mentions.rows.every(row=>row.platform&&row.publishedAt&&row.title));
+  assert.equal(Object.values(m.mentions.counts).reduce((a,b)=>a+b,0),m.mentions.rows.length);
+  if(days===7)assert.equal(m.mentions.rows.length,39);
   assert.ok(m.referencesContent.every(r=>r.views>=50000&&r.publishedAt>=w.since&&r.publishedAt<=w.until));
   const {rows,groups}=reportCandidateSelection(m);assert.equal(rows.length,30);assert.equal(groups.length,6);
   assert.ok(groups.every(g=>g.count===5));assert.equal(new Set(rows.map(r=>r.platform+':'+r.handle)).size,30);
@@ -34,6 +37,8 @@ test('landing metrics and six examples agree with the seven-day report model',()
   assert.ok(html.includes(Math.round(metrics.cost).toLocaleString('ko-KR')+'원'));
   for(const id of ['search','ads','searchads','seo','creative','influencer'])assert.ok(html.includes('id="preview-'+id+'"'));
   assert.ok(html.includes('3초 시청 '));assert.ok(html.includes('영상 재생 시작 '));
+  assert.equal((html.match(/data-sync-creative="/g)||[]).length,4);
+  assert.ok(!html.includes('undefined'));
   assert.ok(html.includes('플랫폼마다 10만~100만 5명'));assert.ok(html.includes('1만~10만 미만 5명'));
   for(const days of [3,7,30])assert.ok(html.includes('data-preview-period="'+days+'"'));
  }

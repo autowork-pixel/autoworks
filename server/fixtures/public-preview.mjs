@@ -10,7 +10,7 @@ export function createPublicPreview(periodDays=7){
  const mentionRows=Array.from({length:periodDays},(_,day)=>mentionPlatforms.flatMap((platform,index)=>{
   const count=Math.floor(weeklyCounts[index]/7)+(day%7<weeklyCounts[index]%7?1:0);
   return Array.from({length:count},(_,post)=>({platform,publishedAt:dateOffset(PREVIEW_END,-day)+'T09:00:00+09:00',title:'우리 브랜드 '+['사용 후기','제품 질문','관리 방법'][post%3]+' · 가상 게시물',url:null}));
- }));
+ })).flat();
  model.mentions={brand:model.brand,periodDays,since:window.startAt,until:window.endAt,rows:mentionRows,counts:Object.fromEntries(mentionPlatforms.map(p=>[p,mentionRows.filter(row=>row.platform===p).length])),sources:Object.fromEntries(mentionPlatforms.map(p=>[p,'수집됨']))};
  model.searchDaily=model.searchDaily.map(row=>({...row,date:dateOffset(row.date,8)}));
  const expand=(current,previous)=>{
@@ -19,7 +19,7 @@ export function createPublicPreview(periodDays=7){
    const exact=original.filter(row=>row.date===date);if(exact.length)return exact;
    const template=dateOffset(PREVIEW_END,-((Date.parse(PREVIEW_END)-Date.parse(date))/86400000%7));
    const factor=0.76+((Date.parse(date)/86400000)%9)*0.025;
-   return current.filter(row=>row.date===template).map(row=>Object.fromEntries(Object.entries({...row,date}).map(([key,value])=>[key,['cost','revenue','impressions','clicks','conversions','purchases','videoStarts','video3s'].includes(key)&&typeof value==='number'?Math.round(value*factor):value])));
+   return current.filter(row=>row.date===template).map(row=>Object.fromEntries(Object.entries({...row,date}).map(([key,value])=>[key,['cost','revenue','impressions','clicks','conversions','purchases','videoStarts','video3sViews'].includes(key)&&typeof value==='number'?Math.round(value*factor):value])));
   });
   return [history.filter(row=>row.date>=window.since&&row.date<=window.until),history.filter(row=>row.date>=window.previousSince&&row.date<=window.previousUntil)];
  };
