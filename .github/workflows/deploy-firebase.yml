@@ -32,12 +32,12 @@ jobs:
       - name: Synchronize public search ads example with the report
         run: |
           node scripts/sync-search-ads-preview.mjs
-          node scripts/sync-visibility-preview.mjs
+          node scripts/sync-public-report-preview.mjs
           node scripts/build-service-pages.mjs
           node scripts/build-checkout.mjs
           node scripts/sync-public-footer.mjs
           node --test tests/search-ads-preview.test.js
-          node --test tests/search-visibility-demo.test.js
+          node --test tests/search-visibility-demo.test.js\n          node --test tests/public-report-preview.test.js
       - run: npm run test:html
       - run: npm run test:pricing
       - run: npm run test:links
@@ -74,4 +74,5 @@ jobs:
             sleep 5
           done
           exit 1
+
 
