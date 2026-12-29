@@ -28,6 +28,7 @@ test('all preview periods use the same bounded window for current and previous d
   assert.equal((html.match(/class="if-profile-image"/g)||[]).length,30);
   for(const label of ['CPC','CPM','CTR','이 숫자를 함께 읽으면','통합검색 원본 미수집','후보 30명','최근 '+days+'일'])assert.ok(html.includes(label),label);
   assert.ok(!html.includes('최근 90일'));assert.ok(!html.includes('00.00 – 00.00'));
+  assert.ok(!html.includes('<fieldset class="selection">'));assert.ok(!html.includes('<button id="printReport">'));
  }
 });
 test('landing metrics and six examples agree with the seven-day report model',()=>{

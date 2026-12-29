@@ -18,4 +18,5 @@
     }
   };
   if (['localhost','127.0.0.1','autoworks-c9a6a.web.app','autoworks-c9a6a.firebaseapp.com','autoworks.kr','www.autoworks.kr'].includes(location.hostname)) window.autoworksSessionView.begin();
+  document.addEventListener('click', event => {if(event.target.closest('#sessionRetry'))location.reload();});
 })();

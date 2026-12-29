@@ -39,7 +39,7 @@
   <a href="./reports-sample.html">보고서 미리보기</a><a href="./pricing.html">요금제</a></nav><!-- public-navigation:end -->
  <div class="header-right"><a class="header-link" href="#subscriptionCard">구독·결제</a><a class="header-link" id="adminPortal" href="./admin.html" hidden>운영 관리</a><button class="header-signup" id="headerSignup">회원가입</button><button class="login" id="loginButton">로그인</button></div>
 </header>
-<div id="sessionLoading" role="status" aria-live="polite"><p>로그인 상태와 작업 공간을 확인하고 있어요.</p></div>
+<div id="sessionLoading" role="status" aria-live="polite"><p>로그인 상태와 작업 공간을 확인하고 있어요.</p><button type="button" id="sessionRetry">오래 걸리면 다시 불러오기</button></div>
 <main class="wrap">
  <div class="report-experience"><button id="login" hidden></button><button id="logout" hidden></button><p id="notice" role="status" class="notice">브랜드 정보를 등록하고 웹에서 분석을 시작하세요.</p>
 
@@ -195,7 +195,7 @@ trendModal.addEventListener("click",e=>{if(e.target===trendModal)trendModal.clas
 document.addEventListener("keydown",e=>{if(e.key==="Escape")trendModal.classList.remove("open")});
 const authModal=document.getElementById("authModal"),authMessage=document.getElementById("authMessage");
 let authReturnFocus=null;
-function showAuth(){if(!authModal.classList.contains("open"))authReturnFocus=document.activeElement;authModal.classList.add("open");document.getElementById("authClose").focus({preventScroll:true})}
+function showAuth(){if(!window.autoworksReportSession?.user)authMessage.textContent="로그인 제공자를 선택해 주세요.";if(!authModal.classList.contains("open"))authReturnFocus=document.activeElement;authModal.classList.add("open");document.getElementById("authClose").focus({preventScroll:true})}
 function hideAuth(){authModal.classList.remove("open");if(authReturnFocus?.isConnected)authReturnFocus.focus({preventScroll:true});authReturnFocus=null}
 document.getElementById("loginButton").addEventListener("click",showAuth);
 document.getElementById("headerSignup").addEventListener("click",showAuth);

@@ -28,7 +28,8 @@ for(const days of [3,7,30]){
  const model=createPublicPreview(days);let html=decorate(renderDetailedReport(model));
  html=html.replace('</head><body>',chrome).replace('<main>','<main data-preview-version="20261228-shared-report" data-period-days="'+days+'">');
  html=html.replace('00.00 – 00.00',model.period+' · 최근 '+days+'일');
- html=html.replace('<fieldset class="selection">',periodNav(days)+'<fieldset class="selection">');
+ html=html.replace(/<fieldset class="selection">[\s\S]*?<\/fieldset>/,periodNav(days));
+ html=html.replace(/<button id="printReport">[\s\S]*?<\/button>/,'').replace('document.getElementById("printReport").addEventListener','document.getElementById("printReport")?.addEventListener');
  html=html.replace('</head>','<style>'+previewCSS+'</style></head>');
  html=html.replace('</body>',footer+'<script src="./public-report-preview.js" defer></script></body>');
  writeFileSync('public/reports-sample'+(days===7?'':'-'+days)+'.html',html);

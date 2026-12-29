@@ -1,5 +1,6 @@
 #sessionLoading{display:none;min-height:65vh;place-content:center;text-align:center;padding:40px 24px;color:#365e52;background:#f7faf7}
 #sessionLoading p{font-size:15px;line-height:1.8}
+#sessionRetry{justify-self:center;background:white;color:#28664f;border:1px solid #d6e5dc;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer}
 html[data-session-pending] #sessionLoading{display:grid}
 html[data-session-pending] main.wrap,html[data-session-pending] body>.site-footer{display:none}
 html[data-session-pending] .header-right,html[data-session-pending] .public-categories,html[data-session-pending] .brandline>.menu{visibility:hidden}

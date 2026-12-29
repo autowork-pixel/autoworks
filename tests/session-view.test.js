@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../public/session-view.js',import.meta.url),'
 function setup(){
  const root={dataset:{},style:{scrollBehavior:'smooth'}},scrolls=[],routes=[];
  const window={scrollTo:value=>scrolls.push(value)};
- vm.runInNewContext(source,{window,document:{documentElement:root},location:{hostname:'www.autoworks.kr',pathname:'/index.html',search:'?demo=ads'},history:{replaceState:(_a,_b,url)=>routes.push(url)}});
+ vm.runInNewContext(source,{window,document:{documentElement:root,addEventListener(){}},location:{hostname:'www.autoworks.kr',pathname:'/index.html',search:'?demo=ads'},history:{replaceState:(_a,_b,url)=>routes.push(url)}});
  return {view:window.autoworksSessionView,root,scrolls,routes};
 }
 test('restoration stays gated until ready and does not reset the restored scroll position',()=>{
