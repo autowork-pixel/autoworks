@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="./session-view.js?v=20261229-auth"></script><link rel="stylesheet" href="./session-view.css?v=20261229-auth">
 <meta name="theme-color" content="#f7f7fa">
 <title>오토웍스 | 브랜드 마케팅 분석</title>
 <style>
@@ -38,6 +39,7 @@
   <a href="./reports-sample.html">보고서 미리보기</a><a href="./pricing.html">요금제</a></nav><!-- public-navigation:end -->
  <div class="header-right"><a class="header-link" href="#subscriptionCard">구독·결제</a><a class="header-link" id="adminPortal" href="./admin.html" hidden>운영 관리</a><button class="header-signup" id="headerSignup">회원가입</button><button class="login" id="loginButton">로그인</button></div>
 </header>
+<div id="sessionLoading" role="status" aria-live="polite"><p>로그인 상태와 작업 공간을 확인하고 있어요.</p></div>
 <main class="wrap">
  <div class="report-experience"><button id="login" hidden></button><button id="logout" hidden></button><p id="notice" role="status" class="notice">브랜드 정보를 등록하고 웹에서 분석을 시작하세요.</p>
 
@@ -192,8 +194,9 @@ document.getElementById("trendClose").addEventListener("click",()=>trendModal.cl
 trendModal.addEventListener("click",e=>{if(e.target===trendModal)trendModal.classList.remove("open")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")trendModal.classList.remove("open")});
 const authModal=document.getElementById("authModal"),authMessage=document.getElementById("authMessage");
-function showAuth(){authModal.classList.add("open");document.getElementById("authClose").focus()}
-function hideAuth(){authModal.classList.remove("open")}
+let authReturnFocus=null;
+function showAuth(){if(!authModal.classList.contains("open"))authReturnFocus=document.activeElement;authModal.classList.add("open");document.getElementById("authClose").focus({preventScroll:true})}
+function hideAuth(){authModal.classList.remove("open");if(authReturnFocus?.isConnected)authReturnFocus.focus({preventScroll:true});authReturnFocus=null}
 document.getElementById("loginButton").addEventListener("click",showAuth);
 document.getElementById("headerSignup").addEventListener("click",showAuth);
 if(["#login","#signup"].includes(location.hash))showAuth();
@@ -204,7 +207,7 @@ document.querySelectorAll("[data-auth-provider]").forEach(b=>b.addEventListener(
 document.querySelectorAll("[data-toast]").forEach(b=>b.addEventListener("click",()=>showToast("로그인과 도구 연결을 준비 중입니다.")));
 document.getElementById("closePromo").addEventListener("click",()=>document.getElementById("promo").remove());
 </script>
- <script>window.AUTOWORKS_REPORT_MAIN=true;</script><script type="module" src="./reports-next.js?v=20261218-service-fixes"></script><script type="module">
+ <script>window.AUTOWORKS_REPORT_MAIN=true;</script><script type="module" src="./reports-next.js?v=20261229-auth"></script><script type="module">
 import {checkoutReturnPath} from "./checkout-model.js";
 import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
   const {memberReportSection} = await import("./member-report-tools.js?v=20261215-sections");
@@ -403,7 +406,7 @@ import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
         }
       }
       function resetAccountUi() {
-        window.autoworksReportSession=null;window.dispatchEvent(new CustomEvent("autoworks-report-session",{detail:null}));
+
         window.autoworksWorkspaceId = null;
         document.getElementById("projectForm").reset();
         document.getElementById("projectForm").classList.remove("open");
@@ -472,6 +475,7 @@ import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
       }
       async function renderAuthState(user) {
         const generation = ++authGeneration;
+        const signedOutTransition = !user && Boolean(window.autoworksReportSession?.user);
         billingRequestKey = null;
         const signedIn = Boolean(user);
         document.getElementById("authTitle").textContent=signedIn?"내 계정":"오토웍스 로그인";
@@ -492,6 +496,9 @@ import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
         if (!signedIn && location.hash==="#subscriptionCard") { showAuth(); authMessage.textContent="구독 상태를 확인하려면 로그인해주세요."; }
         if (!signedIn && location.hash==="#agent") { showAuth(); authMessage.textContent="AI 에이전트 제작 문의를 접수하려면 로그인해주세요. 로그인 후 문의 작성 화면으로 이어집니다."; }
         resetAccountUi();
+        window.autoworksReportSession={user,workspaceId:null,pending:signedIn};
+        window.dispatchEvent(new CustomEvent("autoworks-report-session",{detail:window.autoworksReportSession}));
+        if (signedOutTransition) hideAuth();
         if (signedIn) {
           try {
             const workspaceId = await ensureWorkspace(user);
@@ -503,10 +510,12 @@ import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
             await Promise.all([loadProjects(workspaceId, isCurrent), loadWorkspaceData(workspaceId, isCurrent), loadDeletionStatus(user, workspaceId, isCurrent)]);
             if (!isCurrent()) return;
             authMessage.textContent = "로그인 및 개인 작업 공간이 준비되었습니다.";
-            if (authModal.classList.contains("open")) setTimeout(hideAuth, 700);
+            if (authModal.classList.contains("open")) hideAuth();
           } catch (error) {
             if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
-            authMessage.textContent = "로그인했지만 개인 작업 공간을 준비하지 못했습니다. 다시 시도해 주세요.";
+            window.autoworksReportSession={user,workspaceId:null,error:true};
+            window.dispatchEvent(new CustomEvent("autoworks-report-session",{detail:window.autoworksReportSession}));
+            authMessage.textContent = "로그인했지만 개인 작업 공간을 준비하지 못했습니다. 새로고침 후 다시 시도해 주세요.";
             console.error("워크스페이스 준비 실패", error.code);
           }
         }
@@ -683,6 +692,7 @@ import {subscriptionPurchaseState} from "./billing-state.js?v=20261217-ready";
     } catch (error) {
       const message = document.getElementById("authMessage");
       if (message) message.textContent = "Firebase 인증 연결을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      window.autoworksSessionView?.finish(false);
       console.error("Firebase 초기화 실패", error);
     }
   }

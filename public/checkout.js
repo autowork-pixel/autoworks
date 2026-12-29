@@ -18,6 +18,7 @@ function showStep(number,navigate=true){
 }
 function clearResult(){completed=false;get('checkoutResult').hidden=true;get('payButton').disabled=false;}
 function resetSession(text){
+ const returnToPlan=Boolean(session)&&get('planStep').hidden;
  generation++;for(const controller of controllers)controller.abort();controllers.clear();
  session=null;paying=false;clearResult();
  get('applicationForm').reset();get('reviewLoginForm').reset();get('reviewLoginForm').querySelector('button').disabled=false;
@@ -28,7 +29,7 @@ function resetSession(text){
  document.querySelectorAll('[data-back]').forEach(button=>button.disabled=false);
  get('choosePlan').textContent=reviewMode?'심사 로그인 후 계속':'정기결제 준비 중';
  get('reviewLogin').hidden=!reviewMode;get('reviewLogin').open=reviewMode;
- showStep(1,false);message(text||'');
+ showStep(1,returnToPlan);message(text||'');
 }
 function requireSession(){
  if(reviewMode&&reviewSessionValid(session))return true;
@@ -80,7 +81,7 @@ get('reviewLoginForm').addEventListener('submit',async event=>{
   if(!reviewSessionValid(result))throw Error('심사 로그인 응답을 확인해주세요.');
   session=result;get('reviewSessionBadge').hidden=false;get('reviewSignOut').hidden=false;
   get('choosePlan').disabled=false;get('choosePlan').textContent='이 상품으로 심사 흐름 확인';
-  get('reviewLogin').open=false;showStep(1);message('심사 전용 로그인 상태입니다. 가상 정보를 사용하며 실제 청구·유료 구독은 발생하지 않습니다.');get('choosePlan').focus();
+ get('reviewLogin').open=false;showStep(1);message('심사 전용 로그인 상태입니다. 가상 정보를 사용하며 실제 청구·유료 구독은 발생하지 않습니다.');get('choosePlan').focus({preventScroll:true});
  }catch(error){if(attempt===generation)resetSession(error.message);}
  finally{if(attempt===generation){get('reviewPassword').value='';button.disabled=false;}}
 });

@@ -204,7 +204,8 @@ function refreshCustomerTools(captured) {
   connectionsEditor.load(captured);
   analysisEditor.load({profile:state.savedProfile,projects:state.projects,reports:state.reports},captured);
 }
-async function renderAccount(user,hostWorkspaceId=null) {
+async function renderAccount(user,hostWorkspaceId=null,pending=false,failed=false) {
+  if(pending){state.generation++;state.user=user;state.workspaceId=null;state.upload?.cancel();window.autoworksSessionView?.begin();return;}
   connectionsEditor?.reset();analysisEditor?.reset();agentInquiry?.reset();archiveEditor.reset();
   state.upload?.cancel();
   state.generation++;
@@ -223,8 +224,9 @@ async function renderAccount(user,hostWorkspaceId=null) {
   $("uploadAsset").disabled = true;
   $("accountLabel").textContent = user?.displayName || user?.email || "";
 
-  if (!user) { if(location.hash==="#agent"){message("AI 에이전트 제작 문의를 접수하려면 로그인해주세요.");document.getElementById("agentInquiryIntro")?.scrollIntoView({behavior:"smooth"});}else message("브랜드 정보를 등록하고 웹에서 분석 결과를 확인하세요."); return; }
-  openTab(location.hash==="#agent"?"agent":"brand");
+  if (!user) { window.autoworksSessionView?.finish(false);if(location.hash==="#agent"){message("AI 에이전트 제작 문의를 접수하려면 로그인해주세요.");document.getElementById("agentInquiryIntro")?.scrollIntoView({behavior:"smooth"});}else message("브랜드 정보를 등록하고 웹에서 분석 결과를 확인하세요."); return; }
+  window.autoworksSessionView?.begin();
+  if(failed){openTab('subscription');message("작업 공간을 불러오지 못했어요. 새로고침 후 다시 시도해주세요.");window.autoworksSessionView?.finish(true);return;}
   const generation = state.generation;
   message("로그인 계정의 비즈니스 정보를 확인하고 있어요.");
   try {
@@ -257,7 +259,8 @@ async function renderAccount(user,hostWorkspaceId=null) {
     openTab(location.hash.slice(1)||"overview");
     if(location.hash==="#agent")openAgentInquiry();
     message(location.hash==="#agent"?"자동화하고 싶은 업무와 회신 연락처를 남겨주세요. 브랜드 등록 없이도 문의할 수 있습니다.":results.some(result => result.status === "rejected") ? "일부 정보를 읽지 못했어요. 보고서 설정 규칙 배포와 연결을 확인해주세요." : isBrandSetupComplete(state.savedProfile)?"비즈니스 정보를 확인했어요. 분석할 항목을 선택해주세요.":"먼저 브랜드명·웹사이트·업종을 입력하고 저장해주세요. 경쟁사와 SNS는 아는 항목부터 추가할 수 있어요.");
-  } catch { if (generation === state.generation) message("비즈니스 정보를 읽지 못했어요. 잠시 후 다시 로그인해주세요."); }
+  } catch { if (generation === state.generation) {openTab('subscription');message("비즈니스 정보를 읽지 못했어요. 새로고침 후 다시 시도해주세요.");} }
+  finally {if(generation===state.generation)window.autoworksSessionView?.finish(true);}
 }
 async function login() {
   if(window.AUTOWORKS_REPORT_MAIN){document.getElementById("loginButton").click();return;}
@@ -284,13 +287,13 @@ if (allowedHosts.has(location.hostname)) {
     $("login").disabled = false;
     $("login").textContent = "Google로 로그인";
     if(window.AUTOWORKS_REPORT_MAIN){
-      const apply=session=>renderAccount(session?.user||null,session?.workspaceId||null);
+      const apply=session=>renderAccount(session?.user||null,session?.workspaceId||null,session?.pending===true,session?.error===true);
       window.addEventListener("autoworks-report-session",event=>apply(event.detail));
-      apply(window.autoworksReportSession);
+      if(window.autoworksReportSession!==undefined)apply(window.autoworksReportSession);
     }else sdk.onAuthStateChanged(auth, renderAccount);
     window.addEventListener("pagehide", event => { state.upload?.cancel(); if (event.persisted) state.generation++; });
     window.addEventListener("pageshow", event => { if (event.persisted) renderAccount(auth.currentUser); });
-  } catch { message("로그인 연결을 준비하지 못했어요. 새로고침 후 다시 확인해주세요."); $("login").textContent = "로그인 연결 확인 필요"; }
+  } catch { window.autoworksSessionView?.finish(false);message("로그인 연결을 준비하지 못했어요. 새로고침 후 다시 확인해주세요."); $("login").textContent = "로그인 연결 확인 필요"; }
 } else {
   message("샘플 화면입니다. 실제 로그인과 저장은 오토웍스 도메인에서 사용할 수 있어요.");
   $("login").textContent = "오토웍스 도메인에서 로그인";
